@@ -1,3 +1,11 @@
+<!-- badges:start -->
+![Tests](https://img.shields.io/badge/Tests-3189-blue)
+![Test budget](https://img.shields.io/badge/Test_budget-25_s-blue)
+![Line coverage](https://img.shields.io/badge/Coverage-92_%25-green)
+![AI costs](https://img.shields.io/badge/AI_costs-about_4650_USD-blueviolet)
+<!-- Downloads: follow with the first release -->
+<!-- badges:end -->
+
 # MergeWarden: programs
 
 > [Deutsch](README.md) · **English**
