@@ -23,6 +23,8 @@ Each release under [Releases](../../releases) is meant to contain:
 - checksums of the archives,
 - this `LICENSE` and the license notices of the libraries used.
 
+How an agent installs and uses MergeWarden is described in [AGENTS.en.md](AGENTS.en.md).
+
 ## License
 
 MergeWarden is licensed under the [Functional Source License 1.1, Apache 2.0 Future

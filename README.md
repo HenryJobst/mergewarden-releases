@@ -24,6 +24,8 @@ Jedes Release unter [Releases](../../releases) soll enthalten:
 - Prüfsummen der Archive,
 - diese `LICENSE` und die Lizenzhinweise der verwendeten Bibliotheken.
 
+Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.md](AGENTS.md).
+
 ## Lizenz
 
 MergeWarden steht unter der [Functional Source License 1.1, Apache 2.0 Future
