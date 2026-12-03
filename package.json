@@ -1,0 +1,8 @@
+{
+  "name": "mergewarden-releases",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

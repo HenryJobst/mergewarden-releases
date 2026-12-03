@@ -1,0 +1,106 @@
+{
+  "phasen": [
+    {
+      "id": "planung",
+      "titel": "Planung",
+      "kurztext": "Der Agent schreibt den Plan. Er wird gegen die Akzeptanzkriterien des Tickets geprüft.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "Plan geprüft",
+          "ziel": "plan_freigabe"
+        }
+      ]
+    },
+    {
+      "id": "plan_freigabe",
+      "titel": "Plan-Freigabe",
+      "kurztext": "Ein Mensch gibt den Plan frei, bevor Code entsteht. Ändert sich der Plan, ist die Freigabe ungültig.",
+      "typ": "pause",
+      "uebergaenge": [
+        {
+          "label": "freigegeben (nur Rolle human)",
+          "ziel": "umsetzung"
+        }
+      ]
+    },
+    {
+      "id": "umsetzung",
+      "titel": "Umsetzung",
+      "kurztext": "Der Entwickler setzt um. Tests und Review laufen, optional schreibt ein Tester die Tests zuerst.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "Tests und Review bestanden",
+          "ziel": "merge_request"
+        },
+        {
+          "label": "Nacharbeit (zählt gegen das Budget)",
+          "ziel": "planung"
+        },
+        {
+          "label": "Budget verbraucht oder Kriterium ungeklärt",
+          "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "merge_request",
+      "titel": "Merge Request",
+      "kurztext": "MergeWarden öffnet den Merge Request oder Pull Request. Befunde und Belege stehen in der Prüfunterlage.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "Pipeline grün, Mensch bestätigt",
+          "ziel": "abschluss"
+        },
+        {
+          "label": "Nacharbeit",
+          "ziel": "planung"
+        }
+      ]
+    },
+    {
+      "id": "abschluss",
+      "titel": "Abschluss",
+      "kurztext": "Der Abschluss gelingt nur mit grüner Pipeline und gültiger Freigabe eines Menschen. Sonst verweigert ihn der Lauf.",
+      "typ": "schranke",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "fertig"
+        }
+      ]
+    },
+    {
+      "id": "fertig",
+      "titel": "Fertig",
+      "kurztext": "Der Lauf endet nach dem Merge. Was danach im Betrieb geschieht, ist nicht Teil von MergeWarden.",
+      "typ": "ende",
+      "uebergaenge": []
+    },
+    {
+      "id": "eskalation",
+      "titel": "Eskalation",
+      "kurztext": "Der Lauf pausiert und wartet auf einen Menschen.",
+      "typ": "eskalation",
+      "uebergaenge": [
+        {
+          "label": "Antwort des Menschen, frischer Zähler",
+          "ziel": "planung"
+        },
+        {
+          "label": "Abbruch",
+          "ziel": "abgebrochen"
+        }
+      ]
+    },
+    {
+      "id": "abgebrochen",
+      "titel": "Abgebrochen",
+      "kurztext": "Der Lauf endet ohne Merge. Ein Abbruch ist jederzeit möglich.",
+      "typ": "ende",
+      "uebergaenge": []
+    }
+  ]
+}

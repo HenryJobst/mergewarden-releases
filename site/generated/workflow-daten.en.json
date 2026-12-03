@@ -1,0 +1,106 @@
+{
+  "phasen": [
+    {
+      "id": "planung",
+      "titel": "Planning",
+      "kurztext": "The agent writes the plan. It is checked against the ticket's acceptance criteria.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "plan checked",
+          "ziel": "plan_freigabe"
+        }
+      ]
+    },
+    {
+      "id": "plan_freigabe",
+      "titel": "Plan approval",
+      "kurztext": "A person approves the plan before code is written. If the plan changes, the approval is void.",
+      "typ": "pause",
+      "uebergaenge": [
+        {
+          "label": "approved (role human only)",
+          "ziel": "umsetzung"
+        }
+      ]
+    },
+    {
+      "id": "umsetzung",
+      "titel": "Implementation",
+      "kurztext": "The developer implements. Tests and review run; optionally a tester writes the tests first.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "tests and review passed",
+          "ziel": "merge_request"
+        },
+        {
+          "label": "rework (counts against the budget)",
+          "ziel": "planung"
+        },
+        {
+          "label": "budget used up or criterion unresolved",
+          "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "merge_request",
+      "titel": "Merge request",
+      "kurztext": "MergeWarden opens the merge request or pull request. Findings and evidence are in the review material.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "pipeline green, person confirms",
+          "ziel": "abschluss"
+        },
+        {
+          "label": "rework",
+          "ziel": "planung"
+        }
+      ]
+    },
+    {
+      "id": "abschluss",
+      "titel": "Completion",
+      "kurztext": "Completion succeeds only with a green pipeline and a valid approval by a person. Otherwise the run refuses it.",
+      "typ": "schranke",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "fertig"
+        }
+      ]
+    },
+    {
+      "id": "fertig",
+      "titel": "Done",
+      "kurztext": "The run ends after the merge. What happens afterwards in operation is not part of MergeWarden.",
+      "typ": "ende",
+      "uebergaenge": []
+    },
+    {
+      "id": "eskalation",
+      "titel": "Escalation",
+      "kurztext": "The run pauses and waits for a person.",
+      "typ": "eskalation",
+      "uebergaenge": [
+        {
+          "label": "person answers, fresh counter",
+          "ziel": "planung"
+        },
+        {
+          "label": "abort",
+          "ziel": "abgebrochen"
+        }
+      ]
+    },
+    {
+      "id": "abgebrochen",
+      "titel": "Aborted",
+      "kurztext": "The run ends without a merge. Aborting is possible at any time.",
+      "typ": "ende",
+      "uebergaenge": []
+    }
+  ]
+}
