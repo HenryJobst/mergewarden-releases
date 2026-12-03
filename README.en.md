@@ -33,6 +33,9 @@ Each release under [Releases](../../releases) is meant to contain:
 
 How an agent installs and uses MergeWarden is described in [AGENTS.en.md](AGENTS.en.md).
 
+<!-- docs:start -->
+<!-- docs:end -->
+
 ## License
 
 MergeWarden is licensed under the [Functional Source License 1.1, Apache 2.0 Future

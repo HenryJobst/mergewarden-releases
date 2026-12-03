@@ -34,6 +34,9 @@ Jedes Release unter [Releases](../../releases) soll enthalten:
 
 Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.md](AGENTS.md).
 
+<!-- docs:start -->
+<!-- docs:end -->
+
 ## Lizenz
 
 MergeWarden steht unter der [Functional Source License 1.1, Apache 2.0 Future
