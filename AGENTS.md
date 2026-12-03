@@ -1,0 +1,94 @@
+# Hinweise für KI-Agenten
+
+> **Deutsch** · [English](AGENTS.en.md)
+
+> **Entwurf.** Archivnamen, Plattformen und Download-Links stehen noch nicht fest.
+> Diese Datei beschreibt, wie ein Agent MergeWarden installiert und nutzt, sobald
+> Releases vorliegen.
+
+## Worum es geht
+
+Dieses Repository verteilt die fertigen Programme von MergeWarden, der
+deterministischen Leitplanke für KI-gestützte Entwicklung: Ein Agent plant, setzt um
+und liefert; MergeWarden prüft den Ablauf und erzwingt menschliche Freigaben. Hier
+liegt **kein Quellcode**. Es gibt nichts zu bauen und nichts zu ändern; Änderungen
+am Programm sind nicht Teil dieses Repositories.
+
+## Installieren
+
+1. Das Archiv des neuesten Releases für das eigene System von der Seite
+   [Releases](../../releases) laden.
+2. Die Prüfsumme gegen die Datei im Release prüfen, bevor etwas ausgeführt wird.
+3. `mergewarden` (Kommandozeile) und `mergewarden-mcp` (MCP-Server) in ein
+   Verzeichnis legen, das im `PATH` steht.
+4. Prüfen: `mergewarden --lang de status` in einem Projektverzeichnis.
+
+Nichts davon verlangt Rust oder einen Compiler. Ein Agent führt keine Skripte aus
+dem Netz aus und installiert nur, was die Nutzerin oder der Nutzer ihn zu
+installieren bittet.
+
+## Ein Projekt einrichten
+
+Das ist Sache einer Person (`--role human`), nicht eines Agenten:
+
+```bash
+mergewarden --role human init
+git add .mergewarden && git commit -m "mergewarden: set up the project"
+mergewarden --role human doctor
+```
+
+`init` legt `.mergewarden/config.json`, die Vorlage der Freigaberegeln und die
+Labels am Host an. `doctor` ändert nichts und prüft Konfiguration, Zugang, Schutz
+des Basis-Branches und Labels. MergeWarden liest Konfiguration und Regeln aus dem
+Basis-Branch; die Dateien müssen dort stehen, bevor sie gelten. Die Einzelheiten
+stehen im Nutzerhandbuch (Abschnitt „Einrichtung“).
+
+## Nutzen
+
+Ein Lauf gehört zu genau einem Ticket und liegt unter
+`.mergewarden/runs/<ticket>/`:
+
+```bash
+mergewarden start 42
+mergewarden status
+mergewarden --lang de status
+```
+
+Für Agenten ist der MCP-Server der direkte Weg. Er bietet dieselben Aktionen als
+Werkzeuge an und läuft über stdio:
+
+```json
+{
+  "mcpServers": {
+    "mergewarden": {
+      "command": "mergewarden-mcp",
+      "args": ["--role", "developer", "--lang", "de"]
+    }
+  }
+}
+```
+
+Die Rolle wird beim Start des Servers festgelegt: `--role
+analyst|developer|reviewer|tester` für Agenten.
+
+## Regeln für Agenten
+
+- Eine Freigabe (Plan, Code, Ausnahme, Abbruch) erteilt ein Agent nie selbst. Dafür
+  gibt es die Rolle `human`; ein Agent startet sie nicht und umgeht sie nicht.
+- `.mergewarden/config.json` und die Freigaberegeln ändert nur eine Person.
+  Ein Agent passt sie nicht an, um eine Prüfung zu bestehen.
+- Zugangsdaten (`GITHUB_TOKEN`, `GITLAB_TOKEN`) gehören in die Umgebung der
+  Person, nie in Befehle, Dateien, Tickets oder Protokolle.
+- Ein Agent überspringt keinen Schritt des Laufs und deutet einen Befund nicht um.
+  Meldet MergeWarden einen Fehler, behebt er die Ursache.
+
+## Weiterführend
+
+- Nutzerhandbuch, MCP-Server und Glossar: noch nicht in diesem Repository
+  veröffentlicht.
+- Webseite: [mergewarden.de](https://mergewarden.de).
+
+## Lizenz
+
+Functional Source License 1.1, Apache 2.0 Future License (`FSL-1.1-ALv2`), siehe
+[LICENSE](LICENSE). Wer MergeWarden weitergibt, legt den Lizenztext bei.
