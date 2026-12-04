@@ -1,98 +1,97 @@
-# Einordnung zum Stand der KI-gestützten Entwicklung
+# Assessment against the state of AI-assisted development
 
-> **Deutsch** · [English](landscape-assessment.en.md)
+> [Deutsch](landscape-assessment.de.md) · **English**
 
-> Stand: Version 0.1.0, 2026-12-04
+> Status: version 0.1.1, 2026-12-04
 
-> **Entwurf.** Diese Seite ist für die Veröffentlichung neben den Programmen
-> gedacht. Sie begründet, warum MergeWarden dem heutigen Wissen über
-> KI-gestützte Softwareentwicklung folgt, und nennt die Stellen, an denen es das
-> noch nicht tut. Sie ist ein Auszug aus einer laufend gepflegten, internen
-> Einordnung. Die Bewertung ist eine Selbsteinschätzung des Projekts, keine
-> unabhängige Prüfung.
+> This assessment is the project's own judgment, not an independent review.
 
-## Kernaussage
+## Key finding
 
-Die Quellen, die wir seit November 2026 täglich auswerten, laufen auf dieselbe
-Linie zu:
+The sources we have evaluated daily since November 2026 converge on the same line:
 
-- Kontrolle gehört in deterministische Strukturen außerhalb des Agenten
-  (Berechtigungen, Gates, CI), nicht in Prompts.
-- Nicht mehr die Codeerzeugung ist der Engpass, sondern die Verifikation.
-- Freigaben müssen an objektive Signale gekoppelt sein. Sonst optimiert ein Agent
-  die Kennzahl wörtlich und weicht zum Beispiel Tests auf.
+- Control belongs in deterministic structures outside the agent (permissions,
+  gates, CI), not in prompts.
+- Code generation is no longer the bottleneck, verification is.
+- Approvals must be tied to objective signals. Otherwise an agent optimizes the
+  metric literally and, for example, weakens tests.
 
-Genau dort setzt MergeWarden an: Ein Agent plant, implementiert und liefert. Eine
-Zustandsmaschine erzwingt den Ablauf, und die Freigaben, die sich nicht delegieren
-lassen, bleiben bei Menschen. Die Prüfungen laufen ohne Modell.
+This is where MergeWarden starts: an agent plans, implements and delivers. A state
+machine enforces the course of the run, and the approvals that cannot be delegated
+stay with people. The checks run without a model.
 
-## Was die Quellen sagen und was MergeWarden dazu tut
+## What the sources say and what MergeWarden does about it
 
-„Abgedeckt“ heißt: Das Verhalten ist umgesetzt und im Handbuch beschrieben.
-„Teilweise“ heißt: Der Kern ist umgesetzt, ein Teil fehlt.
+"Covered" means the behavior is implemented and described in the handbook.
+"Partly" means the core is implemented and a part is missing.
 
-| Nr. | Erkenntnis | Quellen (Belastbarkeit) | Antwort von MergeWarden | Stand |
+| No. | Finding | Sources (reliability) | MergeWarden's answer | Status |
 | --- | --- | --- | --- | --- |
-| T1 | Kontrolle gehört außerhalb des Agenten, nicht in den Prompt | AWS, Duncan, Kumawat (Ende November bis Anfang Dezember 2026, mittel) | Zustandsmaschine mit Rollen; Pflichtschritte erzwingt der Lauf, eine Ergänzung im Prompt kann sie nicht umgehen | abgedeckt |
-| T4 | Interne Freigaben an CI-Ergebnisse koppeln | Duncan (Dezember 2026, mittel) | Eine rote Pipeline verweigert den Abschluss, auch bei gültiger Freigabe; ein unlesbarer Stand blockiert | abgedeckt |
-| T5 | Proxy-Metriken werden wörtlich optimiert, Tests werden aufgeweicht | Duncan, Karpathy, Kumawat (mittel); Anthropic zur Rust-Migration (Selbstbericht, hoch für die Methode): 98 % grüne Tests bei etwa 25 % Parität mit der Produktion | Regeln gegen gelöschte, deaktivierte oder abgeschwächte Tests; „rot vor grün“; Schutz der Tests der Tester-Rolle; Mutationsbeleg | teilweise: der Testbefehl, den der Aufrufer mitgibt, wird nicht gegen den konfigurierten geprüft |
-| T7 | Das Volumen ungelesenen Agentencodes ersetzt die menschliche Freigabe nicht | METR (mittel): rund die Hälfte der benchmark-grünen PRs hätten Maintainer nicht gemergt | Plan, Code und Ausnahmen gibt nur ein Mensch frei; die Prüfunterlage und die Pflicht nach Pfadregeln machen das Lesen gezielt | abgedeckt |
-| T18 | Die Selbstauskunft des Agenten ist unzuverlässig | FrontierHarness (Hersteller-Benchmark, mittel bis hoch): 68 bis 82 % der Fehlschläge endeten mit einer „erledigt“-Meldung | Das Ergebnis kommt aus dem Lauf (Tests, Diff, Pipeline), nicht aus der Meldung des Agenten | teilweise: derselbe Punkt wie beim Testbefehl |
-| T20 | Ein Modell als Prüfer urteilt zu mild; blockieren soll nur ein belegter Befund | METR (hoch bis mittel); Netflix (mittel) | Jeder Befund trägt seinen Ursprung; blockierend ist nur ein bestätigter Pflichtbefund mit Fundstelle im Diff | abgedeckt |
-| T6 | Agenten-Patches sind größer als nötig | Microsoft Research (hoch für den Benchmark, mittel für die Übertragbarkeit) | Der Umfang steht im Ticket und wird am Diff geprüft | abgedeckt für Dateien und Verzweigungen |
-| T26 | Anforderungen gehen verloren, wenn sie nur im Prompt stehen | „Formalize or Lose It“ (Hackathon, nicht begutachtet, mittel) | Kriterien sind ein Artefakt; die Abnahme verlangt je Kriterium ein Urteil mit Beleg, gebunden an den Diff | abgedeckt |
-| T8 | Geheimnisse gehören nicht in Prompts und Protokolle | NordLayer, SemiAnalysis (mittel) | Geheimnis-Scan vor dem Posten; Tokens nur über den Broker, nie in Befehlszeile oder Umgebung | abgedeckt |
-| T14 | Kosten und Verbrauch sind steuerbar und müssen gemessen werden | AWS, Dohmke (gering bis mittel) | Pflichtbudget je Agentenlauf, Kosten und Verbrauch je Phase | abgedeckt |
-| T2 | Konfiguration aus dem Repository ist Eingabe, die ein Angreifer kontrolliert | Adversa (mittel); Codex 0.169 (mittel) | Konfiguration, Regeln, Prompts und Freigaberegeln kommen aus dem Basis-Branch, nie aus dem Arbeitsbaum | abgedeckt: `init` schreibt die Vorlage der Freigaberegeln mit einer Pfadregel für die Dateien des Agenten-Werkzeugs und den Schutz für Claude Code und OpenCode |
+| T1 | Control belongs outside the agent, not in the prompt | AWS, Duncan, Kumawat (late November to early December 2026, medium) | State machine with roles; the run enforces mandatory steps, and an addition to the prompt cannot bypass them | covered |
+| T2 | Configuration from the repository is input an attacker controls | Adversa (medium); Codex 0.169 (medium) | Configuration, rules, prompts and approval rules come from the base branch, never from the working tree | covered: `init` writes the template of the approval rules with a path rule for the files of the agent tooling and the protection for Claude Code and OpenCode |
+| T4 | Tie internal approvals to CI results | Duncan (December 2026, medium) | A red pipeline refuses completion even with a valid approval; an unreadable state blocks | covered |
+| T5 | Proxy metrics are optimized literally, tests get weakened | Duncan, Karpathy, Kumawat (medium); Anthropic on the Rust migration (self-reported, high for the method): 98 % green tests at about 25 % parity with production | Rules against deleted, disabled or weakened tests; "red before green"; protection of the tester role's tests; mutation evidence | partly: the test command the caller passes is not checked against the configured one |
+| T6 | Agent patches are larger than necessary | Microsoft Research (high for the benchmark, medium for transferability) | The scope is stated in the ticket and checked against the diff | covered for files and branches |
+| T7 | The volume of unread agent code does not replace human approval | METR (medium): about half of the benchmark-green PRs would not have been merged by maintainers | Only a human approves plan, code and exceptions; the review material and the obligation by path rules make reading targeted | covered |
+| T8 | Secrets do not belong in prompts and logs | NordLayer, SemiAnalysis (medium) | Secret scan before posting; tokens only through the broker, never on the command line or in the environment | covered |
+| T14 | Cost and consumption are controllable and must be measured | AWS, Dohmke (low to medium) | Mandatory budget per agent run, cost and consumption per phase | covered |
+| T18 | An agent's own report is unreliable | FrontierHarness (vendor benchmark, medium to high): 68 to 82 % of failures ended with a "done" message | The result comes from the run (tests, diff, pipeline), not from the agent's report | partly: same point as the test command |
+| T20 | A model as reviewer judges too mildly; only a substantiated finding should block | METR (high to medium); Netflix (medium) | Every finding carries its origin; only a confirmed mandatory finding with a location in the diff blocks | covered |
+| T26 | Requirements get lost when they exist only in the prompt | "Formalize or Lose It" (hackathon, not peer-reviewed, medium) | Criteria are an artifact; acceptance demands a verdict with evidence per criterion, bound to the diff | covered |
 
-## Wo MergeWarden die Erkenntnisse noch nicht erfüllt
+## Where MergeWarden does not yet meet the findings
 
-Die Seite [„Funktionsweise und Vertrauensmodell“](how-it-works.md) nennt dieselben Punkte als Grenzen
-und als geplante Funktionen. In der Reihenfolge ihres Gewichts für den
-produktiven Einsatz:
+The page ["How it works and the trust model"](how-it-works.md) names the same points as limits and as
+planned features. They are listed by number here; how much
+a gap weighs for productive use is given as a rank in the table below.
 
-1. **Isolation (T3).** Die Quellen nennen die Grenze außerhalb des Agenten als
-   Voraussetzung für Vertrauen. Heute läuft der Agent ohne Sandbox. Als Lösung
-   ist OpenSandbox geplant.
-2. **Testbefehl (T5).** Der konfigurierte Testbefehl soll Vorrang vor dem des
-   Aufrufers haben.
-3. **Protokoll im Repository (T27).** Das Protokoll liegt lokal und ist für jeden
-   fälschbar, der das Laufverzeichnis beschreiben kann. Geplant ist, dass
-   MergeWarden es selbst in das Repository schreibt; das macht den Lauf auch auf
-   einem anderen Gerät fortsetzbar und liefert eine Spur, gegen die sich das
-   lokale Protokoll prüfen lässt.
-4. **Beobachtungsmodus (T22).** Neue Regeln sollen zuerst beobachten, bevor sie
-   blockieren.
-5. **Weitere kritische Pfade (T25) und gruppierte Befunde (T10).** Dazu zählen Symlinks,
-   Submodul-Zeiger und `CODEOWNERS` sowie eine Gruppierung von Befunden nach
-   Ursache.
-6. **Lieferkette des Agenten-Werkzeugs (T9).** Skills, Plugins und MCP-Server des
-   Agenten prüft MergeWarden nicht.
+- **Isolation (T3).** The sources name the boundary outside the agent as a
+  precondition for trust. Today the agent runs without a sandbox. OpenSandbox is
+  planned as the solution.
+- **Test command (T5).** The configured test command is to take precedence over the
+  caller's.
+- **Supply chain of the agent tooling (T9).** MergeWarden does not check the agent's
+  skills, plugins and MCP servers.
+- **Grouped findings (T10).** Findings are not yet grouped by cause.
+- **Observe mode (T22).** New rules should first observe before they block.
+- **More critical paths (T25).** These include symlinks, submodule pointers and
+  `CODEOWNERS`.
+- **Protocol in the repository (T27).** The protocol is stored locally and can be
+  forged by anyone who can write the run directory. The plan is for MergeWarden to
+  write it into the repository itself; that makes a run resumable on another
+  device and provides a trail against which the local protocol can be checked.
 
-Einige Themen lässt MergeWarden bewusst aus: Angriffstests durch Agenten (T15),
-Agenten-Transkripte als Prüfobjekt (T16) und die Prüfung nach dem Deployment (T23). Der
-Anspruch ist, den Ablauf bis zum Merge zu prüfen, ohne selbst ein Modell zu
-rufen.
+MergeWarden leaves some topics out on purpose: attack tests by agents (T15), agent
+transcripts as an object of review (T16), and the check after deployment (T23). The claim is
+to check the course of work up to the merge without calling a model itself.
 
-Die Tabelle fasst die Lücken und Auslassungen mit ihrem Stand zusammen:
+The table summarizes the gaps and omissions with their status:
 
-| Nr. | Erkenntnis | Was fehlt oder fehlt bewusst | Stand |
-| --- | --- | --- | --- |
-| T3 | Isolation außerhalb des Agenten | Der Agent läuft ohne Sandbox; OpenSandbox ist geplant | offen |
-| T9 | Lieferkette des Agenten-Werkzeugs | Das eigene Repository ist geschützt; Skills, Plugins und MCP-Server des Agenten prüft MergeWarden nicht | teilweise |
-| T10 | Gleiche Fehler mehrerer Beobachter zusammenfassen | Befunde haben ein Schema und Review-Runden; eine Gruppierung nach Ursache gibt es nicht | offen |
-| T22 | Neue Regeln zuerst beobachten | Ein Beobachtungsmodus ist nicht umgesetzt | offen |
-| T25 | Dateien, die nie automatisch freigegeben werden | `.gitattributes` und `.gitmodules` sind erfasst; Symlinks, Submodul-Zeiger und `CODEOWNERS` fehlen | teilweise |
-| T27 | Protokoll außerhalb der Reichweite des Agenten | Das Protokoll liegt lokal und ist nicht im Repository | offen |
-| T15 | Angriffstests durch Agenten in jeder Phase | Kein Teil des Wächters | bewusst nicht |
-| T16 | Agenten-Transkripte als Prüfobjekt | Der Anspruch ist, den Ablauf zu prüfen, ohne ein Modell zu rufen | bewusst nicht |
-| T23 | Prüfung nach dem Deployment | MergeWarden endet am Merge | bewusst nicht |
+Legend for the column "Rank" (weight of the gap for productive use):
 
-## Wie belastbar die Einordnung ist
+- **1**: weighs most,
+- **2 to 6**: the higher the number, the lower the weight,
+- **same number**: same weight,
+- **–**: left out on purpose, therefore not ranked.
 
-Die Einordnung stützt sich auf Tageszusammenfassungen von Fachmeldungen. Ein Teil
-der Quellen sind Herstellerangaben, Einzelmeinungen oder nicht begutachtete
-Berichte; die Spalte „Belastbarkeit“ gibt das an. Zahlen aus Herstellerangaben
-sind als solche zu lesen. Die Einordnung wird bei jeder neuen Zusammenfassung
-fortgeschrieben; diese Seite gibt den Stand zum Zeitpunkt des Releases wieder und
-ist vor jedem Release gegen die interne Fassung und das Handbuch zu prüfen.
+| No. | Finding | What is missing, or left out on purpose | Rank | Status |
+| --- | --- | --- | --- | --- |
+| T3 | Isolation outside the agent | The agent runs without a sandbox; OpenSandbox is planned | 1 | open |
+| T5 | Proxy metrics are optimized literally | The test command passed by the caller is not checked against the configured one | 2 | partly |
+| T9 | Supply chain of the agent tooling | The repository itself is protected; MergeWarden does not check the agent's skills, plugins and MCP servers | 6 | partly |
+| T10 | Merge duplicate reports of several observers | Findings have a schema and review rounds; grouping by cause does not exist | 5 | open |
+| T15 | Attack tests by agents in every phase | Not part of the guardian | – | deliberately not |
+| T16 | Agent transcripts as an object of review | The claim is to check the course of work without calling a model | – | deliberately not |
+| T22 | Observe new rules first | An observe mode is not implemented | 4 | open |
+| T23 | Check after deployment | MergeWarden ends at the merge | – | deliberately not |
+| T25 | Files that are never approved automatically | `.gitattributes` and `.gitmodules` are covered; symlinks, submodule pointers and `CODEOWNERS` are not | 5 | partly |
+| T27 | Protocol outside the agent's reach | The protocol is stored locally and not in the repository | 3 | open |
+
+## How reliable the assessment is
+
+The assessment is based on daily summaries of trade news. Part of the sources are
+vendor statements, single opinions or reports that have not been peer-reviewed;
+the "reliability" column says which. Figures from vendor statements are to be read
+as such. The assessment is updated with every new summary; this page reflects the
+state at the time of the release and is to be checked against the internal version
+and the handbook before each release.

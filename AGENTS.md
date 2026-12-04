@@ -1,36 +1,35 @@
-# Hinweise für KI-Agenten
+# Instructions for AI agents
 
-> **Deutsch** · [English](AGENTS.en.md)
+> [Deutsch](AGENTS.de.md) · **English**
 
-> Stand: Version 0.1.0, 2026-12-04
+> Status: version 0.1.1, 2026-12-04
 
-## Worum es geht
+## Purpose
 
-Dieses Repository verteilt die fertigen Programme von MergeWarden, der
-deterministischen Leitplanke für KI-gestützte Entwicklung: Ein Agent plant, setzt um
-und liefert; MergeWarden prüft den Ablauf und erzwingt menschliche Freigaben. Hier
-liegt **kein Quellcode**. Es gibt nichts zu bauen und nichts zu ändern; Änderungen
-am Programm sind nicht Teil dieses Repositories.
+This repository distributes the built programs of MergeWarden, the deterministic
+guard rail for AI-assisted development: an agent plans, implements and delivers;
+MergeWarden verifies the process and enforces human approvals. There is **no source
+code** here. There is nothing to build and nothing to change; changes to the
+program are not part of this repository.
 
-## Installieren
+## Install
 
-1. Das Archiv des neuesten Releases für das eigene System von der Seite
-   Releases laden. Die Archive heißen
-   `mergewarden-<version>-<plattform>.tar.gz`; Plattformen sind `linux-x86_64`,
-   `linux-aarch64` und `macos-aarch64`.
-2. Die Prüfsumme gegen `SHA256SUMS` im Release prüfen
-   (`sha256sum --check --ignore-missing SHA256SUMS`), bevor etwas ausgeführt wird.
-3. `mergewarden` (Kommandozeile) und `mergewarden-mcp` (MCP-Server) in ein
-   Verzeichnis legen, das im `PATH` steht.
-4. Prüfen: `mergewarden --lang de status` in einem Projektverzeichnis.
+1. Download the archive of the latest release for your system from
+   Releases. Archives are named
+   `mergewarden-<version>-<platform>.tar.gz`; platforms are `linux-x86_64`,
+   `linux-aarch64` and `macos-aarch64`.
+2. Verify the checksum against `SHA256SUMS` in the release
+   (`sha256sum --check --ignore-missing SHA256SUMS`) before running anything.
+3. Put `mergewarden` (command line) and `mergewarden-mcp` (MCP server) into a
+   directory on the `PATH`.
+4. Check: `mergewarden --lang en status` in a project directory.
 
-Nichts davon verlangt Rust oder einen Compiler. Ein Agent führt keine Skripte aus
-dem Netz aus und installiert nur, was die Nutzerin oder der Nutzer ihn zu
-installieren bittet.
+None of this needs Rust or a compiler. An agent does not run scripts from the
+network and installs only what the user asks it to install.
 
-## Ein Projekt einrichten
+## Set up a project
 
-Das ist Sache einer Person (`--role human`), nicht eines Agenten:
+This is the work of a person (`--role human`), not of an agent:
 
 ```bash
 mergewarden --role human init
@@ -38,58 +37,57 @@ git add .mergewarden && git commit -m "mergewarden: set up the project"
 mergewarden --role human doctor
 ```
 
-`init` legt `.mergewarden/config.json`, die Vorlage der Freigaberegeln und die
-Labels am Host an. `doctor` ändert nichts und prüft Konfiguration, Zugang, Schutz
-des Basis-Branches und Labels. MergeWarden liest Konfiguration und Regeln aus dem
-Basis-Branch; die Dateien müssen dort stehen, bevor sie gelten. Die Einzelheiten
-stehen im Nutzerhandbuch (Abschnitt „Einrichtung“).
+`init` creates `.mergewarden/config.json`, the template of the approval rules and
+the labels at the host. `doctor` changes nothing and checks configuration, access,
+protection of the base branch and labels. MergeWarden reads configuration and rules
+from the base branch; the files must be there before they apply. The details are in
+the user handbook (section "Installation").
 
-## Nutzen
+## Use
 
-Ein Lauf gehört zu genau einem Ticket und liegt unter
-`.mergewarden/runs/<ticket>/`:
+A run belongs to exactly one ticket and lives under `.mergewarden/runs/<ticket>/`:
 
 ```bash
 mergewarden start 42
 mergewarden status
-mergewarden --lang de status
+mergewarden --lang en status
 ```
 
-Für Agenten ist der MCP-Server der direkte Weg. Er bietet dieselben Aktionen als
-Werkzeuge an und läuft über stdio:
+For agents the MCP server is the direct route. It offers the same actions as tools
+and runs over stdio:
 
 ```json
 {
   "mcpServers": {
     "mergewarden": {
       "command": "mergewarden-mcp",
-      "args": ["--role", "developer", "--lang", "de"]
+      "args": ["--role", "developer", "--lang", "en"]
     }
   }
 }
 ```
 
-Die Rolle wird beim Start des Servers festgelegt: `--role
-analyst|developer|reviewer|tester` für Agenten.
+The role is set when the server starts: `--role analyst|developer|reviewer|tester`
+for agents.
 
-## Regeln für Agenten
+## Rules for agents
 
-- Eine Freigabe (Plan, Code, Ausnahme, Abbruch) erteilt ein Agent nie selbst. Dafür
-  gibt es die Rolle `human`; ein Agent startet sie nicht und umgeht sie nicht.
-- `.mergewarden/config.json` und die Freigaberegeln ändert nur eine Person.
-  Ein Agent passt sie nicht an, um eine Prüfung zu bestehen.
-- Zugangsdaten (`GITHUB_TOKEN`, `GITLAB_TOKEN`) gehören in die Umgebung der
-  Person, nie in Befehle, Dateien, Tickets oder Protokolle.
-- Ein Agent überspringt keinen Schritt des Laufs und deutet einen Befund nicht um.
-  Meldet MergeWarden einen Fehler, behebt er die Ursache.
+- An agent never grants an approval (plan, code, exception, abort) itself. The role
+  `human` exists for that; an agent neither starts it nor works around it.
+- Only a person changes `.mergewarden/config.json` and the approval rules. An agent
+  does not adjust them to pass a check.
+- Credentials (`GITHUB_TOKEN`, `GITLAB_TOKEN`) belong in the person's environment,
+  never in commands, files, tickets or logs.
+- An agent does not skip a step of the run and does not reinterpret a finding. When
+  MergeWarden reports an error, it fixes the cause.
 
-## Weiterführend
+## Further reading
 
-- [Nutzerhandbuch](docs/guide.md), [MCP-Server](docs/mcp.md) und
-  [Glossar](docs/glossary.md).
-- Webseite: [mergewarden.de](https://mergewarden.de).
+- [User handbook](docs/guide.md), [MCP server](docs/mcp.md) and
+  [glossary](docs/glossary.md).
+- Website: [mergewarden.de](https://mergewarden.de).
 
-## Lizenz
+## License
 
-Functional Source License 1.1, Apache 2.0 Future License (`FSL-1.1-ALv2`), siehe
-[LICENSE](LICENSE). Wer MergeWarden weitergibt, legt den Lizenztext bei.
+Functional Source License 1.1, Apache 2.0 Future License (`FSL-1.1-ALv2`), see
+[LICENSE](LICENSE). Whoever passes MergeWarden on includes the license text.

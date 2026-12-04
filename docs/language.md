@@ -1,87 +1,56 @@
-# Sprache
+# Language
 
-> **Deutsch** · [English](language.en.md)
+> [Deutsch](language.de.md) · **English**
 
-> Stand: Version 0.1.0, 2026-12-04
+> Status: version 0.1.1, 2026-12-04
 
-MergeWarden spricht Deutsch und Englisch. Das gilt für jede Ausgabe, die Hilfe,
-Fehlermeldungen und die Laufzeile. Kommando- und Optionsnamen bleiben englisch,
-weil Skripte und Agenten sie aufrufen.
+MergeWarden speaks German and English. This covers every message, the help, the
+errors and the run line. Command and option names stay English because scripts
+and agents call them.
 
-Dasselbe Prinzip gilt für diese Dokumentation: Jede Seite existiert paarweise,
-`cargo xtask docs` prüft den Gleichstand, und die README zeigt die Anzahl der
-geprüften Paare als Badge (Metriken).
+## Language selection
 
-## Sprachwahl
+The language is resolved in this order; the first match wins:
 
-Die Sprache wird in dieser Reihenfolge bestimmt; die erste Fundstelle gilt:
-
-1. `--lang de` oder `--lang en` (auch `--lang=de`).
+1. `--lang de` or `--lang en` (also `--lang=de`).
 2. `MERGEWARDEN_LANG=de|en`.
-3. Die Locale-Variablen `LC_ALL`, `LC_MESSAGES`, `LANG` – `de_DE.UTF-8` wählt
-   Deutsch, jede andere Sprache Englisch. `C`, `POSIX` und leere Werte zählen
-   als nicht gesetzt.
-4. Ohne Treffer: Deutsch.
+3. The locale variables `LC_ALL`, `LC_MESSAGES`, `LANG` – `de_DE.UTF-8` selects
+   German, every other language English. `C`, `POSIX` and empty values count as
+   unset.
+4. Without a match: English.
 
-`--lang` wirkt auch, wenn es hinter dem Unterkommando steht, solange es nicht
-durch `--` vom Parser getrennt ist.
+`--lang` also works behind the subcommand, as long as it is not separated from
+the parser by `--`.
 
 ```bash
-cargo run -p mergewarden -- --lang en status
-MERGEWARDEN_LANG=en cargo run -p mergewarden -- status
-LANG=de_DE.UTF-8 cargo run -p mergewarden -- status
+mergewarden --lang en status
+MERGEWARDEN_LANG=en mergewarden status
+LANG=de_DE.UTF-8 mergewarden status
 ```
 
-## Ausgabe
+## Output
 
-Die Laufzeile nennt Ticket, Phase und Rework-Zähler. Phasen werden
-übersetzt, die gespeicherten Werte nicht:
+The run line names ticket, phase and rework counter. Phases are translated,
+the persisted values are not:
 
 ```text
 Ticket local:42 | Phase Planung | Nacharbeiten 0/3
 ticket local:42 | phase Planning | reworks 0/3
 ```
 
-Fehler erscheinen als ein Satz mit der Präfix-Markierung `Fehler:` bzw.
-`error:`. Erfolgreiche Übergänge nennen das Ereignis und danach den neuen
-Zustand.
+Errors appear as a single sentence with the prefix `Fehler:` or `error:`.
+Successful transitions name the event and then the new state.
 
-## Hilfe
+## Help
 
-`--help` und `help <kommando>` sind übersetzt, sobald die Sprache feststeht.
-Die Übersetzung entsteht vor dem Parsen, deshalb gilt `--lang` auch für die
-Hilfe selbst.
+`--help` and `help <command>` are translated once the language is known. The
+translation happens before parsing, which is why `--lang` also applies to the
+help itself.
 
-## Texte pflegen
+## Limits
 
-Jede Meldung steht genau einmal im Katalog
-`crates/mergewarden_text/src/text.rs` und trägt beide Fassungen. Platzhalter
-sind `{0}`, `{1}`, … und werden in der Reihenfolge der Aufrufargumente ersetzt:
+Only what MergeWarden formulates itself is translated. Reasons for a rework
+or an abort stay unchanged because the caller supplies them.
 
-```rust
-REWORKED {
-    de: "Nacharbeit angefordert",
-    en: "rework requested",
-},
-```
-
-Neue Meldungen erhalten immer beide Sprachen. Zwei Tests sichern das ab: keine
-Fassung darf leer sein, und beide Fassungen müssen dieselben Platzhalter
-verwenden. Wer eine Meldung mit Platzhaltern hinzufügt, prüft zusätzlich die
-Darstellung in `crates/mergewarden/src/i18n/render.rs`.
-
-Ein fester Satz außerhalb des Katalogs ist ein Befund: `cargo xtask texts` meldet
-ihn mit Datei und Zeile. Entweder wandert er in den Katalog, oder `// text-ok:
-<Grund>` vor dem Literal begründet die Ausnahme. Die Altlast steht in
-`docs/texts-baseline.json`; sie darf nur kürzer werden (`cargo xtask texts --fix`
-schreibt sie neu).
-
-## Grenzen
-
-Übersetzt wird nur, was MergeWarden selbst formuliert. Gründe für eine
-Nacharbeit oder einen Abbruch bleiben unverändert, weil sie vom Aufrufer
-stammen. Die Domäne kennt keine Sprache: Sie liefert Daten und strukturierte
-Fehler, Sätze entstehen ausschließlich im Treiber.
-
-Die Gerüsttexte von `clap` (`Usage:`, `Commands:`, `Options:`) bleiben Englisch;
-sie gehören zur Bibliothek, nicht zu MergeWarden.
+The scaffolding of `clap` (`Usage:`, `Commands:`, `Options:`) stays English; it
+belongs to the library, not to MergeWarden.

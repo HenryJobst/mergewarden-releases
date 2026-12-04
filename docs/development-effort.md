@@ -1,16 +1,16 @@
-# Entwicklungsaufwand
+# Development effort
 
-> **Deutsch** · [English](development-effort.en.md)
+> [Deutsch](development-effort.de.md) · **English**
 
-Stand: 2026-12-04. Die Zahlen entstehen bei jedem Release aus dem Hauptrepository.
+State: 2026-12-04. The figures are produced from the main repository with every release.
 
-| Kennzahl | Wert |
+| Figure | Value |
 | --- | --- |
-| AI-Kosten | rund 4677 USD |
-| Tests | 3369 |
-| Zeilenabdeckung | 91.8 % |
-| Downloads der Release-Archive | noch kein Release |
+| AI cost | about 4677 USD |
+| Tests | 3381 |
+| Line coverage | 91.8 % |
+| Downloads of the release archives | 1 |
 
-Die Summe besteht aus aufgezeichneten und geschätzten Beträgen; die Herleitung liegt im nicht öffentlichen Hauptrepository.
+The sum consists of recorded and estimated amounts; the derivation is in the non-public main repository.
 
-Die Downloads zählen nur die Archive, nicht Prüfsummen und Hinweisdateien. Die Zahl ist so aktuell wie der letzte Lauf und enthält auch automatische Abrufe.
+The downloads count only the archives, not checksums and notice files. The number is as current as the last run and includes automated requests.

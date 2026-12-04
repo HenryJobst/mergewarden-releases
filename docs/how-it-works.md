@@ -1,144 +1,132 @@
-# Funktionsweise und Vertrauensmodell
+# How it works and the trust model
 
-> **Deutsch** · [English](how-it-works.en.md)
+> [Deutsch](how-it-works.de.md) · **English**
 
-> Stand: Version 0.1.0, 2026-12-04
+> Status: version 0.1.1, 2026-12-04
 
-> **Entwurf.** Diese Seite ist für die Veröffentlichung neben den Programmen
-> gedacht. Sie beschreibt, was MergeWarden tut, worauf man sich verlassen kann und
-> wo die Grenzen liegen, ohne den Aufbau des Quellcodes zu zeigen. Alle Aussagen
-> sind aus dem Nutzerhandbuch und der technischen Dokumentation abgeleitet und
-> vor jedem Release gegen sie zu prüfen.
+## What MergeWarden is
 
-## Was MergeWarden ist
+MergeWarden drives one run per ticket: plan, approvals, tests, review and a run log. The agent works, MergeWarden checks and records what happened. The checks
+are deterministic: they rest on rules, diffs, test runs and the state at the host,
+not on the judgement of a model.
 
-MergeWarden führt einen Arbeitslauf für ein Ticket: Plan, Freigaben, Tests, Review
-und Protokoll. Der Agent arbeitet, MergeWarden prüft und hält fest, was geschah.
-Die Prüfungen sind deterministisch: Sie beruhen auf Regeln, Diffs, Testläufen und
-dem Stand am Host, nicht auf dem Urteil eines Modells.
+MergeWarden is no substitute for review by people and no sandbox. It enforces the
+process and the approvals; it does not protect against an agent doing harm with the
+rights it has (see "Limits").
 
-MergeWarden ist kein Ersatz für Review durch Menschen und keine Sandbox. Es
-erzwingt den Ablauf und die Freigaben, es schützt nicht davor, dass ein Agent mit
-den Rechten, die er hat, Schaden anrichtet (siehe „Grenzen“).
+## Roles and approvals
 
-## Rollen und Freigaben
+Each role holds only the rights of its task:
 
-Jede Rolle hat nur die Rechte ihrer Aufgabe:
+- **analyst** reads.
+- **developer** implements, pushes and publishes.
+- **reviewer** writes discussion threads and comments.
+- **tester** (optional) writes and runs tests.
+- **human** grants the approvals.
 
-- **analyst** liest.
-- **developer** setzt um, pusht und veröffentlicht.
-- **reviewer** schreibt Diskussionsfäden und Kommentare.
-- **tester** (optional) schreibt und führt Tests aus.
-- **human** erteilt die Freigaben.
+The following decisions belong to the role `human` alone: approve and revoke the
+plan, confirm merge readiness, finish, reopen, abort, answer an open question and
+grant an exception. The check sits in the domain logic, not in the command line or
+the MCP server; a role cannot give itself these rights.
 
-Folgende Entscheidungen gehören ausschließlich der Rolle `human`: Plan freigeben
-und zurückziehen, Merge-Bereitschaft bestätigen, abschließen, wieder öffnen,
-abbrechen, eine offene Frage beantworten und eine Ausnahme erteilen. Die Prüfung
-sitzt in der Fachlogik, nicht in der Kommandozeile oder im MCP-Server; eine
-Rolle kann sich diese Rechte nicht selbst geben.
+## The course of a run
 
-## Der Ablauf eines Laufs
+A run belongs to exactly one ticket and passes through the phases `Planning`,
+`Implementation`, `MergeRequest` and `Done`; `Escalated` and `Aborted` come on top.
+Every transition is explicit, typed and checked. Rework (`rework`) counts
+against a budget (default: 3). When it is spent, the run escalates to a person;
+`reopen` grants exactly one more cycle.
 
-Ein Lauf gehört zu genau einem Ticket und durchläuft die Phasen
-`Planning`, `Implementation`, `MergeRequest` und `Done`; dazu kommen `Escalated`
-und `Aborted`. Jeder Übergang ist ausdrücklich, typisiert und wird geprüft. Eine
-Rückweisung (`rework`) zählt gegen ein Budget (Standard: 3). Ist es verbraucht,
-eskaliert der Lauf an einen Menschen; `reopen` gewährt genau einen weiteren Zyklus.
+The plan is checked against the acceptance criteria; the acceptance demands a
+judgement with evidence for every criterion and is bound to the diff. A red pipeline prevents finishing, even with a valid approval.
 
-Der Plan wird gegen die Akzeptanzkriterien geprüft, die Abnahme verlangt je
-Kriterium ein Urteil mit Beleg und ist an den Diff gebunden. Eine rote Pipeline
-verweigert den Abschluss, auch bei gültiger Freigabe.
+Optionally a tester writes the tests before the implementation. The tool enforces
+the order "red first, then green"; the developer may not change the tester's tests.
 
-Optional schreibt ein Tester die Tests vor der Umsetzung. Die Reihenfolge „erst rot,
-dann grün“ erzwingt das Werkzeug; der Entwickler darf die Tests des Testers nicht
-verändern.
+## Where configuration and rules come from
 
-## Wo Konfiguration und Regeln herkommen
+MergeWarden reads configuration, rules and prompts from the base branch, not from
+the working tree. A change to these files in the agent's branch does not change the
+rules of this run. A configuration with an unknown key or a wrong type is an error
+with its location, not a silent default.
 
-MergeWarden liest Konfiguration, Regeln und Prompts aus dem Basis-Branch, nicht
-aus dem Arbeitsbaum. Eine Änderung an diesen Dateien im Branch des Agenten ändert
-die Regeln dieses Laufs nicht. Eine Konfiguration mit unbekanntem Schlüssel oder
-falschem Typ ist ein Fehler mit Fundstelle, kein stiller Standardwert.
+## What happens on the machine and at the host
 
-## Was auf dem Rechner und am Host geschieht
+- **Two programs**, no container and no background service: `mergewarden` (command
+  line) and `mergewarden-mcp` (MCP server over stdio, no open port).
+- **State** lives in files under `.mergewarden/runs/<ticket>/`: the state in
+  `run.json`, the protocol in `log.jsonl`. Writes are atomic.
+- **The host (GitHub, GitLab)** is asked and written to only for what the call
+  needs: push a branch, open a merge request or pull request, labels, comments,
+  approval state, pipeline status.
+- **The agent holds no tokens.** An agent role reaches the host only through a broker, a separate process that holds the token. The agent is started without
+  `GITHUB_TOKEN`, `GITLAB_TOKEN` and similar variables. The token appears neither
+  on the command line nor in the environment of `git`.
+- **Secret check:** Before every post at the host, MergeWarden checks the text for
+  tokens and keys. A hit prevents the post; the message names the rule and the line,
+  never the value.
+- **Marking:** Every text MergeWarden publishes carries, in its first visible line,
+  the notice that an agent wrote it.
 
-- **Zwei Programme**, kein Container und kein Hintergrunddienst: `mergewarden`
-  (Kommandozeile) und `mergewarden-mcp` (MCP-Server über stdio, ohne offenen Port).
-- **Zustand** liegt in Dateien unter `.mergewarden/runs/<ticket>/`: der Stand in
-  `run.json`, das Protokoll in `log.jsonl`. Schreibzugriffe sind atomar.
-- **Der Host (GitHub, GitLab)** wird nur für das gefragt und beschrieben, was der
-  Aufruf braucht: Branch pushen, Merge Request oder Pull Request öffnen, Labels,
-  Kommentare, Freigabestand, Pipeline-Status.
-- **Der Agent hält keine Tokens.** Eine Agentenrolle erreicht den Host nur über
-  einen Vermittler (Broker), der das Token hält. Der Agent wird ohne
-  `GITHUB_TOKEN`, `GITLAB_TOKEN` und ähnliche Variablen gestartet. Das Token steht
-  weder in der Befehlszeile noch in der Umgebung von `git`.
-- **Geheimnis-Scan:** Vor jedem Beitrag am Host prüft MergeWarden den Text auf
-  Token und Schlüssel. Ein Treffer verhindert den Beitrag; die Meldung nennt Regel
-  und Zeile, nie den Wert.
-- **Kennzeichnung:** Jeder Text, den MergeWarden veröffentlicht, trägt in der
-  ersten sichtbaren Zeile den Hinweis, dass ein Agent ihn geschrieben hat.
+## What you can check
 
-## Was man prüfen kann
+The state of a run is readable and comparable (`status`, `timeline`, `audit`). The
+protocol holds steps, findings and costs. `doctor` checks a project without changing
+anything: configuration, rules, access to the host, protection of the base branch
+and labels.
 
-Der Stand eines Laufs ist les- und vergleichbar (`status`, `timeline`, `audit`).
-Das Protokoll hält Schritte, Befunde und Kosten fest. `doctor` prüft ein Projekt,
-ohne etwas zu ändern: Konfiguration, Regeln, Zugang zum Host, Schutz des
-Basis-Branches und Labels.
+## Limits
 
-## Grenzen
+These limits are known:
 
-Diese Punkte sind bekannt und stehen bewusst hier:
+- **No sandbox.** The agent runs with the `HOME` of the caller, with its files and
+  keychain. The filtered environment only keeps tokens of the host away. Whoever
+  needs more starts the command in a container or under a separate user. OpenSandbox is planned as the sandbox (see "Planned").
+- **The permission mode is no protection against prompt injection.** It refuses
+  what is not allowed; it does not protect against a text in the ticket or in the
+  code talking the agent into something that is allowed. The mode
+  `bypassPermissions` is not used.
+- **The protocol is stored locally.** Whoever can write to the run directory can
+  forge a line of the role `human`. Against this, the domain logic holds the
+  decision, the broker fixes the hold, and every confirmation is bound to the
+  fingerprint of the diff. This is not completely closed.
+- **The configuration of the agent tool is not protected by `init`.** Its settings and
+  files such as `AGENTS.md` live in the repository; an agent that may change them can
+  change its own rules. Today only a path rule protects them, which `init` does not yet
+  write, so a person enters it by hand.
+- **The budget is a limit with overhang:** Claude Code stops only after a turn and
+  then costs more than stated.
+- **One checkout runs exactly one active run.**
+- **The process has so far been tried in one trial run against GitLab.** The
+  GitHub connection is checked only against test servers, not against the real host.
+- **Findings outside the changed files never block;** the exception is a changed
+  test of the tester.
+- **It checks only up to the merge.** What happens afterwards in operations is not
+  part of MergeWarden.
 
-- **Keine Sandbox.** Der Agent läuft mit dem `HOME` des Aufrufers, mit dessen
-  Dateien und Schlüsselbund. Die gefilterte Umgebung hält nur Tokens des Hosts
-  fern. Wer mehr braucht, startet den Befehl in einem Container oder unter einem
-  eigenen Benutzer. Als Sandbox ist OpenSandbox geplant (siehe „Geplant“).
-- **Der Berechtigungsmodus ersetzt keinen Schutz vor Prompt-Injection.** Er
-  verweigert, was nicht erlaubt ist; er schützt nicht davor, dass ein Text im
-  Ticket oder im Code den Agenten zu etwas überredet, das erlaubt ist. Der Modus
-  `bypassPermissions` wird nicht verwendet.
-- **Das Protokoll liegt lokal.** Wer das Laufverzeichnis beschreiben kann, kann
-  eine Zeile der Rolle `human` fälschen. Dagegen hält die Fachlogik die Entscheidung,
-  der Broker fixiert den Haltepunkt, und jede Bestätigung ist an den Fingerabdruck
-  des Diffs gebunden. Vollständig geschlossen ist das nicht.
-- **Die Konfiguration des Agenten-Werkzeugs ist nicht durch `init` geschützt.** Dessen
-  Einstellungen und Dateien wie `AGENTS.md` liegen im Repository; ein Agent, der sie
-  ändern darf, kann seine eigenen Regeln ändern. Heute schützt nur eine Pfadregel, die
-  `init` noch nicht schreibt, sodass eine Person sie von Hand einträgt.
-- **Das Budget ist eine Grenze mit Überhang:** Claude Code bricht erst nach einem
-  Zug ab und kostet dann mehr als angegeben.
-- **Ein Checkout führt genau einen aktiven Lauf.**
-- **Erprobt ist der Ablauf bisher in einem Probelauf gegen GitLab.** Die
-  GitHub-Anbindung ist nur gegen Testserver geprüft, nicht gegen den echten Host.
-- **Befunde außerhalb der geänderten Dateien blockieren nie;** Ausnahme ist ein
-  geänderter Test des Testers.
-- **Es prüft nur bis zum Merge.** Was danach im Betrieb geschieht, ist nicht Teil
-  von MergeWarden.
+## Planned
 
-## Geplant
+These points are planned but not yet implemented. They are no promise, and there is
+no date; a release always describes only what it can do.
 
-Diese Punkte sind geplant, aber noch nicht umgesetzt. Sie sind keine Zusage, und es
-gibt keinen Termin; ein Release beschreibt immer nur, was es kann.
-
-| Grenze heute | Geplante Antwort |
+| Limit today | Planned answer |
 | --- | --- |
-| Keine Sandbox, der Agent läuft mit dem `HOME` des Aufrufers | Eine Sandbox für den Agentenlauf auf Basis von OpenSandbox, damit Dateien und Schlüsselbund des Aufrufers außerhalb der Reichweite des Agenten bleiben |
-| Das Protokoll liegt nur lokal und lässt sich nicht gegen eine unabhängige Spur prüfen; ein Lauf lässt sich auf einem anderen Gerät nicht fortsetzen | Das Protokoll wandert in das Repository und wird von MergeWarden selbst gepusht, nicht vom Agenten. Der Host hält dann die Spur, gegen die das lokale Protokoll geprüft wird, und ein Lauf wird auf einem anderen Gerät fortsetzbar |
-| Dateien des Agenten-Werkzeugs (zum Beispiel dessen Einstellungen und `AGENTS.md`) sind erst durch eine Pfadregel geschützt, die `init` noch nicht schreibt | `init` schreibt den Schutz der Konfiguration des Agenten-Werkzeugs, je Werkzeug hinter einer eigenen Schnittstelle |
-| Weitere Dateien, die nie automatisch freigegeben werden sollten (Symlinks, Submodul-Zeiger, `CODEOWNERS`), sind noch nicht erfasst | Diese Dateien kommen als eingebaute kritische Pfade hinzu |
-| Neue Regeln wirken sofort | Ein Beobachtungsmodus: eine neue Regel meldet zunächst nur und wird erst nach einer Beobachtungszeit durchgesetzt |
-| Erprobt gegen GitLab; GitHub nur gegen Testserver, die Pipeline-Vorlage nicht gegen einen echten Runner | Probeläufe gegen GitHub und einen echten Runner |
-| Ein Katalog zur Prüfung der Sicherheitsgrenzen fehlt | Eine Sicherheitsprüfung der eigenen Grenzen mit einem Szenariokatalog, der als Testsuite läuft |
+| No sandbox, the agent runs with the `HOME` of the caller | A sandbox for the agent run based on OpenSandbox, so that files and keychain of the caller stay outside the agent's reach |
+| The protocol is only stored locally and cannot be checked against an independent trail; a run cannot be continued on another device | The protocol moves into the repository and is pushed by MergeWarden itself, not by the agent. The host then holds the trail against which the local protocol is checked, and a run can be continued on another device |
+| Files of the agent tool (for example its settings and `AGENTS.md`) are only protected by a path rule that `init` does not yet write | `init` writes the protection of the agent tool's configuration, per tool behind its own interface |
+| More files that should never be approved automatically (symlinks, submodule pointers, `CODEOWNERS`) are not yet covered | These files are added as built-in critical paths |
+| New rules take effect at once | An observe mode: a new rule first only reports and is enforced after a period of observation |
+| Tried against GitLab; GitHub only against test servers, the pipeline template not against a real runner | Trial runs against GitHub and a real runner |
+| A catalogue for testing the security boundaries is missing | A security review of our own boundaries with a scenario catalogue that runs as a test suite |
 
-Weitere geplante Funktionen:
+Further planned features:
 
-- Befunde nach Ursache gruppieren, bevor ein Rework beginnt.
-- Prompts der Rollen je Projekt und je Aufruf ergänzen.
-- Programmausgaben in weiteren Sprachen.
-- JSON-Schemas für die Verträge der Tester-Rolle.
+- Group findings by cause before a rework begins.
+- Extend the prompts of the roles per project and per call.
+- Program output in further languages.
+- JSON schemas for the contracts of the tester role.
 
-## Stand dieser Seite
+## Status of this page
 
-Diese Seite beschreibt die Version des jeweiligen Releases. Vor jedem Release ist
-sie gegen das Handbuch und die technische Dokumentation zu prüfen.
+This page describes the version of the respective release. Before every release it
+is to be checked against the handbook and the technical documentation.

@@ -1,7 +1,8 @@
 <!-- badges:start -->
 [![AI Kosten](https://img.shields.io/badge/AI_Kosten-rund_4677_USD-blue)](docs/development-effort.de.md)
-[![Tests](https://img.shields.io/badge/Tests-3369-blue)](docs/development-effort.de.md)
+[![Tests](https://img.shields.io/badge/Tests-3381-blue)](docs/development-effort.de.md)
 [![Zeilenabdeckung](https://img.shields.io/badge/Zeilenabdeckung-92_%25-green)](docs/development-effort.de.md)
+[![Downloads](https://img.shields.io/badge/Downloads-1-blue)](docs/development-effort.de.md)
 <!-- badges:end -->
 
 # MergeWarden: Programme

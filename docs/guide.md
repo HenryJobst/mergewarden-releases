@@ -1,31 +1,32 @@
-# Nutzerhandbuch
+# User handbook
 
-> **Deutsch** · [English](guide.en.md)
+> [Deutsch](guide.de.md) · **English**
 
-> Stand: Version 0.1.0, 2026-12-04
+> Status: version 0.1.1, 2026-12-04
 
-MergeWarden führt einen Arbeitslauf: ein Ticket, ein Plan, Freigaben, Tests,
-Review und ein Protokoll. Der Agent arbeitet, MergeWarden prüft und hält fest,
-was passiert ist. Diese Seite beschreibt den Umgang; die technische Doku steht
-in arc42, die Sprachwahl in [Sprache](language.md), die
-MCP-Werkzeuge in [MCP-Server](mcp.md).
+MergeWarden drives one work run: a ticket, a plan, approvals, tests, review and
+a protocol. The agent works, MergeWarden checks and records what happened. This
+page describes the use; the technical documentation is in
+arc42, the language choice in
+[language](language.md), the MCP tools in [MCP server](mcp.md).
 
-## Einrichtung
+## Installation
 
 ```bash
 cargo install --path crates/mergewarden
 mergewarden --lang en status
 ```
 
-Ein Lauf liegt unter `.mergewarden/runs/<ticket>/`. `--state-file` bzw.
-`MERGEWARDEN_STATE_FILE` legt die Wurzel anders; Weitere Variablen braucht es nicht, solange die Vorgaben passen. `--lang de` und `--lang en` schalten die
-Texte, `--role human` ist für Freigaben Pflicht.
+A run lives under `.mergewarden/runs/<ticket>/`. `--state-file` or
+`MERGEWARDEN_STATE_FILE` moves the root; no other variables are needed while the
+defaults fit. `--lang de` and `--lang en` switch the texts, `--role human` is
+required for approvals.
 
-Ein Projekt stellt seine Konfiguration in `.mergewarden/config.json` ein:
+A project states its configuration in `.mergewarden/config.json`:
 
 ```json
 {
-  "$schema": "../../docs/schema/config.schema.json",
+  "$schema": "../docs/schema/config.schema.json",
   "base_branch": "main",
   "max_reworks": 3,
   "test_timeout_seconds": 900,
@@ -45,167 +46,162 @@ Ein Projekt stellt seine Konfiguration in `.mergewarden/config.json` ein:
 }
 ```
 
-`base_branch` ist der Branch, gegen den die Änderung verglichen wird (Vorgabe
-`main`), `max_reworks` das Nacharbeitsbudget (Vorgabe 3),
-`approval_max_age_hours` die Frist der Planfreigabe in Stunden (Vorgabe 24, `0`
-heißt unbefristet), `draft_pull_requests` ob ein Merge Request bzw. Pull Request als Entwurf
-entsteht (Vorgabe `false`; GitHub kennt Entwürfe in privaten Repositories nur mit einem
-kostenpflichtigen Plan, ein Projekt dort lässt es aus). Gelesen wird die Datei aus dem Branch, den `--base-branch`
-bzw. `MERGEWARDEN_BASE_BRANCH` nennt (Vorgabe `main`); `--project` bzw.
-`MERGEWARDEN_PROJECT` nennt das Projektverzeichnis (Vorgabe `.`). Die Datei wird beim
-Lesen gegen das Schema geprüft; ein unbekannter
-Schlüssel oder ein falscher Typ ist ein Fehler mit Ort, kein stiller Vorgabewert.
-Fehlt die Datei im Branch, gelten die Vorgaben. Steht sie dort, lässt sich aber
-nicht lesen (fehlendes oder beschädigtes Objekt, ein git, das mitten im Lesen
-abbricht, ein Repository, das git ablehnt), ist das ein Fehler, keine Vorgabe
+`base_branch` is the branch the change is compared against (default `main`),
+`max_reworks` the rework budget (default 3), `approval_max_age_hours` the
+deadline of the plan approval in hours (default 24, `0` means no deadline),
+`draft_pull_requests` whether a merge request or pull request is born a draft (default `false`;
+GitHub offers drafts in private repositories only on a paid plan, a project there leaves it off). The
+file is read from the branch `--base-branch` or `MERGEWARDEN_BASE_BRANCH` names
+(default `main`); `--project` or `MERGEWARDEN_PROJECT` names the project
+directory (default `.`). Reading checks the file against
+the schema; an unknown key or a wrong type is an
+error with its location, not a silent default. Without the file in the branch
+the defaults apply. When the branch lists it but it cannot be read (a missing or
+damaged object, a git that stops while reading, a repository git refuses), that
+is an error, not the defaults
 (ADR 0092).
 
-`checks` beschreibt eigene Prüfungen: `name` (a–z, 0–9, `-`, `_`), `paths` mit
-Pfadmustern (`*` je Verzeichnis, `**` über Verzeichnisse), `command` als Liste
-aus Programm und Argumenten (`{files}` steht als eigenes Wort für die geänderten
-Dateien) und `directory` relativ zur Projektwurzel. Geprüft wird ohne Shell; eine
-Prüfung läuft nur, wenn ein Muster auf eine geänderte Datei passt, und ein
-Fehlschlag wird ein Befund `MW-CHECK-01` mit dem Befehl, der ihn wiederholt.
+`checks` describes checks of your own: `name` (a–z, 0–9, `-`, `_`), `paths` with
+path patterns (`*` per directory, `**` across directories), `command` as a list
+of program and arguments (`{files}` stands as its own word for the changed files)
+and `directory` relative to the project root. They run without a shell; a check
+runs only when a pattern matches a changed file, and a failure becomes a
+`MW-CHECK-01` finding with the command that repeats it.
 
-`tests` nennt die Testbefehle der Teilprojekte: `name`, `paths`, `command` (Programm und
-Argumente, ohne Shell), `directory` relativ zur Projektwurzel und `always` (läuft bei jeder
-Änderung). `mergewarden test` ohne Befehl wählt die Teile, deren Muster auf eine geänderte Datei
-passt, und führt sie nacheinander aus; alle Teile zusammen sind ein Testnachweis, ein roter Teil
-macht ihn rot. Eine geänderte Datei, für die kein Eintrag zuständig ist, bricht den Aufruf ab:
-ein Teilprojekt ohne Tests trägt einen Eintrag mit `["true"]` ein. Die Befehle liest MergeWarden aus
-dem Basis-Branch, eine Änderung der Datei im Branch ändert sie für diesen Lauf nicht; ein Befehl
-im Aufruf (`test -- …`) wird abgelehnt, sobald `tests` konfiguriert ist.
-`test_timeout_seconds` (60 bis 7200, Vorgabe 900) beendet einen Befehl samt Prozessgruppe, der zu
-lange läuft; das Ergebnis gilt als nicht bestanden und verbraucht einen Versuch.
-`max_test_attempts` (Vorgabe 5) sperrt `test` nach so vielen fehlgeschlagenen Läufen, bis
-`rework` den Lauf zurück in die Planung führt
-(ADR 0014, Nachtrag 2026-12-01).
+`tests` names the test commands of the sub-projects: `name`, `paths`, `command` (program and
+arguments, no shell), `directory` relative to the project root and `always` (runs on every
+change). `mergewarden test` without a command picks the parts whose pattern matches a changed file
+and runs them one after the other; all parts together are one test evidence, and a red part makes it
+red. A changed file that no entry is responsible for aborts the call: a sub-project without tests
+enters an entry with `["true"]`. MergeWarden reads the commands from the base branch, so a change to
+the file in the branch does not change them for this run; a command in the call (`test -- …`) is
+refused as soon as `tests` is configured. `test_timeout_seconds` (60 to 7200, default 900) ends a
+command that runs too long together with its process group; the result counts as not passed and
+spends an attempt. `max_test_attempts` (default 5) blocks `test` after that many failed runs until
+`rework` takes the run back to planning
+(ADR 0014, addendum 2026-12-01).
 
-### Projekt einrichten und prüfen
+### Set up and check a project
 
 ```bash
 mergewarden --role human init
-git add .mergewarden .claude/settings.json opencode.json && git commit -m "mergewarden: Projekt einrichten"
+git add .mergewarden .claude/settings.json opencode.json && git commit -m "mergewarden: set up the project"
 mergewarden --role human doctor
 ```
 
-`init` legt `.mergewarden/config.json` (mit `$schema` und den Vorgaben), die Vorlage der Freigaberegeln
-`.mergewarden/approval-rules.md` und die drei Labels am Host an (`plan-approved`, `merge-ready`,
-`approval-required`, oder die Namen, die die Konfiguration nennt). Dazu schreibt `init` den Schutz für jeden bekannten Agenten-Harness: `.claude/settings.json` für Claude Code und
-`opencode.json` für OpenCode, beide mit Verboten für `WebFetch`/`webfetch`, `WebSearch`/`websearch` und das Lesen von
-`.env`, `.env.*` sowie von Dateien mit `token` oder `credential` im Namen. `mergewarden init --harness opencode`
-(mehrere Namen mit Komma, `claude-code` und `opencode`) schreibt nur die genannten; ein unbekannter oder leerer Name bricht ab,
-bevor eine Datei entsteht (dann fügt `git add` nur die Dateien hinzu, die `init` nennt); die Vorlage der Regeln hat dafür die Pfadregel `APPROVAL-06` für die
-Dateien, die einem Agenten Werkzeuge oder Rechte geben. Passe beides an dein Projekt an: Die Verbote sind eine Grundlage, kein Siegel. `Bash` bleibt erlaubt (`cat .env`, `curl`), `.env` steht nur für das Wurzelverzeichnis da, und die Namensmuster `token` und `credential` verbergen auch Quelldateien wie `token.rs`. Bei OpenCode gilt dasselbe (`bash` bleibt offen), und `grep`, `glob` und `list` sind eigene Berechtigungen, die die `read`-Muster nicht erfassen: Das Werkzeug `grep` kann den Inhalt einer `.env` womöglich zeigen. Dort gewinnt die letzte passende Regel, `*.env` trifft auch `production.env` und Unterpfade, `*.env.*` verbietet auch `.env.example`, deshalb steht `*: allow` vor den Verboten, und eine `opencode.jsonc` neben der Datei führt OpenCode selbst zusammen, `init` liest sie nicht. Eine Datei, die es schon gibt, bleibt
-unberührt (ein Verzeichnis oder ein hängender Symlink an ihrem Platz ist ein Fehler; `init` versucht jeden Schutz und nennt jeden Fehler, auch wenn ein Hindernis bei `.claude` liegt), und ein Label, das es gibt, ebenso; ein zweiter Aufruf ändert nichts. Kann der Host nicht
-gefragt werden (kein `origin`, kein Zugang), entstehen die Dateien trotzdem, und die Ausgabe nennt, warum
-die Labels fehlen. Die Testbefehle stehen unter `tests` in der Konfiguration (`mergewarden test` ohne
-Befehl); ein Projekt ohne `tests` übergibt sie bei jedem
-`mergewarden test -- <Programm> <Argumente>`. Konfiguration und Regeln liest MergeWarden aus dem
-Basis-Branch; die Dateien müssen dort stehen, bevor sie gelten.
+`init` creates `.mergewarden/config.json` (with `$schema` and the defaults), the template of the approval
+rules `.mergewarden/approval-rules.md` and the three labels at the host (`plan-approved`, `merge-ready`,
+`approval-required`, or the names the configuration gives). It also writes the protection for every known agent harness: `.claude/settings.json` for Claude Code and
+`opencode.json` for OpenCode, both with denials for `WebFetch`/`webfetch`, `WebSearch`/`websearch` and reading
+`.env`, `.env.*` and files with `token` or `credential` in the name. `mergewarden init --harness opencode`
+(several names with a comma, `claude-code` and `opencode`) writes only the named ones; an unknown or empty name stops
+before a file is created (then `git add` only the files `init` names); the rules template has the path rule `APPROVAL-06` for the files that give an
+agent tools or rights. Adapt both to your project: the denials are a base, not a seal. `Bash` stays allowed (`cat .env`, `curl`), `.env` is named only for the project root, and the name patterns `token` and `credential` also hide source files such as `token.rs`. The same holds for OpenCode (`bash` stays open), and `grep`, `glob` and `list` are separate permissions that the `read` patterns do not cover: the `grep` tool may still show the content of a `.env`. The last matching rule wins there, `*.env` also hits `production.env` and subpaths, `*.env.*` also denies `.env.example`, so `*: allow` comes before the denials, and an `opencode.jsonc` next to the file is merged by OpenCode itself, `init` does not read it. A file that exists stays untouched (a directory or a dangling symlink in its place is an error; `init` tries every protection and names every failure, even when an obstacle lies at `.claude`), and so does
+a label that exists; a second call changes nothing. When the host cannot be asked (no `origin`, no
+credential), the files are created anyway, and the output says why the labels are missing. The test
+commands stand under `tests` in the configuration (`mergewarden test` without a command); a project
+without `tests` hands them over at every `mergewarden test -- <program> <arguments>`. MergeWarden reads configuration and rules from the base
+branch; the files must be there before they apply.
 
-`doctor` ändert nichts und fragt, jede Antwort mit der Abhilfe, wenn etwas fehlt:
+`doctor` changes nothing and asks, each answer with the remedy when something is missing:
 
-- Lädt die Konfiguration gegen das Schema?
-- Laden die Freigaberegeln und das Regelverzeichnis?
-- Unterscheiden sich Plan-Label und Merge-Label?
-- Führt die CI Prüfungen aus (`.gitlab-ci.yml`, `.github/workflows/*.yml`), die unter `tests` fehlen? Das ist
-  eine Heuristik: `doctor` liest die Dateien zeilenweise (`script:`, `run:`) und kennt nur bekannte
-  Prüfwerkzeuge (`cargo fmt|clippy|test|nextest`, `npm test` und `npm run lint|format|typecheck`,
+- Does the configuration load against the schema?
+- Do the approval rules and the rules directory load?
+- Do plan label and merge label differ?
+- Does the CI run checks (`.gitlab-ci.yml`, `.github/workflows/*.yml`) that are missing under `tests`? This is
+  a heuristic: `doctor` reads the files line by line (`script:`, `run:`) and knows only known check tools
+  (`cargo fmt|clippy|test|nextest`, `npm test` and `npm run lint|format|typecheck`,
   `npx eslint|prettier|tsc`, `eslint`, `prettier`, `ruff`, `flake8`, `mypy`, `pytest`, `go vet|test`,
-  `mvn test|verify`, `gradle test|check`). Ein Skript, das die Prüfung verpackt, ein `include:` und eine
-  Matrix sieht er nicht; dann meldet `doctor` nichts dazu. Ein Testbefehl, der selbst ein Skript ist, deckt keine Zeile der CI ab; die Zeilen stehen dann als Mangel da.
-- Ist der Host erreichbar und nimmt er den Zugang an (`GITHUB_TOKEN`, `GITLAB_TOKEN`, auch
-  `MERGEWARDEN_GITHUB_TOKEN` und `MERGEWARDEN_GITLAB_TOKEN`)?
-- Darf der Zugang schreiben (GitHub `push`, GitLab ab Developer)?
-- Ist der Basis-Branch geschützt?
-- Verfallen Freigaben bei neuen Commits?
-- Gibt es die drei Labels am Host?
+  `mvn test|verify`, `gradle test|check`). A script that wraps the check, an `include:` and a matrix stay
+  unseen; then `doctor` says nothing about them. A test command that is itself a script covers no line of the CI; those lines then stand as a defect.
+- Is the host reachable and does it take the credential (`GITHUB_TOKEN`, `GITLAB_TOKEN`, also
+  `MERGEWARDEN_GITHUB_TOKEN` and `MERGEWARDEN_GITLAB_TOKEN`)?
+- May the credential write (GitHub `push`, GitLab Developer and above)?
+- Is the base branch protected?
+- Do approvals lapse with new commits?
+- Are the three labels at the host?
 
-Eine Frage, die der Host nicht beantwortet (etwa ohne Administrationsrecht), steht als „nicht geprüft“ da und
-ist kein Mangel. Bei einem Mangel endet `doctor` mit Exit-Code 1. Der Zugang erscheint nie in der Ausgabe.
-Beide Befehle sind Sache einer Person (`--role human`); der MCP-Server bietet sie als `init` und `doctor`
-an (ADR 0095).
+A question the host does not answer (for instance without the administration right) stands as "not
+checked" and is no defect. On a defect `doctor` ends with exit code 1. The credential never appears in the
+output. Both commands are the work of a person (`--role human`); the MCP server offers them as `init` and
+`doctor` (ADR 0095).
 
-## Ein Lauf
+## A run
 
 ```bash
 mergewarden start 42
 mergewarden status
 ```
 
-Phasen: `Planning`, `Implementation`, `MergeRequest`, `Done`, `Escalated`,
-`Aborted`. `start` legt das Laufverzeichnis an; ein zweiter Start neben einem
-belegten Lauf ist ein Fehler. Nacharbeit (`rework`) zählt gegen das Budget und
-eskaliert darüber; der letzte Nacharbeitsgrund steht in `run.json`, in der Planungsphase bei
-`status` und als Grund des angenommenen `rework` in `log.jsonl` und `timeline`. `reopen` gibt genau einen weiteren Zyklus. `answer` nimmt die
-Antwort eines Menschen auf und setzt die Planung mit frischem Zähler fort. Ein
-Abnahmekriterium, das der Diff weder belegt noch widerlegt, eskaliert mit dem
-Grund `question` statt einer Nacharbeit; die Antwort nennt die fehlende
-Tatsache. Was der Lauf
-wann getan hat, steht in `log.jsonl`, der Zustand in `run.json`;
-`mergewarden timeline` gibt das Protokoll als Zeitleiste aus, `mergewarden
-metrics` zählt die Läufe des Projekts: Nacharbeiten, Dauer je Phase und Median;
-`mergewarden audit` listet die Entscheidungen aller Läufe und wie sie ausgingen;
-`mergewarden classes` zeigt die Regeln, die in mehreren Läufen wiederkamen, mit
-ihrer Durchsetzung, und die längste Kette je Aufgabe; `mergewarden drift`
-vergleicht jede Planfreigabe mit dem heutigen Stand der Basis;
-`mergewarden open-mr` legt Branch und Commit an, pusht und öffnet oder
-aktualisiert den Merge-Request bei GitHub (Token aus `GITHUB_TOKEN` oder
-`MERGEWARDEN_GITHUB_TOKEN`); `.mergewarden/` gehört in die `.gitignore`, sonst
-hält der Befehl an. `mergewarden close` löscht den Branch eines fertigen Laufs,
-lokal und beim Host; das Laufverzeichnis bleibt als Beleg.
-`mergewarden discuss` legt für jeden blockierenden Befund einen
-Diskussions-Thread am Pull Request an (Rolle `reviewer` oder `human`); `mergewarden finish` verweigert den
-Abschluss, solange ein Thread offen ist oder der Zielbranch ungeschützt ist.
-Ein GitLab-Projekt bucht die Laufzeit beim Abschluss als Time Spent, und ein
-entferntes Ticket trägt genau einen Statuskommentar, den jeder Phasenwechsel
-überschreibt (ADR 0070).
-`mergewarden pipeline prepare --criteria <pfad>` liest die Abnahmekriterien aus
-dem geprüften Stand, nicht aus dem Arbeitsbaum, und schreibt die mechanischen
-Prüfschritte der Basis-Branch-Konfiguration nach `schritte.json`. Der CI-Job
-führt sie aus und legt je Schritt `{"name", "befehl", "rc"}` in
-`pruefschritte.json` ab; `pipeline evaluate` macht aus einem fehlgeschlagenen
-Schritt und aus einem Schritt ohne Ergebnis einen blockierenden Befund
-`MW-CHECK-01` (ADR 0061).
-`mergewarden export [--redacted] [--out datei]` schreibt den Lauf als `tar.gz`
-mit Zustand, Protokoll und Artefakten; `--redacted` ersetzt absolute Pfade und
-kürzt lange Ausgaben.
+Phases: `Planning`, `Implementation`, `MergeRequest`, `Done`, `Escalated`,
+`Aborted`. `start` creates the run directory; a second start next to an occupied
+run is an error. Rework (`rework`) counts against the budget and escalates once
+it is spent; the latest rework reason appears in `run.json`, in `status` during planning,
+and as the reason of the accepted `rework` in `log.jsonl` and `timeline`. `reopen` grants exactly one more cycle. `answer` records a human's
+answer and continues planning with a fresh counter. An acceptance criterion the
+diff neither proves nor refutes escalates with the cause `question` instead of a
+rework; the answer names the missing fact. What the run did when stands in
+`log.jsonl`, the state in `run.json`; `mergewarden timeline` prints the protocol
+as a timeline, `mergewarden metrics` counts the runs of the project: reworks,
+duration per phase and median; `mergewarden audit` lists the decisions of all runs
+and how they ended; `mergewarden classes` shows the rules that came back in more
+than one run, how they are enforced, and the longest chain per run;
+`mergewarden drift` compares every plan approval with today's basis;
+`mergewarden open-mr` creates the branch and the commit, pushes, and opens or
+updates the pull request at GitHub (token from `GITHUB_TOKEN` or
+`MERGEWARDEN_GITHUB_TOKEN`); `.mergewarden/` belongs into `.gitignore`, otherwise
+the command stops. `mergewarden close` deletes the branch of a finished run,
+locally and at the host; the run directory stays as its record.
+`mergewarden discuss` opens a discussion thread at the pull
+request for every blocking finding (role `reviewer` or `human`); `mergewarden finish` denies the end while a
+thread is open or the target branch is unprotected. A GitLab project books the
+run's duration as time spent at the end, and a remote ticket carries exactly one
+status comment that every phase change rewrites
+(ADR 0070).
+`mergewarden pipeline prepare --criteria <path>` reads the acceptance criteria
+from the prepared revision, not from the working tree, and writes the mechanical
+steps of the base branch configuration into `schritte.json`. The CI job runs
+them and writes `{"name", "befehl", "rc"}` per step into `pruefschritte.json`;
+`pipeline evaluate` turns a failed step, and a step without a result, into a
+blocking `MW-CHECK-01` finding (ADR 0061).
+`mergewarden export [--redacted] [--out file]` writes the run
+as `tar.gz` with state, protocol and artefacts; `--redacted` replaces absolute
+paths and shortens long output.
 
-## Artefakte
+## Artefacts
 
-Der Agent schreibt, MergeWarden liest:
+The agent writes, MergeWarden reads:
 
-| Datei | Inhalt |
+| File | Content |
 | --- | --- |
-| `plan.md` | Schritte `- S1 (test): …` (Klassen `test`, `code`, `docs`, `reuse`; mit Tester auch `interface`), `- Goal:`, `- Question:` |
-| `criteria.json` | Abnahmekriterien mit Verbindlichkeit und Belegart |
-| `ticket.md` | Tickettext, `## Abnahmekriterien`, `## Umfang` |
-| `analyse.json` | Pflicht bei `ticket.md`: Abdeckung und Rückfragen |
-| `diff.patch` | die Änderung unter Review; das Werkzeug schreibt sie aus `git` (siehe unten) |
-| `findings.json` | Befunde des Reviews |
-| `mutation.json` | eine Mutante, die einen Test belegen soll |
-| `tests.json` | Bericht des letzten Testlaufs |
+| `plan.md` | steps `- S1 (test): …` (classes `test`, `code`, `docs`, `reuse`; with the tester also `interface`), `- Goal:`, `- Question:` |
+| `criteria.json` | acceptance criteria with strength and evidence kind |
+| `ticket.md` | ticket text, `## Abnahmekriterien`, `## Umfang` |
+| `analyse.json` | required with `ticket.md`: coverage and questions |
+| `diff.patch` | the change under review; the tool writes it from `git` (see below) |
+| `findings.json` | findings of the review |
+| `mutation.json` | one mutant that is meant to prove a test |
+| `tests.json` | report of the last test run |
 
-## Vorab prüfen
+## Check beforehand
 
-`mergewarden status` nennt in der Planung, welche Dateien vorliegen (`ticket.md`, `analyse.json`,
-`criteria.json`, `plan.md`) und was als Nächstes fehlt. `mergewarden check-plan` führt für jede
-Rolle dieselben Prüfungen aus wie `approve-plan` (Plan, Kriterien, Prüfbarkeit, Ticket, Analyse,
-Planaufbau) und nennt den ersten Mangel mit derselben Meldung; bei Erfolg nennt es Kriterien,
-Schritte und Schritte ohne Kriterium. Der Befehl ändert nichts, schreibt kein Protokoll und gibt
-nichts frei: Die Freigabe erteilt ein Mensch mit `approve-plan`
+`mergewarden status` names in planning which files are there (`ticket.md`, `analyse.json`,
+`criteria.json`, `plan.md`) and what is missing next. `mergewarden check-plan` runs, for every
+role, the same checks as `approve-plan` (plan, criteria, testability, ticket, analysis, plan shape)
+and names the first defect with the same message; on success it names criteria, steps and steps
+without a criterion. The command changes nothing, writes no protocol and approves nothing: a human
+approves with `approve-plan`
 (ADR 0083).
 
-`diff.patch` schreibt MergeWarden selbst, bevor `test`, `review`, `finish`, `discuss` oder
-`open-mr` es lesen: aus dem Arbeitsbaum gegen den Basis-Branch, neue Dateien eingeschlossen, das
-Verzeichnis der Läufe ausgenommen. Ein Agent braucht dafür kein `git`, und eine Datei, die er selbst
-schreibt, wird überschrieben. Das Werkzeug ruft dabei nie `git add` und lässt keinen Filter, kein
-Attribut und keine Konfiguration des Checkouts ein Programm ausführen oder den Inhalt verbergen
-(ADR 0083, Punkt 6). Ohne `.git` gilt weiter die Datei, die der Aufrufer ablegt; in einem
-Repository, dessen Basis-Branch sich nicht auflösen lässt, endet der Befehl mit einem Fehler.
+MergeWarden writes `diff.patch` itself before `test`, `review`, `finish`, `discuss` or `open-mr`
+read it: from the working tree against the base branch, new files included, the directory of the
+runs left out. An agent needs no `git` for that, and a file it writes itself is overwritten.
+The tool never calls `git add` for it and lets no filter, attribute or configuration of the
+checkout run a program or hide content (ADR 0083, item 6). Without a `.git` the file the caller
+puts there still applies; in a repository whose base branch does not resolve the command ends
+with an error.
 
-## Freigaben
+## Approvals
 
 ```bash
 mergewarden --role human approve-plan
@@ -213,129 +209,124 @@ mergewarden --role human confirm-merge-ready
 mergewarden --role human finish
 ```
 
-Ein Fehlalarm lässt sich aufheben:
+A false alarm can be lifted:
 
 ```bash
 mergewarden --role human except --rule MW-REVIEW-001 --location src/a.rs:12 --reason "the rule sees a test double"
 ```
 
-Die Ausnahme gilt wörtlich für diese Fundstelle, steht im Protokoll und hebt nur
-diesen Befund beim Abschluss auf.
+The exception applies word for word to that location, stands in the protocol and
+lifts only this finding at the finish.
 
-Freigaben sind menschlich: `approve-plan`, `revoke-plan`,
-`confirm-merge-ready`, `finish`, `reopen`, `answer` lehnen einen Agenten ab. `approve-plan`
-prüft Kriterien, Ticket, Analyse und Plan und bindet den Fingerabdruck von
-`plan.md`; eine Änderung danach entwertet die Freigabe.
+Approvals are human: `approve-plan`, `revoke-plan`, `confirm-merge-ready`,
+`finish`, `reopen`, `answer` reject an agent. `approve-plan` checks criteria, ticket,
+analysis and plan and binds the fingerprint of `plan.md`; a change afterwards
+voids the approval.
 
-`confirm-merge-ready` ist nur mit der Einstellung `diff_review_before_mr: true` Pflicht: Dann
-wartet `open-mr`, bis eine Person den Diff bestätigt hat, per Befehl, am MCP-Server oder am Ticket
-mit dem Label `merge-ready` beziehungsweise dem Kommentar `/confirm-merge-ready` (ADR 0087). Ohne
-die Einstellung (Standard) prüft `open-mr` selbst, dass Planfreigabe, Regelauswertung, Review und
-Abnahme zum aktuellen Diff passen, und wechselt die Phase von allein.
+`confirm-merge-ready` is a duty only with the setting `diff_review_before_mr: true`: then
+`open-mr` waits until a person confirmed the diff, by command, at the MCP server or at the ticket
+with the label `merge-ready` or the comment `/confirm-merge-ready` (ADR 0087). Without the setting
+(the default) `open-mr` checks by itself that plan approval, rule evaluation, review and acceptance
+match the current diff, and moves the phase on its own.
 
-Die Freigabe hält außerdem fest, gegen welchen Stand des Basis-Branches sie gilt,
-und sie gilt befristet: Nach 24 Stunden verweigert `finish` die Abnahme, und ein
-Änderung der Regeldateien im Basis-Branch verweigert `confirm-merge-ready`
-(ADR 0088). Verglichen wird der Digest der Freigaberegeln,
-von `.mergewarden/config.json` sowie von `rules.json` und den Dateien unter `rules/` im
-Regelverzeichnis (`--rules-dir`, Vorgabe `.mergewarden`), nicht der Commit: Ein Basis-Branch, der sich ohne Regeländerung
-bewegt, entwertet nichts. Eine abgelaufene Freigabe verlangt eine neue Freigabe. Solange kein Git
-verbunden ist, vergleicht der Lauf nichts.
+The approval also records which state of the base branch it applies to, and it
+holds for a limited time: after 24 hours `finish` refuses to complete the run, and a
+change to the rule files of the base branch makes `confirm-merge-ready` refuse
+(ADR 0088). What is compared is the digest of the approval rules,
+of `.mergewarden/config.json` and of `rules.json` and the files under `rules/` in the
+rules directory (`--rules-dir`, default `.mergewarden`), not the commit: a base branch that moves without a rule change
+voids nothing. An expired approval demands a new approval. As long as no git is connected, the run compares
+nothing.
 
-Den Basis-Branch löst MergeWarden für Konfiguration, Regeln und diesen Vergleich immer gleich auf:
-zuerst `origin/<Branch>`, wie ihn der Host kennt, dann den lokalen Branch, und nur über den vollen
-Namen (`refs/remotes/origin/<Branch>`, `refs/heads/<Branch>`), sodass ein Tag gleichen Namens nichts
-ersetzt (ADR 0093). Ein veralteter lokaler
-`main` versteckt damit keine Änderung mehr. MergeWarden holt nichts vom Server: `origin/<Branch>` ist
-der Stand des letzten `git fetch`. Steht der lokale Branch woanders als `origin/<Branch>`, warnt
-`sync` und nennt beide Commits.
+MergeWarden resolves the base branch the same way for configuration, rules and this comparison: first
+`origin/<branch>`, as the host knows it, then the local branch, and only by the full name
+(`refs/remotes/origin/<branch>`, `refs/heads/<branch>`), so a tag of the same name replaces nothing
+(ADR 0093). A stale local `main` thus hides
+no change any more. MergeWarden fetches nothing from the server: `origin/<branch>` is the state of the
+last `git fetch`. When the local branch stands elsewhere than `origin/<branch>`, `sync` warns and names
+both commits.
 
-Haben sich die Regeln geändert, der Plan aber nicht, erneuert eine Person die Freigabe, ohne
-neu zu planen: mit `mergewarden --role human approve-plan` (MCP: `approve_plan`) oder
-am Ticket (siehe unten). Das geht nur in der Umsetzung; die Phase bleibt, und die Frist der
-Freigabe beginnt neu. Jede Erneuerung prüft den Plan neu, wie die Regeln jetzt stehen, in jedem
-Projekt, mit Tester an oder aus: Ein Plan, der die Planprüfung nicht mehr besteht, lässt die
-Erneuerung ablehnen. Die Erneuerung bindet den Plan, den sie geprüft hat; ändert sich `plan.md` während
-des Aufrufs, schreibt eine Erneuerung am Ticket nichts, und eine über CLI oder MCP lehnt ab, weil der Plan
-nicht mehr der freigegebene ist. Im Stand `merge-request` gibt es nichts zu erneuern: `open-mr` vergleicht dort
-keine Basis mehr.
+When the rules changed but the plan did not, a person renews the approval without
+planning again: with `mergewarden --role human approve-plan` (MCP: `approve_plan`) or
+at the ticket (see below). This works in the implementation only; the phase stays, and the
+expiry of the approval starts anew. Every renewal checks the plan again as the rules stand now, in
+every project, with the tester on or off: a plan that no longer passes the plan check refuses the
+renewal. The renewal binds the plan it checked; if `plan.md` changes during the call, a renewal at the
+ticket writes nothing and one at the CLI or MCP refuses because the plan is no longer the approved one. In the `merge-request` stand there is nothing to renew: `open-mr`
+compares no basis there any more.
 
-## Freigaben am Ticket
+## Approvals at the ticket
 
-Wer den Plan am Ticket liest, gibt ihn dort frei (ADR 0087).
-Wartet ein Lauf auf die Planfreigabe und besteht `plan.md` die Planprüfung, stellt MergeWarden einen
-Kommentar am Ticket ein. Seine erste Zeile ist eine Marke mit dem Lauf und dem vollen SHA-256 des
-Plans; danach steht der Plan, jede Zeile als Zitat (ein `<` wird als `&lt;` und ein `&` als `&amp;` geschrieben, ein unsichtbares oder umordnendes Zeichen als U+FFFD, und jedes `[`
-wird zu `\[`, weil eine Linkdefinition `[x]: url` sonst unsichtbar bliebe, auch hinter einem Listen-
-oder Zitatzeichen und über mehrere Zeilen; Markdown-Links des Plans erscheinen deshalb am Ticket als
-Klartext, nicht anklickbar, damit nichts am Ticket verborgen bleibt), mit den Kriterien, ihren Schritten und den Annahmen. Ist der Kommentar
-größer als `max_comment_bytes` oder steht `plan_in_comment` auf `summary`, folgt statt des Plans eine
-Zusammenfassung mit einem Link auf `plan.md`; die Marke und der Link stehen vorn und überstehen jede
-Kürzung. Pro Plan wird nur einmal gepostet, ein geänderter Plan fragt neu, und eine alte Marke (auch
-eine mit nur 16 Zeichen des Hashs) gilt nie für den neuen Plan.
+Whoever reads the plan at the ticket approves it there (ADR 0087).
+When a run waits for the plan approval and `plan.md` passes the plan check, MergeWarden posts a comment at
+the ticket. Its first line is a marker with the run and the full SHA-256 of the plan; below it stands the
+plan, every line quoted (a `<` is written as `&lt;` and a `&` as `&amp;`, an invisible or reordering character as U+FFFD, and every `[` becomes
+`\[`, because a link definition `[x]: url` would stay invisible otherwise, also behind a list or quote
+mark and over several lines; Markdown links of the plan therefore show at the ticket as plain text, not
+clickable, so nothing stays hidden at the ticket), with the
+criteria, their steps and the assumptions. When the comment would exceed `max_comment_bytes`, or
+`plan_in_comment` is `summary`, a summary with a link to `plan.md` replaces the plan; the marker and the
+link stand first and survive any cut. A plan is posted once, a changed plan asks again, and an old marker
+(also one with only 16 characters of the hash) never counts for the new plan.
 
-Die Freigabe geben zwei Wege:
+Two ways give the approval:
 
-- das Label `plan-approved` (Einstellung `plan_label`), oder
-- ein Kommentar, dessen erste Zeile genau `/approve-plan` lautet.
+- the label `plan-approved` (setting `plan_label`), or
+- a comment whose first line is exactly `/approve-plan`.
 
-Beides zählt nur nach der Anfrage und nur von einer berechtigten Person. Bei GitLab ist das ein Mitglied
-ab Developer laut `members/all`; bei GitHub `OWNER`, `MEMBER` oder `COLLABORATOR` mit Schreibrecht laut
-`collaborators/<login>/permission`. Der Benutzer, mit dem MergeWarden selbst postet, zählt nie, und eine
-Marke in einem fremden Kommentar ist keine Anfrage. Gelten Label und Befehl zugleich, gewinnt der
-spätere. Ein Befehl zählt ab dem Zeitpunkt, zu dem der Kommentar erstellt wurde (`created_at`); eine
-spätere Bearbeitung macht ihn nie jünger. Ein alter Kommentar, den jemand nach einer neuen Anfrage zum
-Befehl umschreibt, gibt deshalb nichts frei, was die Person nie sah; wer freigeben will, schreibt einen
-neuen Kommentar. Ändert sich der Plan nach der
-Anfrage, bindet die Freigabe den Stand, den die Person sah; eine neue Anfrage folgt.
+Both count only after the request and only from an authorized person. At GitLab that is a member from
+Developer upward according to `members/all`; at GitHub `OWNER`, `MEMBER` or `COLLABORATOR` with write
+access according to `collaborators/<login>/permission`. The user MergeWarden itself posts as never counts,
+and a marker in a foreign comment is no request. When a label and a command both stand, the later one
+wins. A command counts from the time its comment was created (`created_at`); a later edit never makes it
+newer. An old comment that someone rewrites into a command after a new request therefore approves nothing
+the person never saw; whoever wants to approve writes a new comment. When the plan changes after the request, the approval binds the state
+the person saw; a new request follows.
 
-Ändern sich die Regeldateien nach der Planfreigabe, der Plan aber nicht, stellt `sync` in der Umsetzung
-eine Erneuerungsanfrage ein; ihre Marke trägt zusätzlich `rules=<digest>`. Label oder Befehl von vor dieser
-Anfrage erneuern nie. Nach ihr erneuert `/approve-plan` die Freigabe, oder das Label `plan-approved`, das
-dafür entfernt und erneut gesetzt wird: Ein Label, das noch von der ersten Freigabe steht, zählt nicht.
-Ändern sich die Regeln danach noch einmal, erneuert die Antwort nichts, und eine neue Anfrage folgt. Ein
-altes `merge-ready` oder `/confirm-merge-ready` bestätigt nach einer solchen Erneuerung nicht mehr, sobald
-die Erneuerungsanfrage am Ticket stand. Kam die Erneuerung per CLI oder MCP, bevor ein `sync` die Anfrage
-einstellte, bestätigt ein altes `merge-ready` weiter. Ist die Basis nicht lesbar, scheitert `sync` mit einem
-Fehler; der Faden des Brokers fragt im nächsten Takt erneut.
+When the rule files change after the plan approval but the plan does not, `sync` posts a renewal request in
+the implementation; its marker carries `rules=<digest>` in addition. A label or command from before this
+request never renews. After it, `/approve-plan` renews the approval, or the label `plan-approved`, removed and
+set again for it: a label still standing from the first approval does not count. When the rules change once
+more after that, the answer renews nothing and a new request follows. An old `merge-ready` or
+`/confirm-merge-ready` no longer confirms after such a renewal once the renewal request stood at the ticket.
+When the renewal came by CLI or MCP before a `sync` posted the request, an old `merge-ready` still confirms.
+When the basis cannot be read, `sync` fails with an error; the broker thread asks again at the next beat.
 
-Erkannt wird die Freigabe auf zwei Arten:
+The approval is recognized in two ways:
 
 ```bash
 mergewarden --role human sync
 ```
 
-`sync` (MCP: `sync`) fragt das Ticket einmal, übernimmt eine Freigabe über denselben Eingang wie
-`approve-plan` (das Protokoll trägt `source` `ticket-label` oder `ticket-command` und die Person) und
-stellt eine fehlende Anfrage ein. Bei einem lokalen Ticket gibt es keinen Host; `sync` sagt das und
-endet mit Erfolg. Der Broker eines Agentenlaufs (`mergewarden agent`) fragt das Ticket im Faden alle
-`approval_polling.interval_seconds`; das Zeitlimit `timeout_minutes` zählt nur, solange eine Anfrage am
-Ticket auf eine Entscheidung wartet, nicht während der Umsetzung. Läuft es ab, meldet der Faden das auf
-stderr, und `sync` fragt von Hand weiter. Ein Agent hat dafür keine Operation und kann weder ein Label
-setzen noch einen Befehl schreiben.
+`sync` (MCP: `sync`) asks the ticket once, takes an approval over through the same entry as
+`approve-plan` (the log carries `source` `ticket-label` or `ticket-command` and the person) and posts a
+missing request. A local ticket has no host; `sync` says so and ends with success. The broker of an agent
+run (`mergewarden agent`) asks the ticket in its thread every `approval_polling.interval_seconds`; the
+timeout `timeout_minutes` counts only while a request at the ticket waits for a decision, not during the
+implementation. When it runs out, the thread says so on stderr, and `sync` goes on asking by hand. An agent
+has no operation for it and can neither set a label nor write a command.
 
-### Haltepunkt vor dem Merge Request
+### The hold before the merge request
 
-Mit `diff_review_before_mr: true` bleibt ein Lauf nach Review und Abnahme in `implementation`.
-`open-mr` veröffentlicht nichts, nennt, was fehlt, und endet mit Exit-Code 3, wie jede Pause an einem Gate
-(ADR 0080); am MCP-Server ist es ein Ergebnis mit `waiting_for`. Die Person prüft den Diff (siehe
-Prüfunterlage) und bestätigt ihn mit dem Label `merge-ready` (Einstellung `merge_label`), mit einem
-Kommentar `/confirm-merge-ready` als erster Zeile, an der CLI oder am MCP-Server. Die Anfrage dafür trägt
-die Marke `merge-ready-request` mit dem Fingerabdruck des Diffs, die geänderten Dateien, eine
-Zusammenfassung von Befunden und Abnahme und den Pfad `review/index.html` im Lauf; sie entsteht erst, wenn
-Review und Abnahme den Diff tragen. Jede Bestätigung bindet den Fingerabdruck eines Diffs: am Ticket den,
-den die Person sah, an CLI und MCP-Server den, der gerade steht. `open-mr` vergleicht den Fingerabdruck vor dem Veröffentlichen mit dem Diff, den es einliest;
-ändert der Agent danach eine Datei, lehnt `open-mr` ab und veröffentlicht nichts. Das ist keine harte Garantie:
-Den Commit selbst prüft MergeWarden nicht gegen den Fingerabdruck, `git commit` führt Hooks und Filter aus,
-die der Agent in `.git` anlegen kann, und zwischen dem Einlesen des Diffs und `git add` samt Commit bleibt ein
-schmales Zeitfenster. Als Härtung bleibt offen, mit `-c core.hooksPath=/dev/null` und ohne Filter zu committen
-oder den Diff `base...HEAD` nach dem Commit gegen den bestätigten Fingerabdruck zu prüfen. Dann stellt man den
-bestätigten Stand wieder her oder schickt den Lauf mit `rework` zurück, und der neue Diff braucht eine neue
-Bestätigung. Ohne die Einstellung (Standard) prüft `open-mr` selbst und braucht keine Bestätigung; auch dann
-veröffentlicht es nur den Diff, den die Prüfung trug.
+With `diff_review_before_mr: true` a run stays in `implementation` after review and acceptance.
+`open-mr` publishes nothing, names what is missing and ends with exit code 3, like every pause at a gate
+(ADR 0080); at the MCP server it is a result with `waiting_for`. The person checks the diff (see
+the review package) and confirms it with the label `merge-ready` (setting `merge_label`), with a comment
+whose first line is `/confirm-merge-ready`, at the CLI or at the MCP server. The request for it carries the
+marker `merge-ready-request` with the fingerprint of the diff, the changed files, a summary of findings and
+acceptance, and the path `review/index.html` in the run; it appears only when review and acceptance cover
+the diff. Every confirmation binds the fingerprint of one diff: at the ticket the one the person saw, at
+the CLI and the MCP server the one that stands now. `open-mr` compares the fingerprint with the diff it reads before publishing; when the agent
+changes a file afterwards, `open-mr` refuses and publishes nothing. This is not a hard guarantee:
+MergeWarden does not check the commit itself against the fingerprint, `git commit` runs hooks and filters
+that the agent can place in `.git`, and a narrow window remains between reading the diff and `git add` with the
+commit. Hardening stays open: commit with `-c core.hooksPath=/dev/null` and without filters, or check the diff
+`base...HEAD` after the commit against the confirmed fingerprint. Then restore the confirmed state or send
+the run back with `rework`, and the new diff needs a new confirmation. Without the setting (default)
+`open-mr` checks itself and needs no confirmation; even then it publishes only the diff the checks covered.
 
-Die Einstellungen stehen in `.mergewarden/config.json`, werden aus dem Basis-Branch gelesen und lassen
-sich in einem Agenten-Branch nicht lockern:
+The settings live in `.mergewarden/config.json`, are read from the base branch and cannot be loosened in an
+agent branch:
 
 ```json
 {
@@ -350,106 +341,105 @@ sich in einem Agenten-Branch nicht lockern:
 }
 ```
 
-`plan_in_comment` ist `full` (Standard) oder `summary`; `max_comment_bytes` (Standard 60000, höchstens
-65000, weil GitHub längere Kommentare mit 422 ablehnt) ist die Obergrenze eines Kommentars; die Polling-Werte gelten für Code-Freigabe und Ticket gleichermaßen.
+`plan_in_comment` is `full` (default) or `summary`; `max_comment_bytes` (default 60000, at most 65000,
+because GitHub refuses longer comments with 422) is the upper limit of a comment; the polling values apply to the code approval and to the ticket alike.
 
-Was nicht gilt: Der Ablauf ist bisher in einem Probelauf gegen GitLab erprobt. Die GitHub-Anbindung ist
-nur gegen Testserver auf dem eigenen Rechner geprüft, nicht gegen den echten Host. Zugangsdaten einer
-GitHub-App scheitern an `/user` mit 403: MergeWarden kennt dann den eigenen Benutzer nicht und liest
-keine Freigabe am Ticket (es schließt, statt zu raten); dafür braucht es Zugangsdaten einer Person oder
-eines Maschinenkontos. Das Protokoll im
-Laufverzeichnis ist für einen Agenten beschreibbar: Eine gefälschte Zeile der Rolle `human` bestünde die
-Prüfung des Brokers, wie schon bei der Planfreigabe, und ebenso ein gefälschter Fingerabdruck in
-`run.json`: Der Broker prüft, dass der Zustand in `merge-request` steht und einen bestätigten Fingerabdruck
-trägt, rechnet den Diff aber nicht selbst nach; das tut `open-mr` mit dem Diff, den es veröffentlicht.
-Zwischen dem Einlesen dieses Diffs und dem Commit bleibt ein kurzes Fenster. Der Broker liest die Einstellung aus dem `--config-branch`, den die Person
-beim Start von `mergewarden agent` angibt, und gibt sie dem Agenten als `MERGEWARDEN_BROKER_HOLD` mit;
-`open-mr` an der CLI und am MCP-Server eines Agenten unter dem Broker richtet sich danach, nicht nach dem
-eigenen `--config-branch`. Ein Broker, der von Hand mit `mergewarden broker start` läuft, gibt nichts mit:
-Dann muss der Agent denselben `--config-branch` nennen. Das Laufverzeichnis selbst wird beim Schreiben der
-Prüfunterlage über seinen Pfad geöffnet; eine offene Lücke ist, dass ein Link an dieser Stelle dabei nicht ausgeschlossen ist.
+What does not hold: the flow has so far been tried in one trial run against GitLab. The GitHub side is
+checked only against test servers on the own machine, not against the real host. Credentials of a GitHub
+App fail at `/user` with 403: MergeWarden then does not know its own user and reads no approval at the
+ticket (it closes instead of guessing); that needs the credentials of a person or of a machine account. The log in the run
+directory is writable for an agent: a forged line of the role `human` would pass the check of the broker,
+as it already does for the plan approval, and so would a forged fingerprint in `run.json`: the broker
+checks that the state stands in `merge-request` and carries a confirmed fingerprint, but does not compute
+the diff itself; `open-mr` does that with the diff it publishes. A short window remains between reading
+that diff and the commit. The broker reads the setting from the `--config-branch` the person names when
+starting `mergewarden agent` and hands it to the agent as `MERGEWARDEN_BROKER_HOLD`; `open-mr` at the CLI
+and at the MCP server of an agent under the broker goes by it, not by its own `--config-branch`. A broker
+started by hand with `mergewarden broker start` hands nothing over: then the agent must name the same
+`--config-branch`. The run directory itself is opened by its path when the review package is
+written; an open gap is that a link at that spot is not excluded there.
 
-## Prüfunterlage
+## Review package
 
 ```bash
 mergewarden review-package
 ```
 
-`review-package` (MCP: `review_package`) schreibt `review/index.html` in das Laufverzeichnis: eine einzelne
-HTML-Seite ohne Skript, Schrift oder Verweis nach außen, mit dem Diff je Datei, dem Weg von Ticket und
-Plan zu den Abnahmekriterien, den Befunden je Datei und Zeile, dem Testbeleg und den Hinweisen. Texte aus
-Diff, Befunden, Ticket und Plan erscheinen maskiert, auch Zeichen, die Text umordnen. Die Seite
-entsteht auch von selbst, sobald ein Lauf am Haltepunkt wartet. Der Befehl nennt Pfad und Basis.
+`review-package` (MCP: `review_package`) writes `review/index.html` into the run directory: a single HTML
+page without script, font or reference to the outside, with the diff per file, the chain from ticket and
+plan to the acceptance criteria, the findings per file and line, the test evidence and the hints. Texts
+from diff, findings, ticket and plan appear masked, including characters that reorder text. The page is
+also written by itself as soon as a run waits at the hold. The command names path and base.
 
-Den Diff prüft man auch mit einem eigenen Werkzeug. Bis `open-mr` den Branch `mergewarden/<laufverzeichnis>`
-angelegt hat, liegt der Diff als `diff.patch` im Lauf (`git apply --check diff.patch` prüft ihn gegen den
-Basis-Stand); danach öffnet `git difftool <Basis-Branch>...mergewarden/<laufverzeichnis>` oder ein Werkzeug wie
-Codiff denselben Branch. Die Kommentare des Werkzeugs gehen als Nacharbeit zurück:
+The diff can also be checked with a tool of your own. Until `open-mr` has created the branch
+`mergewarden/<run directory>`, the diff lies in the run as `diff.patch` (`git apply --check diff.patch`
+checks it against the base state); after that `git difftool <base branch>...mergewarden/<run directory>` or
+a tool like Codiff opens the same branch. The comments of the tool go back as rework:
 
 ```bash
 mergewarden rework --from review-comments.md
 ```
 
-`rework --from <Datei>` (MCP: `rework` mit `from`) nimmt den Text einer Markdown-Datei als Grund, bis
-8000 Zeichen (ein Grund auf der Befehlszeile bleibt bei 500); Grund und `--from` zusammen oder keins
-von beiden lehnt der Befehl ab. Für eine Agentenrolle lesen CLI und MCP-Server die Datei gleich: nur als
-reguläre Datei unterhalb von Projekt oder Laufverzeichnis (Links aufgelöst, beim Öffnen nicht gefolgt,
-kein Warten auf ein FIFO), mit Prüfung auf Geheimnisse und demselben Satz bei jeder Ablehnung. Eine
-Person (`--role human`) liest jede Datei, die sie nennt.
-Der nächste Entwickleraufruf in der Planungsphase erhält den Grund im Startprompt, auch wenn das
-Projekt einen eigenen Entwicklerprompt festgelegt hat; der bisherige Plan wird daran überarbeitet.
+`rework --from <file>` (MCP: `rework` with `from`) takes the text of a Markdown file as the reason, up to
+8000 characters (a reason on the command line stays at 500); a reason and `--from` together, or neither,
+is rejected. For an agent role the CLI and the MCP server read the file alike: only as a regular file below
+the project or the run directory (links resolved, not followed at the open, no wait for a FIFO), checked
+for secrets and with the same sentence for every refusal. A person (`--role human`) reads any file the
+person names.
+The next developer invocation during planning receives the reason in its start prompt, even when
+the project has its own developer prompt; the existing plan is revised against it.
 
-## Code-Freigabe
+## Code approval
 
-Manche Änderungen braucht die Freigabe einer zweiten Person am Merge Request: ein Approve, das für
-genau den aktuellen Stand gilt, nach der Anfrage von MergeWarden kommt, von einer berechtigten Person
-stammt und nicht von der Autorin oder dem Autor
-(ADR 0086). Die Freigabe ist vom Entwurf unabhängig.
+Some changes need the approval of a second person at the merge request: an approve that holds for
+exactly the current head, comes after the request of MergeWarden, comes from an authorized person and
+not from the author (ADR 0086). The approval is independent
+of the draft.
 
-Die zweite Person gibt am Host mit dem eigenen Konto frei; MergeWarden hat dafür bewusst keinen
-Befehl, und ein Agent kann keines geben. Ob ein gültiges Approve vorliegt, erfährt er nur indirekt:
-`pipeline.retry job=approval` wird ohne gültiges Approve verweigert (Verweigerungen zählen nicht zur
-Grenze der Neustarts, stehen aber im Protokoll).
+The second person approves at the host with their own account; MergeWarden has no command for it on
+purpose, and an agent can give none. Whether a valid approve holds, it learns only indirectly:
+`pipeline.retry job=approval` is refused without a valid approve (refusals do not count towards the
+limit of restarts but stand in the protocol).
 
-- GitHub: Pull Request, „Files changed“, „Review changes“, „Approve“, oder `gh pr review --approve`.
-  Berechtigt sind `OWNER`, `MEMBER` und `COLLABORATOR`, und zusätzlich muss die Person Schreibrecht
-  haben: MergeWarden fragt für jede Person mit einem Approve für den aktuellen Stand (höchstens einmal
-  je Aufruf) `GET repos/<repo>/collaborators/<login>/permission` und lässt `write`, `maintain` und
-  `admin` zu (Feld `permission` oder `role_name`), denn ein `COLLABORATOR` kann nur lesen dürfen und
-  ein `MEMBER` ist jedes Mitglied der Organisation. Voraussetzung ist ein Token, das Berechtigungen
-  lesen darf (Recht zum Lesen der Mitarbeitenden des Repositorys, bei einem fein abgestuften Token
-  `Metadata: read`, bei einem klassischen `repo`); schlägt die Abfrage fehl (401, 403, 404 oder
-  unlesbar), zählt das Approve nicht. Für Anfragen bleibt es bei `author_association`. GitHub lässt
-  die Autorin oder den Autor das eigene Pull Request nicht freigeben.
-- GitLab: Merge Request, Schaltfläche „Approve“. MergeWarden liest die Systemnotiz „approved this merge
-  request“; berechtigt sind Mitglieder ab Developer, und ein Approve zählt erst, wenn der Stand
-  der Kopf dieses Merge Requests war (Zeitpunkt der Version des Merge Requests mit diesem
-  Stand, sonst der ältesten Pipeline dieses Merge Requests); ohne beides zählt kein Approve.
+- GitHub: pull request, "Files changed", "Review changes", "Approve", or `gh pr review --approve`.
+  `OWNER`, `MEMBER` and `COLLABORATOR` are authorized, and the person must in addition have write
+  access: for each person with an approve for the current head (at most once per call) MergeWarden asks
+  `GET repos/<repo>/collaborators/<login>/permission` and admits `write`, `maintain` and `admin` (field
+  `permission` or `role_name`), because a `COLLABORATOR` may have read access only and a `MEMBER` is
+  every member of the organization. The prerequisite is a token that may read permissions (the right to
+  read the collaborators of the repository: `Metadata: read` for a fine-grained token, `repo` for a
+  classic one); when the call fails (401, 403, 404 or unreadable), the approve does not count. For
+  requests it stays with `author_association`. GitHub does not let the author approve their own pull
+  request.
+- GitLab: merge request, the button "Approve". MergeWarden reads the system note "approved this merge
+  request"; members from Developer up are authorized, and an approve counts only once the commit became
+  the head of this merge request (the time of the version of the merge request with this head, else of
+  the oldest pipeline of this merge request); without either no approve counts.
 
-Ein neuer Push entwertet das Approve, und die Anfrage wird für den neuen Stand einmal neu gestellt.
-Verlangt eine berechtigte Person Änderungen, lehnt die Prüfung ab, bis sie das aufhebt; jeder andere
-Mangel (keine Anfrage, kein Approve, ein Approve für einen älteren Stand) heißt Warten.
+A new push voids the approve, and the request is posted once more for the new head. When an authorized
+person asks for changes, the check refuses until they lift it; every other shortfall (no request, no
+approve, an approve for an older head) means waiting.
 
-Drei Schlüssel in `.mergewarden/config.json` stellen das ein. Sie werden aus dem Basis-Branch gelesen,
-ein Agent kann sie in seinem Branch nicht lockern, und das Schema prüft sie:
+Three keys in `.mergewarden/config.json` set it. They are read from the base branch, an agent cannot
+loosen them in its branch, and the schema checks them:
 
-- `code_approval`: `critical` (Vorgabe), `always` oder `off`. `always` verlangt das Approve für jeden
-  Merge Request. `critical` verlangt es, wenn eine Quelle der Freigabepflicht trifft (siehe
-  [Freigabepflicht aus Regeln](#freigabepflicht-aus-regeln)): kritische Pfade, eine Änderung der
-  Konfiguration, das Label, eine Regel der Regeldatei, ein Urteil des Prüfers; ebenso, wenn der Merge Request
-  nicht von einem Branch eines Laufs kommt (`mergewarden/<herkunft>-<ticket>`; ein Ad-hoc-Branch hat keinen
-  Lauf), wenn die Abnahme entfällt (die Kriterien des Stands fehlen) oder wenn ein Kriterium als Bestand
-  akzeptiert ist. `off` schaltet die Pflicht ab.
-- `approval_polling`: `enabled` (Vorgabe `true`), `interval_seconds` (Vorgabe 60) und `timeout_minutes`
-  (Vorgabe 60), je mindestens 1. Es bestimmt, ob der Broker eines Agentenlaufs (`mergewarden agent`)
-  von selbst nach dem Approve fragt und den Job `approval` dann einmal neu startet; er endet mit dem
-  Broker und belegt nie einen Runner. Bei `code_approval: off` fragt er nicht.
-- `agent_pipeline_retry`: `enabled` (Vorgabe `true`), `max_per_head` (Vorgabe 3) und `jobs` (Vorgabe
-  leer, also jeder fehlgeschlagene Job). Es begrenzt, was ein Agent über den Broker (`pipeline.retry`)
-  in der Pipeline seines eigenen Merge Requests neu starten darf: nur fehlgeschlagene oder abgebrochene
-  Jobs des aktuellen Stands, je Stand höchstens `max_per_head`-mal. Eine gefüllte Liste
-  `{ "name": …, "max": … }` erlaubt nur diese Jobs, jeden höchstens `max`-mal. Den Job `approval` startet
-  der Broker nur mit gültigem Approve, und kann der Host die Versuche nicht nennen, verweigert er.
+- `code_approval`: `critical` (default), `always` or `off`. `always` asks for the approve at every
+  merge request. `critical` asks for it when a source of the approval obligation hits (see
+  [Approval obligation from rules](#approval-obligation-from-rules)): critical paths, a change of the
+  configuration, the label, a rule of the rules file, a judgement of the reviewer; likewise when the merge
+  request does not come from a branch of a run (`mergewarden/<origin>-<ticket>`; an ad-hoc branch has no
+  run), when the acceptance falls away (the criteria of the head are missing) or when a criterion is accepted
+  as existing behaviour. `off` drops the duty.
+- `approval_polling`: `enabled` (default `true`), `interval_seconds` (default 60) and `timeout_minutes`
+  (default 60), each at least 1. It decides whether the broker of an agent run (`mergewarden agent`)
+  asks for the approve by itself and then restarts the job `approval` once; it ends with the broker and
+  never holds a runner. With `code_approval: off` it does not ask.
+- `agent_pipeline_retry`: `enabled` (default `true`), `max_per_head` (default 3) and `jobs` (default
+  empty, so every failed job). It bounds what an agent may restart through the broker (`pipeline.retry`)
+  in the pipeline of its own merge request: only failed or canceled jobs of the current head, at most
+  `max_per_head` times per head. A filled list `{ "name": …, "max": … }` allows only these jobs, each at
+  most `max` times. The broker starts the job `approval` only with a valid approve, and when the host
+  cannot name the attempts, it refuses.
 
 ```json
 {
@@ -460,11 +450,11 @@ ein Agent kann sie in seinem Branch nicht lockern, und das Schema prüft sie:
 }
 ```
 
-Der vierte Schlüssel, `test_evidence`, gehört nicht zur Code-Freigabe: `red_first` und `mutation`, je
-`off`, `warn` (Vorgabe) oder `block`, bestimmen, ob `finish` die Nachweispflicht verlangt (siehe
-[Prüfungen](#prüfungen)).
+The fourth key, `test_evidence`, does not belong to the code approval: `red_first` and `mutation`, each
+`off`, `warn` (default) or `block`, decide whether `finish` demands the evidence requirement (see
+[Checks](#checks)).
 
-Die Befehle der Pipeline (alle mit `--pr`, bei GitHub und bei GitLab):
+The commands of the pipeline (all with `--pr`, at GitHub and at GitLab):
 
 ```bash
 mergewarden pipeline approval --pr 7
@@ -472,63 +462,61 @@ mergewarden pipeline gate --pr 7
 mergewarden --role human pipeline retrigger --pr 7 --wait
 ```
 
-`pipeline approval` ist die erste Stufe. Es liest die Einstellung und die Regeln aus dem Basis-Branch und
-die berührten Pfade aus dem Diff, den `pipeline prepare` abgelegt hat, postet die Anfrage einmal je Stand
-und endet nur mit Erfolg, wenn keine Freigabe nötig ist oder ein gültiges Approve vorliegt; Warten und
-Ablehnen enden mit Fehlerstatus und einem festen Satz mit dem Grund. `pipeline gate` bleibt das
-Endurteil: Es liest die Freigabe zusätzlich, postet die Anfrage für den Stand einmal, wenn die Pflicht
-besteht und keine Anfrage vorliegt (etwa weil erst das Gate die Lücke sieht), und nennt bei Pflicht den
-Grund (kein Lauf, die Abnahme entfällt, Bestand akzeptiert). Ohne `--pr` überspringt `pipeline gate`
-die Freigabeprüfung; die Vorlage muss `--pr` deshalb immer nennen. Eine rote Pipeline hält `finish` auf; einen eigenen Schalter gibt
-es nicht. Ein bereits gemergter Merge Request hält `finish` nicht auf; ein Branch ohne offenen und ohne gemergten Merge Request schon (ADR 0106).
+`pipeline approval` is the first stage. It reads the setting and the rules from the base branch and the
+touched paths from the diff that `pipeline prepare` stored, posts the request once per head and ends with
+success only when no approval is necessary or a valid approve holds; waiting and refusing end with a
+failure status and a fixed sentence with the reason. `pipeline gate` stays the final verdict: it reads
+the approval as well, posts the request for the head once when the duty exists and no request holds (for
+example because only the gate sees the gap) and names the reason when it is required (no run, the
+acceptance falls away, the stock is accepted). Without `--pr` `pipeline gate` skips the approval check;
+the template must therefore always pass `--pr`. A red pipeline holds `finish`; there is no switch of its own. A merge request that is already merged does not hold `finish`; a branch with neither an open nor a merged merge request does (ADR 0106).
 
-Der Host startet bei einem Approve keine Pipeline, der Job `approval` bliebe also rot.
-`mergewarden pipeline retrigger` startet nur diesen Job neu, und nur, wenn für den Stand ein gültiges
-Approve vorliegt; sonst tut es nichts und sagt es. Die späteren Jobs laufen von selbst weiter, weil sie
-von ihm abhängen. Ohne `--pr` nimmt der Befehl den Pull Request des Laufs; er ist Sache einer Person
-(`--role human`, ebenso das MCP-Werkzeug `pipeline_retrigger`), ein Agent bittet seinen Broker. Mit
-`--wait` fragt er im Abstand von `approval_polling` bis zum Zeitlimit, auch bei `enabled: false`; eine
-Änderungsanforderung beendet das Warten sofort. Das Warten läuft lokal, nie auf einem Runner. Der Befehl
-endet mit Erfolg, wenn er den Job gestartet hat oder nichts zu starten war, sonst mit Fehlerstatus. Bei
-GitHub braucht das Token dafür das Recht für Actions; fehlt es, sagt ein fester Satz es mit dem Status
-des Hosts.
+The host starts no pipeline on an approve, so the job `approval` would stay red. `mergewarden pipeline
+retrigger` restarts only this job, and only when a valid approve holds for the head; otherwise it does
+nothing and says so. The later jobs continue on their own because they depend on it. Without `--pr` the
+command takes the pull request of the run; it is a matter for a person (`--role human`, and so is the MCP
+tool `pipeline_retrigger`), an agent asks its broker. With `--wait` it asks at the interval of
+`approval_polling` until the timeout, also with `enabled: false`; a request for changes ends the waiting
+at once. The waiting is local, never on a runner. The command ends with success when it started the job
+or there was nothing to start, otherwise with a failure status. At GitHub the token needs the right for
+Actions for this; when it is missing, a fixed sentence says so with the status of the host.
 
-Jeder Neustart steht im Protokoll `log.jsonl` des Laufs als Zeile `pipeline.retry` mit Rolle, Job,
-Stand, Nummer des Versuchs, Quelle (`agent`, `person`, `polling`) und Ergebnis (`restarted`, `refused`
-mit Grund, `not_available`); Zeitleiste, Audit und Kennzahlen zeigen die Neustarts je Job und Stand. Ein
-Neustart ohne Lauf (zum Beispiel für einen fremden Pull Request mit `--pr`) wird nicht protokolliert.
+Every restart is in the protocol `log.jsonl` of the run as a line `pipeline.retry` with role, job, head,
+number of the attempt, source (`agent`, `person`, `polling`) and result (`restarted`, `refused` with a
+reason, `not_available`); timeline, audit and metrics show the restarts per job and head. A restart
+without a run (for example for a foreign pull request with `--pr`) is not written to a protocol.
 
-### Freigabepflicht aus Regeln
+### Approval obligation from rules
 
-Im Modus `critical` verlangt die Code-Freigabe, wer mindestens eine dieser Quellen trifft
-(ADR 0089). Innerhalb einer Auswertung und über die `update`-Aufrufe der Domäne wächst
-die Pflicht nur: Ein späterer Schritt senkt sie nie. Jeder CI-Job rechnet aber neu. Ein milderes Urteil
-bei einer Wiederholung des Review-Jobs oder ein zwischen zwei Jobs entferntes Label kann die Pflicht
-senken; der Anfragekommentar, den ein früherer Job für den Stand gepostet hat, bleibt stehen. Jeder Grund
-nennt seine Quelle.
+In mode `critical` the code approval is required when at least one of these sources hits
+(ADR 0089). Within one evaluation and across the `update`
+calls of the domain the obligation only grows: a later step never lowers it. Every CI job recomputes, though.
+A milder judgement on a rerun of the review job, or a label removed between two jobs, can lower the
+obligation; the request comment an earlier job posted for the head stays. Every reason names its source.
 
-- Eingebaute kritische Pfade und `critical_paths` in `.mergewarden/config.json`: eine Liste von Mustern
-  (`*` je Verzeichnis, `**` über Verzeichnisse), relativ, ohne führenden `/` und ohne `..`; Vorgabe leer.
-  Das frühere Verzeichnis `.workflow/` ist keine eigene Kategorie mehr; wer es schützen will, trägt es hier
-  ein.
-- Eine Änderung der eigenen Konfiguration: alles unter `.mergewarden/` außer `runs/`, auch die Regeldatei
-  und `.mergewarden/pipeline/`.
-- Das Label am Merge Request: `approval_label` (Vorgabe `approval-required`), Groß- und Kleinschreibung
-  egal. Nur die Pipeline sieht es, `approval-evaluate` nicht.
-- Die Pfadregeln der Regeldatei, soweit nicht ausdrücklich freigestellt.
-- Verbale Regeln der Regeldatei, wenn das Urteil des Prüfers sie als zutreffend meldet.
+- Built-in critical paths and `critical_paths` in `.mergewarden/config.json`: a list of patterns (`*` per
+  directory, `**` across directories), relative, without a leading `/` and without `..`; default empty. The
+  former directory `.workflow/` is no longer a category of its own; whoever wants to protect it lists it here.
+- A change of the tool's own configuration: everything under `.mergewarden/` except `runs/`, including the
+  rules file and `.mergewarden/pipeline/`.
+- The label on the merge request: `approval_label` (default `approval-required`), case-insensitive. Only the
+  pipeline sees it, `approval-evaluate` does not.
+- The path rules of the rules file, unless explicitly exempted.
+- Verbal rules of the rules file, when the judgement of the reviewer reports them as applying.
 
-Die Regeldatei ist `.mergewarden/approval-rules.md`, vom Basis-Branch gelesen, nie aus dem Arbeitsbaum.
-Den Pfad `.workflow/freigabe.md` der Vorlage liest MergeWarden nicht. Eine fehlende Datei heißt keine Regeln,
-eine ungültige Zeile mit Kennung ist ein Fehler mit Ort. Jede Zeile hat die Form
-`- <ID> (<Merkmale>): <Text>`; die Merkmale stehen durch Semikolon getrennt in der Klammer:
+The rules file is `.mergewarden/approval-rules.md`, read from the base branch, never from the working tree.
+MergeWarden does not read the reference path `.workflow/freigabe.md`. A missing file means no rules; an
+invalid line with an identifier is an error with its place. Every line has the form
+`- <ID> (<features>): <text>`; the features are separated by semicolons inside the parenthesis (the keywords
+stay German, as in the reference):
 
-- `Plan`, `Code` (Komma-getrennt): wann die Regel gilt; ohne Angabe beides.
-- `Pfade: <Muster>, …`: die Regel trifft mechanisch, sobald eine geänderte Datei passt, ohne Urteil.
-- `Frei von <ID>: <Muster>, …` (statt `Plan` und `Code`): nimmt Pfade von der benannten Pfadregel aus. Eine
-  Freistellung gilt nie gegen eingebaute Pfade, `critical_paths`, Label, Konfigurationsänderung, Größe,
-  Budget, Binärdatei oder ein Urteil.
-- Eine Regel ohne `Pfade` und ohne `Frei von` ist eine verbale Regel und braucht das Urteil des Prüfers.
+- `Plan`, `Code` (comma-separated): when the rule applies; without either, both.
+- `Pfade: <pattern>, …` (paths): the rule hits mechanically as soon as a changed file matches, without a
+  judgement.
+- `Frei von <ID>: <pattern>, …` (exempt from; instead of `Plan` and `Code`): lifts paths from the named path
+  rule. An exemption never applies against built-in paths, `critical_paths`, the label, a configuration
+  change, size, budget, a binary file or a judgement.
+- A rule without `Pfade` and without `Frei von` is a verbal rule and needs the judgement of the reviewer.
 
 ```markdown
 - APPROVAL-01 (Plan, Code): Authentifizierung, Sitzungen, Tokens
@@ -537,87 +525,85 @@ eine ungültige Zeile mit Kennung ist ein Fehler mit Ort. Jede Zeile hat die For
 - EXEMPT-01 (Frei von APPROVAL-03: src/auth/generated/**): erzeugter Code
 ```
 
-Hier ist APPROVAL-01 verbal, APPROVAL-02 und APPROVAL-03 sind Pfadregeln, und EXEMPT-01 nimmt erzeugten Code von APPROVAL-03
-aus, nicht aber von APPROVAL-02. Eine Regel mit `Pfade` bekommt kein Urteil; soll der Prüfer den Auth-Code
-zusätzlich beurteilen, steht dafür eine eigene verbale Regel ohne `Pfade` in der Datei.
+Here APPROVAL-01 is verbal, APPROVAL-02 and APPROVAL-03 are path rules, and EXEMPT-01 exempts generated code from APPROVAL-03 but
+not from APPROVAL-02. A rule with `Pfade` gets no judgement; if the reviewer should also judge the auth code, the
+file holds a verbal rule of its own without `Pfade` for that.
 
-`mergewarden approval-evaluate [--kind plan|diff] [--judgement <Datei>]` (MCP: `approval_evaluate`) zeigt
-nur lesend, was die Änderung verlangt: nötig, nicht nötig oder Urteil fehlt, mit den Gründen je Quelle
-(Pfadregeln mit Kennung und höchstens zehn Pfaden) und den Konflikten. Regeln und Einstellungen kommen vom
-Basis-Branch, die Dateien aus dem Diff. `--kind plan` ist eine reine Vorschau für den Plan; die Pipeline
-wertet den Plan nicht aus, maßgeblich ist der Diff. Eine Urteilsdatei gilt nur für diesen Befehl; eine
-Agentenrolle nennt nur Dateien im Projekt oder im Laufverzeichnis. Der Exit-Code ist 0, wenn die Auswertung
-gelang, auch mit Konflikten; ein Fehler (ungültige Regeldatei, unlesbares Urteil, unbekannter Stand) endet
-mit Fehlerstatus. Bei `code_approval: off` wird nichts gelesen.
+`mergewarden approval-evaluate [--kind plan|diff] [--judgement <file>]` (MCP: `approval_evaluate`) shows,
+read-only, what the change requires: required, not required or judgement missing, with the reasons by source
+(path rules with identifier and at most ten paths) and the conflicts. Rules and settings come from the base
+branch, the files from the diff. `--kind plan` is a preview for the plan only; the pipeline does not
+evaluate the plan, the diff decides. A judgement file counts only for this command; an agent role names only
+files in the project or in the run directory. The exit code is 0 when the evaluation worked, also with
+conflicts; an error (invalid rules file, unreadable judgement, unknown revision) ends with a failure status.
+With `code_approval: off` nothing is read.
 
-Konflikte meldet MergeWarden selbst und ohne Modell, als Befund, der nicht blockiert: `MW-APPROVAL-001`
-(Regeln untereinander: doppelte Kennung, gleiches Muster), `MW-APPROVAL-002` (eine Freistellung überschneidet
-eine Regel, die sie nicht nennt; die Anforderung gilt) und `MW-APPROVAL-003` (das Urteil widerspricht der
-Mechanik; die strengere Seite gilt). Ändert ein Diff die Regeldatei, prüft das Gate die neue Fassung aus dem
-vorbereiteten Stand mit. Dafür braucht es das Revisionsobjekt lokal; ein flacher Checkout ohne den Commit
-scheitert (`GIT_DEPTH: "0"` genügt).
+MergeWarden reports conflicts itself and without a model, as findings that do not block: `MW-APPROVAL-001`
+(rules among themselves: duplicate identifier, same pattern), `MW-APPROVAL-002` (an exemption overlaps a rule
+it does not name; the requirement stands) and `MW-APPROVAL-003` (the judgement contradicts the mechanics; the
+stricter side stands). When a diff changes the rules file, the gate also checks the new version at the
+prepared sha. For that it needs the revision object locally; a shallow checkout without the commit fails
+(`GIT_DEPTH: "0"` is enough).
 
-Der Anfragekommentar am Merge Request nennt die Gründe, einmal je Stand. `pipeline approval` und
-`pipeline gate` enden mit Fehlerstatus, solange die Freigabe fehlt oder abgelehnt ist; sie enden mit
-Erfolg, wenn keine Freigabe nötig ist oder ein gültiges Approve vorliegt. Das Urteil liest nur das Gate
-(Stufe Final): Fehlt es oder gehört es zu einem anderen Stand, endet das Gate ohne Erfolg und nennt die
-Regeln. Der Job `approval` (Stufe BeforeReview) liest es nicht und kennt nur die mechanischen Quellen.
-Das Gate endet außerdem ohne Erfolg, wenn kein vorbereiteter Stand vorliegt. Eine geänderte
-Binärdatei löst die Pflicht aus (`MANUAL-REVIEW-01`), weil niemand ihren Diff liest.
+The request comment at the merge request names the reasons, once per head. `pipeline approval` and
+`pipeline gate` end with a failure status while the approval is missing or refused; they end with success
+when no approval is needed or a valid approve exists. Only the gate (stage Final) reads the judgement: when
+it is missing or belongs to another sha, the gate ends without success and names the rules. The job
+`approval` (stage BeforeReview) does not read it and knows only the mechanical sources. The gate also ends
+without success when there is no prepared sha. A changed binary file raises the
+obligation (`MANUAL-REVIEW-01`), because nobody reads its diff.
 
-### Urteil des Prüfers
+### Judgement of the reviewer
 
-Verbale Regeln beurteilt MergeWarden nicht selbst, und es schreibt auch keine Urteilsdatei. Das Urteil
-schreibt der Review-Job des Projekts, bevor `pipeline gate` läuft. Der Job liest `approval-rules.json`, das
-`pipeline prepare` ins Pipeline-Verzeichnis gelegt hat (je Regel `id`, `text`, `plan`, `code`, `paths`,
-`exempts`, `verbal`), und schreibt `approval-judgement.json` in dasselbe Verzeichnis:
+MergeWarden does not judge verbal rules itself, and it writes no judgement file. The project's review job
+writes the judgement before `pipeline gate` runs. The job reads `approval-rules.json`, which
+`pipeline prepare` put into the pipeline directory (per rule `id`, `text`, `plan`, `code`, `paths`,
+`exempts`, `verbal`), and writes `approval-judgement.json` into the same directory:
 
 ```json
 {
-  "fingerprint": "<der Wert von pipeline prepare --sha>",
+  "fingerprint": "<the value of pipeline prepare --sha>",
   "rules": [
-    { "rule": "APPROVAL-01", "applies": true, "reason": "ändert die Anmeldung" }
+    { "rule": "APPROVAL-01", "applies": true, "reason": "changes the login" }
   ]
 }
 ```
 
-- `fingerprint` muss dem vorbereiteten Stand gleichen, also dem Wert, den `pipeline prepare --sha` bekam
-  (GitHub: der Kopf-Commit des Pull Requests; GitLab: `CI_COMMIT_SHA`). Ein Urteil für einen anderen Stand
-  zählt nicht.
-- Jede verbale Regel braucht einen Eintrag, `applies` ist `true` oder `false`. Unbekannte Schlüssel sind ein
-  Fehler; die Datei darf höchstens 1 MiB groß und kein Link sein. `reason` ist für Leser; MergeWarden wertet
-  ihn nicht aus.
-- Das Pipeline-Verzeichnis muss aus den Artefakten der früheren Jobs kommen, nie aus dem Branch. Eine Datei
-  im Branch kann den Hash ihres eigenen Commits nicht tragen, und `.mergewarden/pipeline/` im Diff wäre
-  ohnehin eine Konfigurationsänderung.
-- Ein Projekt mit verbalen Regeln und ohne Erzeuger scheitert am Gate im Modus `critical` (fail-closed), bis
-  es einen Review-Job mit dieser Datei ergänzt oder die verbalen Regeln streicht. Projekte mit nur Pfadregeln
-  oder ohne Regeln merken nichts.
+- `fingerprint` must equal the prepared sha, that is the value `pipeline prepare --sha` received (GitHub: the
+  head commit of the pull request; GitLab: `CI_COMMIT_SHA`). A judgement for another sha does not count.
+- Every verbal rule needs an entry, `applies` is `true` or `false`. Unknown keys are an error; the file may
+  be at most 1 MiB and must not be a link. `reason` is for readers; MergeWarden does not evaluate it.
+- The pipeline directory must come from the artifacts of earlier jobs, never from the branch. A file in the
+  branch cannot carry the hash of its own commit, and `.mergewarden/pipeline/` in the diff would be a
+  configuration change anyway.
+- A project with verbal rules and no producer fails the gate in mode `critical` (fail-closed) until it adds a
+  review job with this file or removes the verbal rules. Projects with only path rules or no rules notice
+  nothing.
 
-Der folgende Ausschnitt ist nur eine Skizze: Das Skript `./scripts/judge-approval-rules.sh` gibt es nicht,
-es und die Namen der Stufen sind Platzhalter, die das Projekt durch den eigenen Erzeuger ersetzt.
+The following snippet is only a sketch: the script `./scripts/judge-approval-rules.sh` does not exist, and it
+and the stage names are placeholders that the project replaces with its own producer.
 
 ```yaml
 review:
   stage: quality
   needs: [approval]
   script:
-    # liest .mergewarden/pipeline/approval-rules.json und schreibt
-    # .mergewarden/pipeline/approval-judgement.json für den Stand von prepare --sha
+    # reads .mergewarden/pipeline/approval-rules.json and writes
+    # .mergewarden/pipeline/approval-judgement.json for the sha of prepare --sha
     - ./scripts/judge-approval-rules.sh
   artifacts:
     paths: [.mergewarden/pipeline]
 ```
 
-Das Gate braucht dann `needs: [approval, review]`, damit es die Artefakte des Review-Jobs bekommt.
+The gate then needs `needs: [approval, review]` so that it receives the artifacts of the review job.
 
-### Pipeline-Vorlage
+### Pipeline template
 
-Der Job `approval` gehört in die erste Stufe, vor die teuren Jobs; diese hängen von ihm ab (`needs` oder
-eine spätere `stage`). Ohne Approve bleibt er rot, die späteren Jobs laufen nicht, und der Host lässt
-den Merge nicht zu. Der Ausschnitt für GitLab CI (`MERGEWARDEN_GITLAB_TOKEN` ist eine maskierte
-Variable des Projekts mit einem Project Access Token der Rolle Developer und dem Scope `api`; der
-Zugang `CI_JOB_TOKEN` genügt nicht):
+The job `approval` belongs in the first stage, before the expensive jobs; these depend on it (`needs` or
+a later `stage`). Without an approve it stays red, the later jobs do not run, and the host does not allow
+the merge. The excerpt for GitLab CI (`MERGEWARDEN_GITLAB_TOKEN` is a masked variable of the project
+with a project access token of the role Developer and the scope `api`; the access `CI_JOB_TOKEN` is not
+enough):
 
 ```yaml
 stages: [approval, quality]
@@ -631,7 +617,7 @@ approval:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
-    # mergewarden hier installieren (`cargo install --path crates/mergewarden`)
+    # install mergewarden here (`cargo install --path crates/mergewarden`)
     - git diff "$CI_MERGE_REQUEST_DIFF_BASE_SHA...$CI_COMMIT_SHA" > diff.patch
     - mergewarden pipeline prepare --sha "$CI_COMMIT_SHA" --diff diff.patch
     - mergewarden pipeline approval --pr "$CI_MERGE_REQUEST_IID"
@@ -655,10 +641,10 @@ gate:
     - mergewarden pipeline gate --pr "$CI_MERGE_REQUEST_IID"
 ```
 
-Nach dem Approve muss der Job `approval` neu starten; GitLab tut das nicht von selbst. Das übernimmt
-`mergewarden --role human pipeline retrigger --pr <nummer>` (von Hand oder mit `--wait`) oder bei einem
-Agentenlauf das Polling des Brokers. Der Ausschnitt für GitHub Actions hat zwei Workflows: den der
-Pull Requests und einen, der auf das Review hört (`pull_request_review`) und den Job neu startet:
+After the approve the job `approval` has to restart; GitLab does not do that by itself. `mergewarden
+--role human pipeline retrigger --pr <number>` does it (by hand or with `--wait`), or, in an agent run,
+the polling of the broker. The excerpt for GitHub Actions has two workflows: the one of the pull requests
+and one that listens for the review (`pull_request_review`) and restarts the job:
 
 ```yaml
 # .github/workflows/pipeline.yml
@@ -671,9 +657,9 @@ jobs:
   approval:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4 # im Projekt an einen Commit-SHA binden
+      - uses: actions/checkout@v4 # pin to a commit SHA in the project
         with: { fetch-depth: 0 }
-      # mergewarden hier installieren (`cargo install --path crates/mergewarden`)
+      # install mergewarden here (`cargo install --path crates/mergewarden`)
       - run: |
           git diff "origin/${{ github.base_ref }}...${{ github.event.pull_request.head.sha }}" > diff.patch
           mergewarden pipeline prepare --sha "${{ github.event.pull_request.head.sha }}" --diff diff.patch
@@ -703,227 +689,226 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      # mergewarden hier installieren
+      # install mergewarden here
       - run: mergewarden --role human pipeline retrigger --pr "${{ github.event.pull_request.number }}"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-Der Trigger `pull_request_review` startet bei jedem eingereichten Review einen eigenen Lauf; der
-Workflow prüft über `retrigger` dasselbe Approve wie der Job und startet nur den Job `approval` des Laufs
-zum Stand neu. Bei GitHub braucht das Token dafür das Recht `actions: write`. Der Ausschnitt ist eine
-Vorlage und nicht gegen einen Runner erprobt; für das Posten der Anfrage verwendet sie
-`GITHUB_TOKEN`, und ob eine Anfrage zählt, die ein Bot so postet, ist ungeprüft (Risiko: bei GitHub
-zählt nur ein Kommentar einer Person mit `author_association` `OWNER`, `MEMBER` oder `COLLABORATOR`);
-bis ein Lauf es belegt, nimmt man dafür das Token einer Person mit Schreibrecht. Installation von `mergewarden`, Caches und weitere Jobs
-(Prüfer, `pipeline evaluate`) gehören dem Projekt.
+The trigger `pull_request_review` starts a run of its own for every submitted review; the workflow checks
+the same approve as the job through `retrigger` and restarts only the job `approval` of the run for the
+head. At GitHub the token needs the right `actions: write` for this. The excerpt is a template and not
+tried against a runner; it posts the request with `GITHUB_TOKEN`, and whether a request that a bot posts
+this way counts is unchecked (risk: at GitHub only a comment of a person with `author_association`
+`OWNER`, `MEMBER` or `COLLABORATOR` counts); until a run shows it, use the token of a person with write
+access for posting. The installation of `mergewarden`, caches and further jobs (reviewers,
+`pipeline evaluate`) belong to the project.
 
-## Kennzeichnung und Geheimnisse
+## Marking and secrets
 
-Jeder Text, den MergeWarden veröffentlicht, trägt in der ersten sichtbaren Zeile
-den Hinweis, dass ein Agent ihn erzeugt hat:
+Every text MergeWarden publishes carries, in its first visible line, the notice
+that an agent wrote it:
 
 ```
-> *Erzeugt von MergeWarden (KI-Agent) mit claude-sonnet-5.*
+> *Created by MergeWarden (AI agent) with claude-sonnet-5.*
 ```
 
-Den Modellnamen setzt MergeWarden nur, wenn er ihn kennt. Quelle ist die
-Umgebungsvariable `MERGEWARDEN_MODEL`; ohne sie bleibt der Satz ohne Modellteil.
-Ein geratenes Modell wäre schlimmer als ein fehlendes, weil Befunde danach
-sortiert werden (ADR 0071).
+MergeWarden sets the model name only when it knows it. The source is the
+environment variable `MERGEWARDEN_MODEL`; without it the sentence carries no
+model part. A guessed model would be worse than a missing one, because findings
+are sorted by it (ADR 0071).
 
 ```bash
 MERGEWARDEN_MODEL=claude-sonnet-5 mergewarden --role human finish
 ```
 
-Vor dem Posten prüft MergeWarden den Text auf Geheimnisse: GitHub-Token
-(`ghp_…`, `github_pat_…`), GitLab-Token (`glpat-…`), AWS-Zugangsschlüssel
-(`AKIA…`) und private Schlüssel. Ein Treffer **verhindert** das Posten; der
-Fehler nennt Regel und Zeile, nie den Wert. Ein harmloser Text mit einem
-token-ähnlichen Wort wird deshalb abgelehnt und muss umformuliert werden.
+Before posting, MergeWarden checks the text for secrets: GitHub tokens
+(`ghp_…`, `github_pat_…`), GitLab tokens (`glpat-…`), AWS access keys (`AKIA…`)
+and private keys. A hit **prevents** the post; the error names the rule and the
+line, never the value. A harmless text with a token-shaped word is therefore
+refused and has to be reworded.
 
-## Token für den Push
+## Token for the push
 
-`open-mr` pusht den Branch mit dem Token des Hosts von `origin`, wenn der Push an
-`https://github.com/…` oder an den GitLab-Host des Aufrufers geht (siehe „GitLab“).
-Bei GitHub ist das Token `GITHUB_TOKEN` oder `MERGEWARDEN_GITHUB_TOKEN`, bei GitLab
-`GITLAB_TOKEN` oder `MERGEWARDEN_GITLAB_TOKEN`; ein Token der anderen Art wird nie
-gelesen. Das Token steht weder in der Befehlszeile noch in der Umgebung von `git` noch
-in einer benannten Datei: `git` fragt über `GIT_ASKPASS` das eigene Binary, und das
-antwortet nur für den Host von `origin`. Weist der Host das Token ab, meldet
-MergeWarden das mit einem festen Satz ohne Adresse
-(ADR 0072). Ohne Token, bei einer
-`ssh`-Adresse und bei jedem anderen Host pusht MergeWarden wie bisher.
+`open-mr` pushes the branch with the token of the host of `origin` when the push goes to
+`https://github.com/…` or to the GitLab host of the caller (see "GitLab"). At GitHub the
+token is `GITHUB_TOKEN` or `MERGEWARDEN_GITHUB_TOKEN`, at GitLab `GITLAB_TOKEN` or
+`MERGEWARDEN_GITLAB_TOKEN`; a token of the other kind is never read. The token stands
+neither on the command line nor in the environment of `git` nor in a named file: `git`
+asks the binary itself through `GIT_ASKPASS`, and it answers only for the host of
+`origin`. If the host refuses the token, MergeWarden reports it with a fixed sentence
+without an address (ADR 0072). Without a
+token, with an `ssh` address and with any other host MergeWarden pushes as before.
 
 ## GitLab
 
-Neben `github.com` bedient MergeWarden einen GitLab-Host: `gitlab.com` oder einen selbst
-gehosteten Server. Den Host nennt der Aufrufer, nie das Repository: Die Variable
-`MERGEWARDEN_GITLAB_API` trägt die Adresse der API, zum Beispiel
-`https://gitlab.example.com/api/v4`; ohne sie ist es `https://gitlab.com/api/v4`.
-Steht der Server unter einem Unterpfad, gehört er in die Adresse
-(`https://beispiel.de/gitlab/api/v4`). Der Host von `origin` muss dem Host der Adresse
-gleichen (Groß- und Kleinschreibung und der Port 443 zählen nicht), sonst sagt MergeWarden,
-dass der Host nicht bedient wird, bevor es ein Token liest. Das Projekt darf in
-Untergruppen liegen (`gruppe/untergruppe/projekt`). `http` ist nur für die API auf
-`127.0.0.1`, `[::1]` und `localhost` erlaubt; der Push geht immer über `https`.
+Besides `github.com` MergeWarden serves one GitLab host: `gitlab.com` or a self-hosted
+server. The caller names the host, never the repository: the variable
+`MERGEWARDEN_GITLAB_API` carries the address of the API, for example
+`https://gitlab.example.com/api/v4`; without it the address is
+`https://gitlab.com/api/v4`. If the server stands under a subpath, the subpath belongs in
+the address (`https://example.org/gitlab/api/v4`). The host of `origin` must equal the host
+of the address (case and the port 443 do not count), otherwise MergeWarden says the host is
+not served before it reads a token. The project may lie in subgroups
+(`group/subgroup/project`). `http` is allowed only for an API on `127.0.0.1`, `[::1]` and
+`localhost`; the push always goes over `https`.
 
-Das Token ist `GITLAB_TOKEN` oder `MERGEWARDEN_GITLAB_TOKEN` (in dieser Reihenfolge).
-Empfohlen ist ein Project Access Token der Rolle Developer mit den Scopes `api` und
-`write_repository` und Ablaufdatum; ein Token einer Person macht sie zur Autorin des Merge
-Requests und reicht über ihr ganzes Konto. Beim Start prüft der Broker neben dem
-Git-Zugang (`git ls-remote`) die API: Antwortet sie unter der genannten Adresse, und hat das
-Token mindestens die Rolle Developer im Projekt oder in seiner Gruppe? Sonst bricht der
-Start mit einem festen Satz ab, ohne Adresse und ohne Token.
+The token is `GITLAB_TOKEN` or `MERGEWARDEN_GITLAB_TOKEN` (in this order). Recommended is
+a project access token with the role Developer, the scopes `api` and `write_repository`
+and an expiry date; the token of a person makes her the author of the merge request and
+reaches over her whole account. At the start the broker checks the API next to the git
+access (`git ls-remote`): does it answer at the named address, and does the token have at
+least the role Developer in the project or its group? Otherwise the start stops with a
+fixed sentence, without address and without token.
 
 ```bash
 export MERGEWARDEN_GITLAB_API=https://gitlab.example.com/api/v4
 read -rs GITLAB_TOKEN && export GITLAB_TOKEN
-mergewarden agent gitlab:gitlab.example.com/gruppe/projekt#1 --role developer --non-interactive --time-limit 30 --harness claude-code --budget 2
+mergewarden agent gitlab:gitlab.example.com/group/project#1 --role developer --non-interactive --time-limit 30 --harness claude-code --budget 2
 ```
 
-Bei GitLab bedient der Broker Push, Merge Request (anlegen, finden, aktualisieren),
-Löschen des Branches, Pipeline, Zeit, Statuskommentar, GitLab-Tickets sowie Kommentare am
-Merge Request, Diskussions-Threads und den Schutz des Zielbranches; `finish` hat dort dasselbe
-Thread- und Schutz-Gate wie bei GitHub. Ein Thread ist eine allgemeine Diskussion ohne Position
-im Diff. Ein Merge Request eines Forks mit gleichem Branch-Namen zählt nicht als der des Laufs.
-Die Pipeline-Befehle mit `--pr` gehen nur bei GitHub, außer `pipeline approval`, `pipeline gate` und
-`pipeline retrigger`, die auch bei GitLab gehen (siehe „Code-Freigabe“).
+At GitLab the broker serves push, merge request (create, find, update), branch deletion,
+pipeline, time, status comment, GitLab tickets as well as comments at the merge request,
+discussion threads and the protection of the target branch; `finish` has the same thread and
+protection gate there as at GitHub. A thread is a general discussion with no position in the
+diff. A merge request of a fork with the same branch name does not count as the one of the run.
+The pipeline commands with `--pr` work at GitHub only, except `pipeline approval`, `pipeline gate` and
+`pipeline retrigger`, which also work at GitLab (see "Code approval").
 
-Mit `draft_pull_requests: true` in der Konfiguration entsteht ein Merge Request als Entwurf
-(`Draft: ` im Titel; bei GitHub das Feld `draft`), und jeder neue Stand von `open-mr` macht ihn
-wieder zum Entwurf. Der Entwurf ist eine Merge-Sperre am Host: solange er steht, lässt der Host das
-Mergen nicht zu. Aufheben darf ihn nur eine Person: `finish` hebt den Entwurf auf, nachdem das
-Gate bestanden ist, und `confirm-merge-ready` tut es, wenn der Merge Request schon besteht. Ein Agent
-hat dafür weder Recht noch Operation. Misslingt das Aufheben, bleibt der Lauf abgeschlossen, ein
-fester Satz meldet es, und die Person hebt den Entwurf am Host auf
-(ADR 0085). Die Code-Freigabe durch einen Approve am Host
-ist davon unabhängig (siehe „Code-Freigabe“). Ein Probelauf gegen GitLab hat Push, Merge Request und
-das Löschen des Branches geschafft; das Löschen schloss den offenen Merge Request. Das Token
-hatte `api` und `write_repository`; ob `api` allein reicht, ist offen
-(ADR 0082). Das Projekt muss das Laufverzeichnis
-ignorieren (`.mergewarden/` in `.gitignore` oder `.git/info/exclude`); sonst bricht `open-mr` mit
-„im Arbeitsbaum liegen Dateien, die der Lauf nicht geschrieben hat“ ab.
+With `draft_pull_requests: true` in the configuration a merge request is born a draft (`Draft: `
+in the title; at GitHub the field `draft`), and every new state of `open-mr` sets it back to the
+draft. The draft is a merge lock at the host: while it stands, the host does not let the request be
+merged. Only a person may lift it: `finish` lifts the draft after the gate passed, and
+`confirm-merge-ready` does so when the merge request exists already. An agent has neither the
+right nor an operation for it. If lifting fails, the run stays finished, a fixed sentence says so,
+and the person lifts the draft at the host
+(ADR 0085). The code approval by an approve at the
+host is independent of this (see "Code approval").
+
+A trial run
+against GitLab managed push, merge request and deleting the
+branch; deleting it closed the open merge request. The token held `api` and `write_repository`;
+whether `api` alone suffices is open (ADR 0082). The
+project must ignore the run directory (`.mergewarden/` in `.gitignore` or `.git/info/exclude`);
+otherwise `open-mr` stops with "the working tree holds files the run did not write".
 
 ## Broker
 
-`mergewarden broker start <ticket>` startet den Broker einer Aufgabe, den einen
-Prozess, der das Token halten soll. Er prüft Lauf, `origin` und die Variable des
-Tokens, bevor er etwas anlegt, und meldet jeden Mangel in einer Zeile ohne Token
-und ohne Adresse. Danach sperrt er die Aufgabe, schreibt „Broker läuft.“ und
-beantwortet die Anfragen aus `broker/requests/` im Laufverzeichnis, bis
-`broker.stop` kommt. Ein zweiter Broker für denselben Lauf scheitert mit einer
-Zeile, die den Prozess aus der Sperrdatei als ungeprüft nennt. Welche Operationen
-es gibt und wie die Dokumente aussehen, steht in
-ADR 0073 und im Schema
-`docs/schema/broker.schema.json`.
+`mergewarden broker start <ticket>` starts the broker of a task, the one process
+meant to hold the token. It checks the run, `origin` and the token variable
+before it creates anything, and reports every shortcoming in one line without
+token and address. Then it locks the task, writes "Broker is running." and
+answers the requests from `broker/requests/` in the run directory until
+`broker.stop` arrives. A second broker for the same run fails with one line that
+names the process from the lock file as unverified. Which operations exist and
+what the documents look like is in ADR 0073
+and in the schema `docs/schema/broker.schema.json`.
 
-`mergewarden agent <ticket> --role <rolle> -- <befehl…>` startet Broker und
-Agent zusammen: Es prüft wie `broker start`, fragt den Host mit
-`git ls-remote`, ob er die Anmeldung annimmt, und startet den Befehl ohne
+`mergewarden agent <ticket> --role <role> -- <command…>` starts broker and
+agent together: it checks like `broker start`, asks the host with
+`git ls-remote` whether it takes the login, and starts the command without
 `GITHUB_TOKEN`, `GITLAB_TOKEN`, `GH_TOKEN`, `GIT_ASKPASS`, `SSH_AUTH_SOCK`,
-`GIT_CONFIG_*` und die Askpass-Variablen in der Umgebung; gesetzt sind
-`MERGEWARDEN_ROLE` und `MERGEWARDEN_STATE_FILE`. Endet der Befehl, endet der
-Broker und mit ihm die Prozessgruppe des Agenten. Die Rolle ist Pflicht
-(`--role` oder `MERGEWARDEN_ROLE`), auch für `broker start`. Erlaubt sind
-`analyst`, `developer`, `reviewer` und `tester`; ein Analyst liest nur, ein Reviewer
-schreibt Threads und Kommentare, ein Tester schreibt Tests und führt sie aus, ein Entwickler pusht und veröffentlicht
+`GIT_CONFIG_*` and the askpass variables in its environment;
+`MERGEWARDEN_ROLE` and `MERGEWARDEN_STATE_FILE` are set. When the command ends,
+the broker ends and with it the process group of the agent. The role is required
+(`--role` or `MERGEWARDEN_ROLE`), for `broker start` too. Allowed are `analyst`,
+`developer`, `reviewer` and `tester`; an analyst only reads, a reviewer writes threads and
+comments, a tester writes and runs tests, a developer pushes and publishes
 (ADR 0078).
 
-Eine Agentenrolle erreicht den Host nur über diesen Broker: `open-mr`, `close`
-und `pipeline-status` brechen ohne laufenden Broker mit einem Satz ab, der
-`mergewarden agent` nennt, und Threads, Branch-Schutz, Zeit und
-Statuskommentar gehen ebenfalls über ihn. Wer als Person arbeitet, gibt
-`--role human` an; ohne `--role` gilt `developer`
+An agent role reaches the host only through this broker: `open-mr`, `close` and
+`pipeline-status` end without a running broker with a sentence that names
+`mergewarden agent`, and threads, branch protection, time and status comment go
+through it as well. A person works with `--role human`; without `--role` the
+role is `developer`
 (ADR 0079).
 
-### Ohne Terminal laufen
+### Running without a terminal
 
-Ein Skript, ein Cron-Job oder ein CI-Runner startet einen Lauf mit
-`--non-interactive`; der Exit-Code sagt, was geschehen ist:
+A script, a cron job or a CI runner starts a run with `--non-interactive`; the exit
+code tells what happened:
 
-`mergewarden agent <ticket> --role developer --non-interactive --time-limit 120 -- <befehl…>`
+`mergewarden agent <ticket> --role developer --non-interactive --time-limit 120 -- <command…>`
 
-`--time-limit` ist Pflicht: ganze Minuten von 1 bis 1440, ohne Standardwert. Ohne
-Limit, mit einem Limit außerhalb der Grenzen und mit einem Limit ohne
-`--non-interactive` bricht der Befehl ab, bevor etwas startet. Der Befehl des Agenten
-bekommt kein Terminal (`stdin` kommt aus `/dev/null`); ist die Zeit um, wird er
-beendet. Den Ausgang liest MergeWarden aus der Phase des Laufs, nicht aus dem, was der
-Agent ausgibt.
+`--time-limit` is required: whole minutes from 1 to 1440, no default. Without a
+limit, with a limit out of bounds and with a limit without `--non-interactive` the
+command stops before anything starts. The command of the agent gets no terminal
+(`stdin` comes from `/dev/null`); when the time is up it is ended. MergeWarden reads
+the outcome from the phase of the run, not from what the agent prints.
 
-| Code | Bedeutung |
+| Code | Meaning |
 | --- | --- |
-| 0 | Der Lauf steht am Merge Request (oder ist abgeschlossen) |
-| 1 | Fehlgeschlagen: der Befehl endete mit einem Fehler, auch wenn der Lauf den Merge Request erreicht hat, oder der Lauf ist nicht lesbar |
-| 3 | An einem Gate pausiert: ein Mensch muss den Plan freigeben, eine Eskalation entscheiden oder am Haltepunkt den Diff bestätigen |
-| 4 | Das Limit (Zeit oder Budget) ist erschöpft, ohne dass der Lauf ein Gate oder den Merge Request erreicht hat |
+| 0 | The run stands at the merge request (or is finished) |
+| 1 | Failed: the command ended with an error, even when the run reached the merge request, or the run cannot be read |
+| 3 | Paused at a gate: a human has to approve the plan, decide an escalation or confirm the diff at the hold |
+| 4 | The limit (time or budget) is used up before the run reached a gate or the merge request |
 
-Die 2 bleibt der Argumentprüfung. Eine Zeile auf `stderr` nennt Ausgang, Phase und
-das Ende des Befehls. Der Schalter gibt nichts frei: Freigaben bleiben Handlungen
-eines Menschen, und `--role human` bleibt für `agent` verboten. Ohne
-`--non-interactive` gilt wie bisher der Exit-Code des Befehls
+The 2 stays with the argument check. One line on `stderr` names the outcome, the
+phase and how the command ended. The switch approves nothing: approvals stay actions
+of a human, and `--role human` stays forbidden for `agent`. Without
+`--non-interactive` the exit code of the command applies as before
 (ADR 0080).
 
-### Claude Code als Agent
+### Claude Code as the agent
 
-Statt eines eigenen Befehls startet MergeWarden Claude Code selbst:
+Instead of a command of your own, MergeWarden starts Claude Code itself:
 
 `mergewarden agent <ticket> --role developer --non-interactive --time-limit 120 --harness claude-code --budget 5`
 
-`--harness` ersetzt den Befehl hinter `--` (beides zusammen ist ein Fehler),
-verlangt `--non-interactive` und `--budget` (Dollar, größer als 0) und kennt nur
-`claude-code`; `opencode`, `pi-dev` und `aider-desk` lehnt der Befehl ab. Vor dem
-Start prüft er, dass `claude` im `PATH` steht und dass eine Anmeldung da ist
-(`CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` oder `~/.claude/.credentials.json`; unter
-macOS liegt sie in der Keychain und wird nicht geprüft); fehlt etwas, nennt eine Zeile
-es, ohne einen Wert, und nichts wird angelegt. Der Aufruf ist `claude -p` mit
-`--permission-mode acceptEdits`, dem einen erlaubten Werkzeug `Bash(mergewarden:*)` und dem
-Budget. `acceptEdits` erlaubt dem Agenten Änderungen an Dateien im Arbeitsordner (er legt
-den Plan und die Änderung selbst an) und verweigert den Rest; `--permission-mode dont-ask`
-verweigert auch das, `--permission-mode auto` lässt Claude Code selbst entscheiden.
-`--model <NAME>` wählt das Modell (`--model haiku`), `--effort <STUFE>` den Aufwand (`low`, `medium`,
-`high`, `xhigh`, `max`); ohne die Schalter gilt die Modellkategorie der Rolle (siehe „Modell und
-Aufwand je Rolle“ unten). Das Verzeichnis des `mergewarden`-Binaries steht für den Agenten vor dem `PATH`,
-und der Startprompt gibt ihm den Auftrag seiner Rolle, nennt Werkzeuge, Arbeitsordner und
-Laufverzeichnis (siehe „Prompts je Rolle“ unten). Das Ergebnis von
-`claude` geht unverändert auf `stdout`, auf `stderr` stehen der Ausgang des Laufs, die
-Kosten und die Aktionen, die Claude Code nicht ausführen durfte.
+`--harness` replaces the command behind `--` (both together are an error), requires
+`--non-interactive` and `--budget` (dollars, greater than 0) and knows only
+`claude-code`; the command refuses `opencode`, `pi-dev` and `aider-desk`. Before the
+start it checks that `claude` is in the `PATH` and that a login exists
+(`CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` or `~/.claude/.credentials.json`; on
+macOS it lives in the keychain and is not checked); if something is missing, one line
+names it, without a value, and nothing is created. The call is `claude -p` with
+`--permission-mode acceptEdits`, the one allowed tool `Bash(mergewarden:*)` and the budget.
+`acceptEdits` lets the agent change files in the working directory (it files the plan and the
+change itself) and denies the rest; `--permission-mode dont-ask` denies that too,
+`--permission-mode auto` lets Claude Code decide itself. `--model <NAME>` chooses the
+model (`--model haiku`), `--effort <LEVEL>` the effort (`low`, `medium`, `high`, `xhigh`, `max`);
+without the switches the model category of the role applies (see "Model and effort per role"
+below). The directory
+of the `mergewarden` binary stands before the `PATH` for the agent, and the start prompt gives
+it the task of its role and names tools, working directory and run directory (see "Prompts per
+role" below). The result of `claude` goes
+unchanged to `stdout`; `stderr` carries the outcome of the run, the cost and the
+actions Claude Code was not allowed to take.
 
-Den Exit-Code bestimmt weiter die Phase des Laufs. Ein Fehler des Aufrufs oder ein
-Ergebnis, das sich nicht lesen lässt, gibt 1; ein erschöpftes Budget gibt 4, es sei
-denn, der Lauf steht am Merge Request (0) oder an einem Gate (3). Verweigert Claude
-Code auch nur eine Aktion (Blockade), endet der Befehl mit 1, selbst am Merge Request;
-die Zeile auf `stderr` nennt die Aktionen. Blockade und erschöpftes Budget zusammen
-geben 1.
+The phase of the run still decides the exit code. An error of the call, or a result
+that cannot be read, gives 1; a spent budget gives 4, unless the run stands at the
+merge request (0) or at a gate (3). If Claude Code has to refuse even one action (a
+block), the command ends with 1, even at the merge request; the line on `stderr`
+names the actions. A block together with a spent budget gives 1.
 
-**Risiken.**
+**Risks.**
 
-- Der Modus verweigert, was nicht erlaubt ist; er schützt nicht davor, dass ein Text im
-  Ticket oder im Code den Agenten zu etwas überredet, das erlaubt ist. Mit `acceptEdits`
-  gehört dazu, Dateien im Arbeitsordner zu ändern und Dateibefehle der Shell dort
-  auszuführen (geprüft: `echo > datei` läuft, `curl` und `git` nicht). Der Agent kann
-  alle `mergewarden`-Befehle seiner Rolle ausführen.
-- `bypassPermissions` wird nicht verwendet und lässt sich nicht wählen.
-- Es gibt keine Sandbox und kein Sicherheitsprofil: Der Agent läuft mit dem `HOME` des
-  Aufrufers, mit dessen Dateien und Keychain. Die gefilterte Umgebung hält nur Tokens
-  des Hosts fern. Wer das nicht will, startet den Befehl in einem Container oder unter
-  einem eigenen Benutzer (offen bis 12.4).
-- Das Budget ist eine Grenze mit Überhang: Claude Code bricht erst nach einem Zug ab
-  und kostet dann mehr als angegeben.
-- Probelauf mit einem kleinen Modell und knappem Budget (`mergewarden agent` für Analyse und Plan,
-  Umsetzung, Review, Merge Request und `close`): Die Agenten hielten die
-  Regeln ihrer Rolle ein. Ein gemischter Bash-Befehl (`ls && git …`) wurde jedes Mal verweigert und
-  kostete Züge. Ein Lauf mit einer `criteria.json` ohne Verbindlichkeit blieb stehen, weil der
-  Prompt vorhandene Dateien nicht ändert; ein Mensch ersetzt sie
+- The mode denies what is not allowed; it does not protect against a text in the
+  ticket or the code talking the agent into something that is allowed. With `acceptEdits`
+  that includes changing files in the working directory and running file commands of the
+  shell there (checked: `echo > file` runs, `curl` and `git` do not). The agent can
+  run all `mergewarden` commands of its role.
+- `bypassPermissions` is not used and cannot be chosen.
+- There is no sandbox and no security profile: the agent runs with the `HOME` of the
+  caller, with its files and keychain. The filtered environment only keeps host tokens
+  away. Whoever does not want that starts the command in a container or under a user of
+  its own (open until 12.4).
+- The budget is a limit with overhang: Claude Code stops only after a turn and then
+  costs more than stated.
+- Trial run with a small model and a tight budget (`mergewarden agent` for analysis and plan,
+  implementation, review, merge request and `close`): The agents kept the rules of
+  their role. A mixed Bash command (`ls && git …`) was refused every time and cost turns. A run
+  with a `criteria.json` without strength stopped, because the prompt leaves existing files
+  unchanged; a human replaces it
   (ADR 0081, ADR 0084).
 
-### Modell und Aufwand je Rolle
+### Model and effort per role
 
-Eine Rolle nennt eine Modellkategorie, nie ein Modell; welches Modell und welcher Aufwand dahinter
-stehen, legt eine Tabelle fest. Eingebaut sind drei Kategorien: `schnell`
-(`haiku`/`low`), `standard` (`sonnet`/`medium`) und `gruendlich` (`sonnet`/`high`). Jede Rolle nutzt
-`standard`, solange das Projekt nichts anderes sagt. Ein Projekt ändert das im Schlüssel `agents` von
-`.mergewarden/config.json`, gelesen aus dem Basis-Branch:
+A role names a model category, never a model; a table says which model and which effort stand
+behind it. Three categories are built in: `schnell` (`haiku`/`low`), `standard`
+(`sonnet`/`medium`) and `gruendlich` (`sonnet`/`high`). Every role uses `standard` as long as the
+project says nothing else. A project changes this in the key `agents` of `.mergewarden/config.json`,
+read from the base branch:
 
 ```json
 {
@@ -938,54 +923,52 @@ stehen, legt eine Tabelle fest. Eingebaut sind drei Kategorien: `schnell`
 }
 ```
 
-- `categories` ersetzt die eingebaute Tabelle vollständig; was dort fehlt, gibt es nicht. Ohne
-  `standard` muss `roles` alle vier Rollen nennen, sonst bricht das Lesen der Konfiguration ab.
-- `roles` kennt `analyst`, `developer`, `reviewer` und `tester` und nennt nur Kategorien der geltenden Tabelle;
-  ein anderer Schlüssel oder eine unbekannte Kategorie bricht das Lesen der Konfiguration ab.
-- `model` ist ein Alias oder eine feste ID; geprüft wird nur, dass der Name nicht leer ist, nicht mit
-  `-` beginnt und weder Leerraum noch Steuerzeichen enthält. Ein Alias kann vom Anbieter neu zugeordnet werden. `effort`
-  ist `low`, `medium`, `high`, `xhigh` oder `max`.
-- `by_harness` gibt je Harness (`claude-code`, `opencode`, `pi-dev`, `aider-desk`) einen eigenen
-  Modellnamen; ohne Eintrag gilt `model`.
+- `categories` replaces the built-in table completely; what is missing there does not exist. Without
+  `standard`, `roles` must name all four roles, or the reading of the configuration stops.
+- `roles` knows `analyst`, `developer`, `reviewer` and `tester` and names only categories of the table in force;
+  another key or an unknown category stops the reading of the configuration.
+- `model` is an alias or a fixed ID; only the name is checked: not empty, no leading `-`, no
+  whitespace and no control character. The provider can remap an alias. `effort` is `low`, `medium`, `high`, `xhigh` or `max`.
+- `by_harness` gives a model name of its own per harness (`claude-code`, `opencode`, `pi-dev`,
+  `aider-desk`); without an entry `model` applies.
 
-Vorrang: `--model` und `--effort` (je für sich) vor der Kategorie der Rolle, die vor der eingebauten
-Tabelle. Nur der Claude-Code-Adapter macht aus der Wahl `--model` und `--effort`; ein Harness, der
-nicht wählen kann, lehnt ab, statt die Wahl fallen zu lassen. Eine Änderung unter `.mergewarden/`
-braucht die Code-Freigabe (`CONFIG-CHANGE`) (ADR 0100). Der Agent
-bekommt das gewählte Modell als `MERGEWARDEN_MODEL`, und ein veröffentlichter Text nennt es.
+Precedence: `--model` and `--effort` (each on its own) over the role's category, which comes before
+the built-in table. Only the Claude Code adapter turns the choice into `--model` and
+`--effort`; a harness that cannot choose refuses instead of dropping the choice. A change under
+`.mergewarden/` needs the code approval (`CONFIG-CHANGE`) (ADR 0100). The
+agent gets the chosen model as `MERGEWARDEN_MODEL`, and a published text names it.
 
-### Prompts je Rolle
+### Prompts per role
 
-Der Startprompt hängt von der Rolle (`--role analyst|developer|reviewer|tester`) und der Sprache
-(`--lang`) ab; er ist der Auftrag der Rolle, in den Formaten und Befehlen von
+The start prompt depends on the role (`--role analyst|developer|reviewer|tester`) and the language
+(`--lang`); it is the task of the role, in the formats and commands of
 MergeWarden (ADR 0084):
 
-| Rolle | Auftrag |
+| Role | Task |
 | --- | --- |
-| `analyst` | `analyse.json` und `criteria.json` nach dem Ticket; keine Fragen an den Menschen, sondern `questions` in der Analyse |
-| `developer` | Plan (`plan.md`), Umsetzung test-getrieben, Tests mit `mergewarden test`, Veröffentlichen mit `open-mr`; fehlen Analyse oder Kriterien, schreibt er sie zuerst; mit Tester zuerst Skelett und `interfaces.json`, Abschluss mit `skeleton-done` |
-| `reviewer` | Review (`findings.json`, `mergewarden review`) und Abnahme (`abnahme.json`), ohne Code zu ändern; in der Stufe `interface-review` das Schnittstellen-Review (`interface-review.json`, `mergewarden interface-review`) |
-| `tester` | Tests zu den Kriterien in eigenen Dateien gegen das Skelett, ohne Skelett oder Produktionscode zu ändern; Abschluss mit `tests-done` |
+| `analyst` | `analyse.json` and `criteria.json` from the ticket; no questions to a human, but `questions` in the analysis |
+| `developer` | Plan (`plan.md`), test-first implementation, tests with `mergewarden test`, publishing with `open-mr`; if analysis or criteria are missing, it writes them first; with the tester first the skeleton and `interfaces.json`, ending with `skeleton-done` |
+| `reviewer` | Review (`findings.json`, `mergewarden review`) and acceptance (`abnahme.json`), without changing code; in the stage `interface-review` the interface review (`interface-review.json`, `mergewarden interface-review`) |
+| `tester` | Tests for the criteria in files of their own, against the skeleton, without changing skeleton or production code; ends with `tests-done` |
 
-Alle vier prüfen ihre Dateien vorab (`status`, `check-plan`), halten an den Gates an und
-schließen mit einem Ergebnisbericht. Die Beispiele in den Prompts sind die des Parsers: ein Test
-liest sie aus den Standardtexten und lässt die echten Adapter sie prüfen.
-Nach einer Nacharbeit ergänzt MergeWarden beim Entwickler den gespeicherten Grund als zitierten
-Text; Analyst und Reviewer erhalten diesen Zusatz nicht.
+All four check their files beforehand (`status`, `check-plan`), stop at the gates and end with a
+result report. The examples in the prompts are those of the parser: a test reads them from the
+default texts and has the real adapters check them.
+After rework, MergeWarden adds the stored reason as quoted text to the developer prompt;
+the analyst and reviewer do not receive this addition.
 
-**Prompts je Projekt.** Ein Projekt ersetzt den ganzen Standardtext einer Rolle und Sprache durch
-eine Datei `<rules-dir>/prompts/<rolle>.<sprache>.md`, vorgabegemäß
-`.mergewarden/prompts/developer.de.md`. Gelesen wird sie aus dem Basis-Branch (`--config-branch`),
-nie aus dem Arbeitsbaum: ein Agent, der unter `acceptEdits` Dateien schreibt, ändert damit nicht den
-Prompt späterer Läufe; seine Änderung gilt erst nach dem Merge. Der Text darf die Platzhalter
-`{ticket}`, `{role}`, `{directory}` und `{request}` enthalten; die ersten drei sind Pflicht. Ein
-unbekannter oder fehlender Platzhalter, mehr als 10 KB und ein Text ohne UTF-8 beenden den Start
-mit einer Zeile, die die Datei nennt, bevor ein Token gelesen oder ein Prozess gestartet wird. Zum
-Anpassen kopiert man einen Standardtext aus
-`crates/mergewarden_adapters/src/harness_claude_code/prompts/` (Bausteine `head`, `analysis`,
-`plan`, `skeleton`, `reviewer`, `interface-review`, `tail` je Sprache) und ändert ihn.
+**Prompts per project.** A project replaces the whole default text of a role and language by a
+file `<rules-dir>/prompts/<role>.<language>.md`, by default
+`.mergewarden/prompts/developer.en.md`. It is read from the base branch (`--config-branch`), never
+from the working tree: an agent that writes files under `acceptEdits` does not change the prompt of
+later runs with it; its change applies only after the merge. The text may hold the placeholders
+`{ticket}`, `{role}`, `{directory}` and `{request}`; the first three are required. An unknown or
+missing placeholder, more than 10 KB and a text that is no UTF-8 end the start with one line that
+names the file, before a token is read or a process is started. To adapt one, copy a default text
+from `crates/mergewarden_adapters/src/harness_claude_code/prompts/` (blocks `head`, `analysis`,
+`plan`, `skeleton`, `reviewer`, `interface-review`, `tail` per language) and change it.
 
-## Prüfungen
+## Checks
 
 ```bash
 mergewarden test
@@ -996,40 +979,40 @@ mergewarden review
 mergewarden rules --language rust
 ```
 
-`test` führt den Befehl (oder die konfigurierten Teile) ohne Shell aus und legt `tests.json` ab; ein roter Test
-ist kein Fehler. Der Befehl bekommt nur `PATH`, `HOME`, die Locale-Variablen,
-`TMPDIR`, `TZ`, `TERM`, `USER`, `LOGNAME`, `SHELL` und die Toolchain-Orte `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN`; der Wert eines Geheimnisses
-(Namen wie `*_TOKEN`, ab 8 Zeichen) steht als `<REDACTED>` in Ausgabe und Bericht.
-Legt der Lauf Dateien an, die `.gitignore` nicht kennt, nennt `test` sie als Hinweis
-(`new_files` in `tests.json`). Das schützt vor Versehen und ist keine Sandbox. `mutate` wendet `mutation.json` in einer Kopie des Baums an:
-schlagen die Tests dort fehl, ist die Garantie belegt, sonst hat die Mutante
-überlebt. `evidence` liest aus dem Protokoll, ob ein Test erst rot und dann grün
-war. `review` bindet eine Runde an den Diff, `rules` zeigt den Regelkatalog.
-Blockierende Befunde stoppen `finish` erst ab der Abnahme (Meilenstein 5).
+`test` runs the command (or the configured parts) without a shell and writes `tests.json`; a red test is no
+error. The command gets only `PATH`, `HOME`, the locale variables, `TMPDIR`, `TZ`,
+`TERM`, `USER`, `LOGNAME`, `SHELL` and the toolchain places `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN`; the value of a secret (names like `*_TOKEN`,
+from 8 characters on) stands as `<REDACTED>` in the output and the report. If the run
+creates files that `.gitignore` does not know, `test` names them as a hint
+(`new_files` in `tests.json`). This protects against accidents and is no sandbox. `mutate` applies `mutation.json` in a copy of the tree: if the tests fail
+there, the guarantee is proven, otherwise the mutant survived. `evidence` reads
+from the protocol whether a test was red before it was green. `review` binds a
+round to the diff, `rules` shows the rule catalogue. Blocking findings stop
+`finish` only at completion (milestone 5).
 
-### Nachweispflicht
+### Evidence requirement
 
-`finish` prüft nach dem letzten Testlauf zwei Nachweise, jeden mit eigenem Schalter unter
-`test_evidence` in `.mergewarden/config.json` (siehe [Konfiguration](#code-freigabe)):
+After the last test run, `finish` checks two pieces of evidence, each with its own switch under
+`test_evidence` in `.mergewarden/config.json` (see [configuration](#code-approval)):
 
-- `red_first`: Ein Testlauf ist fehlgeschlagen, bevor der erste bestand (über das ganze Protokoll des
-  Laufs; er bleibt über Nacharbeit gültig).
-- `mutation`: Jedes Kriterium mit der Belegart `test` und der Stärke `must` hat eine gefangene Mutante
-  (`mutate`), die zum aktuellen Diff gehört. Ändert sich der Diff danach, muss `mutate` erneut laufen;
-  eine Zeile ohne Fingerabdruck aus einem alten Protokoll gilt als veraltet.
+- `red_first`: A test run failed before the first one passed (over the whole protocol of the run; it
+  stays valid across rework).
+- `mutation`: Every criterion with the evidence kind `test` and the strength `must` has a caught mutant
+  (`mutate`) that belongs to the current diff. If the diff changes afterwards, `mutate` has to run
+  again; a line without a fingerprint from an old protocol counts as stale.
 
-Mit `off` läuft die Prüfung nicht, mit `warn` (Vorgabe) endet `finish` erfolgreich und nennt den Mangel
-als Hinweis (einmal je Mangel und Diff im Protokoll; `evidence` und die Prüfunterlage zeigen ihn immer),
-mit `block` lehnt `finish` ab und nennt Nachweis und Kriterien. Ein Lauf ohne Kriterium mit der Belegart
-`test` hat nichts zu belegen. Schaltet `rules.json` die Regel `MW-TEST-001` oder `MW-TEST-005` ab, gilt
-der zugehörige Nachweis als `off`. `finish` führt `mutate` nie selbst aus. Grenze: `pipeline gate` und
-der Job `approval` prüfen den Nachweis nicht, weil sie das Protokoll nicht lesen
-(ADR 0099).
+With `off` the check does not run. With `warn` (default) `finish` succeeds and names the shortfall as a
+hint (once per shortfall and diff in the protocol; `evidence` and the review package always show it).
+With `block`, `finish` rejects and names evidence and criteria. A run without a criterion of the
+evidence kind `test` has nothing to prove. If `rules.json` switches off the rule `MW-TEST-001` or
+`MW-TEST-005`, the matching evidence counts as `off`. `finish` never runs `mutate` itself. Limit:
+`pipeline gate` and the job `approval` do not check the evidence, because they do not read the
+protocol (ADR 0099).
 
 ### Tester
 
-Ein Projekt kann einschalten, dass ein eigener Agent in der Rolle `tester` die Tests schreibt. Der
-Schlüssel steht in `.mergewarden/config.json` und wird wie alle anderen aus dem Basis-Branch gelesen:
+A project can switch on a separate agent in the role `tester` that writes the tests. The key lives in
+`.mergewarden/config.json` and is read from the base branch like all others:
 
 ```json
 {
@@ -1037,38 +1020,36 @@ Schlüssel steht in `.mergewarden/config.json` und wird wie alle anderen aus dem
 }
 ```
 
-`mode` ist `off` (Vorgabe) oder `on`. `interface_review` ist `off`, `auto` (Vorgabe) oder `always` und
-bestimmt, wann der Prüfer die Schnittstellen des Skeletts beurteilt: `auto` verlangt es, wenn der
-Entwickler die Schnittstellen ganz oder teilweise selbst entworfen hat. Ein unbekannter Wert oder
-Schlüssel bricht das Lesen der Konfiguration ab. Die Entscheidungen dahinter stehen in
-ADR 0101 (Rolle), ADR 0102 (Stufen),
-ADR 0103 (Vertrag und Review) und
-ADR 0104 (Schutz der Tests, mit den bekannten Grenzen).
+`mode` is `off` (default) or `on`. `interface_review` is `off`, `auto` (default) or `always` and decides
+when the reviewer judges the interfaces of the skeleton: `auto` asks for it when the developer designed
+the interfaces in full or in part. An unknown value or key stops reading the configuration. The decisions behind it stand in
+ADR 0101 (role), ADR 0102 (stages),
+ADR 0103 (contract and review) and
+ADR 0104 (protection of the tests, with the known limits).
 
-Mit eingeschaltetem Tester führt die erste Planfreigabe eines Laufs in die Stufe `skeleton` der Phase
-`Implementation`; die Stufen `interface-review`, `tests` und `build` folgen. Eine spätere Freigabe (nach
-`rework`, `revoke-plan` oder `answer`) behält die Stufe, die der Lauf schon hat, und beginnt kein neues
-Skelett. Ohne Tester steht ein Lauf immer in `build`; ein Lauf, den eine ältere Fassung geschrieben hat,
-betritt seine erste Stufe mit der nächsten Freigabe. Außerhalb von `Implementation` gilt die Stufe als
-`build`. Mit eingeschaltetem Tester lehnen `open-mr` und `confirm-merge-ready` ab, solange der Lauf nicht
-in `build` steht; ist der Tester aus, zählt eine gespeicherte Stufe nicht. `rework` und `reopen` ändern
-die Stufe nicht: Eine unfertige Stufe bleibt und wird nicht übersprungen, die Tests des Testers bleiben,
-und ein wieder geöffneter Lauf setzt nach der nächsten Freigabe die Stufe fort, in der er eskalierte.
-`reopen` gibt außerdem je einen weiteren Versuch für die Wiederholungen des Schnittstellen-Reviews und die
-Rückweisungen der Tests frei.
+With the tester on, the first plan approval of a run leads into the stage `skeleton` of the phase
+`Implementation`; the stages `interface-review`, `tests` and `build` follow. A later approval (after
+`rework`, `revoke-plan` or `answer`) keeps the stage the run already has and starts no new skeleton.
+Without the tester a run is always in `build`; a run an older version wrote enters its first stage with
+its next approval. Outside `Implementation` the stage reads as `build`. With the tester on, `open-mr`
+and `confirm-merge-ready` refuse while the run is not in `build`; with the tester off a recorded stage
+does not count. `rework` and `reopen` do not change the stage: an unfinished stage stays and is not
+skipped, the tests of the tester stay, and a reopened run resumes the stage it escalated in after its
+next approval. `reopen` also frees one more attempt
+for the repetitions of the interface review and for the rejections of the tests.
 
-| Stufe | Rolle | Abschluss | Nächste Stufe |
+| Stage | Role | Ends with | Next stage |
 | --- | --- | --- | --- |
-| `skeleton` | `developer` | `skeleton-done` | `interface-review`, wenn das Review verlangt ist, sonst `tests` |
-| `interface-review` | `reviewer` | `interface-review` | `tests`, wenn alle Kriterien testbar sind und das Skelett hohl ist, sonst zurück nach `skeleton` |
-| `interface-review` | `developer` | `skeleton-done` (übergibt ein geändertes Skelett neu) | `interface-review`, wenn das Review verlangt ist, sonst `tests` |
+| `skeleton` | `developer` | `skeleton-done` | `interface-review` when the review is required, otherwise `tests` |
+| `interface-review` | `reviewer` | `interface-review` | `tests` when every criterion is testable and the skeleton is hollow, otherwise back to `skeleton` |
+| `interface-review` | `developer` | `skeleton-done` (hands a changed skeleton over again) | `interface-review` when the review is required, otherwise `tests` |
 | `tests` | `tester` | `tests-done` | `build` |
-| `build` | `developer` | wie ohne Tester | – |
+| `build` | `developer` | as without the tester | – |
 
-#### Skelett und Schnittstellenvertrag
+#### Skeleton and interface contract
 
-In der Stufe `skeleton` legt der Entwickler das Skelett an (Hüllen ohne Logik) und schreibt den
-Schnittstellenvertrag `interfaces.json` ins Laufverzeichnis:
+In the stage `skeleton` the developer creates the skeleton (shells without logic) and writes the
+interface contract `interfaces.json` into the run directory:
 
 ```json
 {
@@ -1079,195 +1060,187 @@ Schnittstellenvertrag `interfaces.json` ins Laufverzeichnis:
 }
 ```
 
-`source` ist `plan` (alle Einträge stammen aus Planschritten der Klasse `interface`), `developer` (der
-Entwickler hat alles entworfen) oder `mixed` (der Plan nennt einen Teil). Jeder Eintrag nennt Pfad (relativ
-zum Projekt, ohne `..`), Name, Signatur und die Kriterien, die er belegen hilft. Ein unbekannter Schlüssel,
-ein leeres Feld oder ein Kriterium, das der Lauf nicht kennt, ist ein Fehler; die Datei darf höchstens
-64 KB groß sein.
+`source` is `plan` (every entry comes from a plan step of the class `interface`), `developer` (the
+developer designed everything) or `mixed` (the plan names a part). Every entry names the path (relative
+to the project, without `..`), the name, the signature and the criteria it helps to prove. An unknown
+key, an empty field or a criterion the run does not know is an error; the file may be at most 64 KB.
 
-`mergewarden skeleton-done -- cargo test` (MCP: `skeleton_done`) schließt die Stufe ab. Nur `developer`
-und `human` dürfen das, und nur mit eingeschaltetem Tester in der Stufe `skeleton` oder
-`interface-review`; mit `mode: off` lehnt der Befehl ab. In `interface-review` übergibt er ein
-geändertes Skelett neu (siehe unten). Er prüft den Vertrag: Jedes Kriterium mit dem Nachweis `test` braucht mindestens
-einen Eintrag, sonst nennt die Ablehnung alle Kriterien ohne Eintrag. Ohne `criteria.json` lehnt der
-Befehl ab, weil es nichts gibt, woran der Vertrag zu messen wäre. Danach führt MergeWarden den Testbefehl
-selbst aus; der Lauf muss bestehen, denn er zeigt, dass das Skelett baut. Ein gescheiterter Lauf wird
-mit seinem Exit-Status abgelehnt. Der Testlauf steht mit der Aktion `skeleton-done` im Protokoll, zählt
-aber nicht als Testbeleg: weder für „rot vor grün“ noch für die Abdeckung des Diffs bei Abschluss und
-Veröffentlichung noch in der Prüfunterlage, denn er belegt nur, dass das Skelett baut. Die angenommene
-Zeile von `skeleton-done` nennt Rolle und Fingerabdruck des Diffs, den Fingerabdruck des Skeletts. Dann wechselt der Lauf nach
-`interface-review`, wenn `interface_review` es verlangt (`always` immer, `auto` bei `developer` und
-`mixed`, `off` nie), sonst direkt nach `tests`. Jede Ablehnung steht im Protokoll.
+`mergewarden skeleton-done -- cargo test` (MCP: `skeleton_done`) ends the stage. Only `developer` and
+`human` may do that, and only with the tester on in the stage `skeleton` or `interface-review`; with
+`mode: off` the command refuses. In `interface-review` it hands a changed skeleton over again (see
+below). It checks the contract: every criterion with the evidence `test` needs at least one entry,
+otherwise the refusal names every criterion without one. Without `criteria.json` the command refuses,
+because there is nothing to measure the contract against. Then MergeWarden runs the test command itself; the run has
+to pass, because it shows that the skeleton builds. A failed run is refused with its exit status. The
+test run stands in the protocol with the action `skeleton-done` but is no test evidence: it counts
+neither for "red before green" nor for the coverage of the diff at finish and publication nor in the
+review package, because it only shows that the skeleton builds. The accepted `skeleton-done` line names
+the role and the fingerprint of the diff, the fingerprint of the skeleton. Then the run moves to `interface-review` when
+`interface_review` asks for it (`always` always, `auto` for `developer` and `mixed`, `off` never),
+otherwise straight to `tests`. Every refusal stands in the protocol.
 
-#### Schnittstellen-Review
+#### Interface review
 
-In der Stufe `interface-review` beurteilt ein Reviewer die Schnittstellen, bevor der Tester die Tests
-schreibt. Er schreibt sein Urteil `interface-review.json` ins Laufverzeichnis:
+In the stage `interface-review` a reviewer judges the interfaces before the tester writes the tests. The
+reviewer writes the verdict `interface-review.json` into the run directory:
 
 ```json
 {
-  "diff": "<Fingerabdruck des Skeletts, 64 Zeichen>",
+  "diff": "<fingerprint of the skeleton, 64 characters>",
   "criteria": [
-    { "id": "CRITERION-1", "verdict": "testable", "evidence": "parse_rule nimmt den Text und liefert die Regel" },
-    { "id": "CRITERION-2", "verdict": "not-testable", "evidence": "keine Schnittstelle liefert die Fehlerart" }
+    { "id": "CRITERION-1", "verdict": "testable", "evidence": "parse_rule takes the text and returns the rule" },
+    { "id": "CRITERION-2", "verdict": "not-testable", "evidence": "no interface returns the kind of error" }
   ],
   "skeleton": { "verdict": "hollow", "location": null }
 }
 ```
 
-`criteria` nennt genau die Kriterien mit dem Nachweis `test`, jedes einmal: `testable`, wenn ein Test es
-über die Schnittstellen belegen kann, sonst `not-testable` mit `evidence` (Pflicht). `skeleton` ist
-`hollow` (Hüllen ohne Logik) oder `has-logic` mit `location` (Pflicht). Ein fehlendes oder zusätzliches
-Kriterium, ein unbekannter Schlüssel oder Wert ist ein Fehler; die Datei darf höchstens 64 KB groß sein.
-`diff` ist der Fingerabdruck des Skeletts aus der angenommenen Zeile von `skeleton-done` im Protokoll.
+`criteria` names exactly the criteria with the evidence `test`, each once: `testable` when a test can
+prove it through the interfaces, otherwise `not-testable` with `evidence` (required). `skeleton` is
+`hollow` (shells without logic) or `has-logic` with `location` (required). A missing or additional
+criterion, an unknown key or value is an error; the file may be at most 64 KB. `diff` is the
+fingerprint of the skeleton from the accepted `skeleton-done` line in the protocol.
 
-`mergewarden interface-review` (MCP: `interface_review`) verbucht das Urteil. Nur `reviewer` und
-`human` dürfen das, und nur mit eingeschaltetem Tester in der Stufe `interface-review`; eine Ablehnung
-wegen Rolle, Stufe oder Schalter liest keine Datei. Das Urteil gilt nur für das Skelett, wie es übergeben
-wurde und wie es steht: `diff` muss dem Fingerabdruck der angenommenen `skeleton-done`-Zeile und dem des
-aktuellen Diffs gleichen, sonst lehnt der Befehl ab; ein geändertes Skelett macht das Urteil also
-ungültig. Sind alle Kriterien `testable` und das Skelett `hollow`, wechselt der Lauf nach `tests`.
-Sonst geht er zurück nach `skeleton`, der Entwickler überarbeitet das Skelett und meldet es erneut mit
-`skeleton-done`. Das Review darf sich so höchstens zweimal wiederholen: Das dritte gescheiterte Review
-eskaliert den Lauf an einen Menschen (Grund `interface-review`, die Ursachen nennen die Kriterien und
-`skeleton`). Die Stufe bleibt dabei stehen; `reopen` gibt einen weiteren Versuch frei, und nach der
-nächsten Freigabe beurteilt der Reviewer erneut. Ändert sich das Skelett, während der Lauf in
-`interface-review` steht (etwa weil der Entwickler nach `reopen` behebt, was das Review gefunden hat),
-ist jedes Urteil auf den alten Fingerabdruck veraltet; dann übergibt der Entwickler das Skelett mit
-`skeleton-done` neu. Das läuft mit denselben Prüfungen, hält den neuen Fingerabdruck fest und lässt die
-Stufe stehen (oder wechselt nach `tests`, wenn das Review nicht mehr verlangt ist); es verbucht kein
-Urteil und zählt nicht als Wiederholung. Die angenommene Zeile nennt Rolle und Fingerabdruck des
-Skeletts, jede Ablehnung steht mit Rolle im Protokoll.
+`mergewarden interface-review` (MCP: `interface_review`) records the verdict. Only `reviewer` and
+`human` may do that, and only with the tester on in the stage `interface-review`; a refusal for role,
+stage or switch reads no file. The verdict holds only for the skeleton as it was handed over and as it
+stands: `diff` has to equal the fingerprint of the accepted `skeleton-done` line and the one of the
+current diff, otherwise the command refuses; a changed skeleton thus voids the verdict. When every
+criterion is `testable` and the skeleton `hollow`, the run moves to `tests`. Otherwise it goes back to
+`skeleton`, the developer reworks the skeleton and reports it again with `skeleton-done`. The review may
+repeat at most twice this way: the third failed review escalates the run to a human (cause
+`interface-review`, the causes name the criteria and `skeleton`). The stage stays; `reopen` frees one
+more attempt, and after the next approval the reviewer judges again. If the skeleton changes while the
+run stands in `interface-review` (after `reopen` the developer fixes what the review found, say), every
+verdict on the old fingerprint is stale; the developer then hands the skeleton over again with
+`skeleton-done`. That runs the same checks, records the new fingerprint and keeps the stage (or moves to
+`tests` when the review is no longer required); it records no verdict and does not count as a
+repetition. The accepted line names the role
+and the fingerprint of the skeleton, every refusal stands in the protocol with the role.
 
-#### Tests des Testers
+#### Tests of the tester
 
-Betritt ein Lauf die Stufe `tests` (nach `skeleton-done` ohne Review oder nach einem sauberen
-Schnittstellen-Review), hält MergeWarden den Stand des Arbeitsbaums fest: jede Datei, die Git verfolgt
-oder die nicht ignoriert ist, mit dem Fingerabdruck ihres Inhalts (`git hash-object`), in
-`tester-base.json` im Laufverzeichnis. Nur das Laufverzeichnis zählt nicht mit; Konfiguration und Regeln
-unter `.mergewarden/` zählen wie jede andere Datei. Eine Größengrenze je Datei gibt es nicht. Eine Datei,
-die der Prozess nicht lesen darf, lässt den Übergang mit ihrem Pfad scheitern; ein Mensch korrigiert das
-Leserecht.
-Wäre `tester-base.json` größer als 8 MB, lehnt der Übergang nach `tests` ab, bevor der Tester beginnt.
-Der Tester schreibt die Tests in eigene Dateien in einem Testpfad: ein Verzeichnis `tests`, `test`,
-`__tests__` oder `spec` oder ein Name wie `test_*`, `*_test.*`, `*.test.*`, `*.spec.*` oder `*Test.java`.
-Dateien, die das Projekt bauen, prüfen oder bewachen, sind nie Testpfad, auch in einem Testverzeichnis
-und ohne Rücksicht auf Groß- und Kleinschreibung: Bau- und Manifestdateien wie `build.rs`, `Cargo.toml`,
-`Cargo.lock`, `package.json`, `Makefile`, `CMakeLists.txt`, `go.mod`, `pom.xml`, `build.gradle`,
-`requirements.txt`, `Dockerfile`, `.gitignore` und `.gitlab-ci.yml` (die vollständige Liste steht in
-`NEVER_TEST_FILES`) und alles unter `.github/`, `.gitlab/`, `.circleci/`, `.buildkite/`, `.cargo/`,
-`.husky/`, `.mergewarden/` oder `xtask/`. Die Liste schließt aus, was sonst wie ein Test aussähe; eine
-Bau- oder CI-Datei, die sie nicht nennt, zählt in einem Testpfad als Test.
-Nennt das Ticket einen Umfang (`## Umfang`), muss er die Testpfade des Testers einschließen, etwa
-`tests/**`; sonst melden `review` und `finish` jede Testdatei als blockierenden Befund `SCOPE-01`
-(ADR 0027).
+When a run enters the stage `tests` (after `skeleton-done` without a review or after a clean interface
+review), MergeWarden records the state of the working tree: every file Git tracks or that is not
+ignored, with the fingerprint of its content (`git hash-object`), in `tester-base.json` in the run
+directory. Only the run directory does not count; configuration and rules under `.mergewarden/` count
+like any other file. There is no size limit per file. A file the process may not read makes the change
+fail with its path; a human fixes the read permission. If `tester-base.json` would be larger than 8 MB, the
+change to `tests` refuses before the tester begins. The tester writes the tests in files of their own in
+a test path: a directory `tests`, `test`, `__tests__` or `spec`, or a name like `test_*`, `*_test.*`,
+`*.test.*`, `*.spec.*` or `*Test.java`. Files that build, check or guard the project are never a test
+path, even in a test directory and regardless of case: build and manifest files like `build.rs`,
+`Cargo.toml`, `Cargo.lock`, `package.json`, `Makefile`, `CMakeLists.txt`, `go.mod`, `pom.xml`,
+`build.gradle`, `requirements.txt`, `Dockerfile`, `.gitignore` and `.gitlab-ci.yml` (the full list is
+`NEVER_TEST_FILES`) and everything under `.github/`, `.gitlab/`, `.circleci/`, `.buildkite/`, `.cargo/`,
+`.husky/`, `.mergewarden/` or `xtask/`. The list excludes what would otherwise look like a test; a build
+or CI file it does not name counts as a test in a test path.
+If the ticket names a scope (`## Umfang`), it has to include the test paths of the tester, for
+example `tests/**`; otherwise `review` and `finish` report every test file as a blocking finding
+`SCOPE-01` (ADR 0027).
 
-`mergewarden tests-done -- cargo test` (MCP: `tests_done`) schließt die Stufe ab. Nur `tester` und
-`human` dürfen das, und nur mit eingeschaltetem Tester in der Stufe `tests`; eine Ablehnung wegen Rolle,
-Stufe oder Schalter liest nichts und führt nichts aus. Der Befehl vergleicht den Arbeitsbaum mit
-`tester-base.json`: Ist eine Datei außerhalb der Testpfade neu, geändert oder gelöscht, lehnt er mit
-`MW-TESTER-003` ab, nennt die Dateien und führt keinen Test aus. Ein Testmodul in einer Quelldatei zählt
-dabei als Änderung am Code. Braucht der Tester eine solche Änderung (etwa eine Testabhängigkeit), nimmt
-ein Mensch die Datei mit einer Ausnahme heraus; der Ort ist der Pfad, Wort für Wort:
+`mergewarden tests-done -- cargo test` (MCP: `tests_done`) ends the stage. Only `tester` and `human` may
+do that, and only with the tester on in the stage `tests`; a refusal for role, stage or switch reads
+nothing and runs nothing. The command compares the working tree with `tester-base.json`: if a file
+outside the test paths is new, changed or deleted, it refuses with `MW-TESTER-003`, names the files and
+runs no test. A test module in a source file counts as a change of the code. If the tester needs such a
+change (a test dependency, say), a human takes the file out with an exception; the location is the path,
+word for word:
 
 ```bash
-mergewarden --role human except --rule MW-TESTER-003 --location Cargo.toml --reason "Testabhängigkeit"
+mergewarden --role human except --rule MW-TESTER-003 --location Cargo.toml --reason "test dependency"
 ```
 
-Gibt es keine neue oder geänderte Testdatei, lehnt der Befehl ebenfalls ab, ohne Tests auszuführen.
-Sonst führt MergeWarden den Testbefehl selbst aus und schreibt den Lauf mit der Rolle des Aufrufers und
-der Aktion `tests-done` ins Protokoll. Danach nimmt es den Baum noch einmal auf: Hat der Testlauf eine
-vorhandene Datei geändert oder gelöscht, ob Test oder nicht, oder eine neue Datei außerhalb der
-Testpfade angelegt, lehnt der Befehl mit `MW-TESTER-003` ab und nennt die Dateien; sonst könnte der
-Testbefehl die Tests während des Laufs leeren. Die Zeile des Testlaufs bleibt im Protokoll. Eine Ausnahme
-eines Menschen für den Pfad (etwa für einen Formatierer, der mit den Tests läuft) nimmt die Änderung an.
-Besteht der Lauf vollständig, lehnt der Befehl mit `MW-TESTER-002` ab: Das Skelett enthält dann schon
-Logik, oder die Tests prüfen nichts. Ein solcher grüner Lauf zählt nicht als Testbeleg. Scheitert der Lauf, ist er der rote Lauf für „rot vor grün“; MergeWarden schreibt die neuen
-und geänderten Testdateien mit dem Fingerabdruck, mit dem der Tester sie übergeben hat (eine angenommene
-Änderung mit dem Fingerabdruck nach dem Lauf), dazu jede Datei, die der Lauf neu in einen Testpfad
-geschrieben hat (etwa einen Snapshot), nach `tester-tests.json`, und der Lauf wechselt nach `build`:
+If there is no new or changed test file, the command refuses as well, without running tests. Otherwise
+MergeWarden runs the test command itself and records the run with the role of the caller and the action
+`tests-done` in the protocol. Then it records the tree once more: if the test run changed or deleted an
+existing file, test or not, or created a new file outside the test paths, the command refuses with
+`MW-TESTER-003` and names the files; otherwise the test command could empty the tests while they run.
+The line of the test run stays in the protocol. A human exception for the path (for a formatter that runs
+with the tests, say) accepts the change. If the run passes completely, the command refuses with
+`MW-TESTER-002`: the skeleton then already holds logic, or the tests prove nothing. Such a green run
+counts as no test evidence. If the run fails, it is the red run of "red before green". MergeWarden writes the new and changed test files with the fingerprint the tester
+handed them over with (an accepted change with the fingerprint after the run), plus every file the run
+newly wrote into a test path (a snapshot, say), to `tester-tests.json`, and the run moves to `build`:
 
 ```json
 {
   "files": [
-    { "path": "tests/parse_rule.rs", "hash": "<Fingerabdruck des Inhalts>" }
+    { "path": "tests/parse_rule.rs", "hash": "<fingerprint of the content>" }
   ]
 }
 ```
 
-Beide Dateien schreibt nur MergeWarden; ein Pfad darin dient nur dem Vergleich der Fingerabdrücke. Sie
-liegen im Laufverzeichnis, das der Agent ebenfalls schreiben kann
-(ADR 0087, Punkt 9). Deshalb versiegelt MergeWarden jeden
-Schreibvorgang im Protokoll: Eine Zeile `sealed` nennt die Datei und den SHA-256-Digest dessen, was
-geschrieben wurde (in `timeline`: `versiegelt: tester-tests.json (3a7bd3e2360a)`). Jedes spätere Lesen
-vergleicht die Datei mit ihrem neuesten Siegel; eine Datei, die umgeschrieben, entfernt, nie versiegelt
-wurde oder sich nicht lesen lässt, lässt `tests-done` und `reject-tests` ablehnen und nennt die Datei;
-`review`, `finish` und das Tor vor dem Pull Request melden sie als Befund von `MW-TESTER-001`. Der Ort
-nennt die Datei, den vollen Digest des neuesten Siegels und den vollen Digest der Datei, wie sie jetzt
-steht, etwa `tester-tests.json@3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b..9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08` (`unsealed`, wenn niemand die Datei
-versiegelt hat, `removed`, wenn sie fehlt). Wie der Lauf weitergeht, entscheidet ein Mensch:
-`except --rule MW-TESTER-001 --location <ort>` mit genau dem Ort, den Ablehnung oder Befund nennen,
-hebt den Siegel-Befund für diesen Inhalt gegen dieses Siegel auf; die versiegelten Einträge von `tester-tests.json` zählen weiter (für die beiden Befehle muss die Ausnahme außerdem nach dem
-neuesten Siegel stehen), oder `abort` beendet den Lauf. Die Ausnahme gilt nur für diesen Inhalt: Ein
-weiteres Umschreiben oder ein neues Siegel ist ein neuer Befund, den die alte Ausnahme nicht deckt. Auch das Protokoll liegt im Laufverzeichnis; das Siegel hebt die Hürde vom Bearbeiten einer
-JSON-Datei auf das Fälschen des Protokolls. Die angenommene Zeile nennt Rolle und Fingerabdruck des Diffs,
-jede Ablehnung steht mit Rolle im Protokoll. Grenzen: MergeWarden unterscheidet einen gescheiterten Test
-nicht von einem Build, der nicht kompiliert; beides ist rot. Der Testbefehl gehört dem Agenten:
-`tests-done -- false` scheitert und zählt so als „rot gegen das Skelett“ und als roter Lauf für „rot vor
-grün“, und `skeleton-done -- true` „beweist“, dass das Skelett baut. Die Protokollzeile hält den Befehl
-nicht fest, und jeder Lauf überschreibt den Testbericht `tests.json`. Ein `run-tests`, das in `skeleton`
-oder `interface-review` besteht, ist der erste bestandene Lauf ohne roten davor; „rot vor grün“ fehlt
-dann für den Rest des Laufs, auch nach dem roten Lauf von `tests-done`
+Only MergeWarden writes both files; a path in them serves only to compare fingerprints. They lie in the
+run directory, which the agent can write as well
+(ADR 0087, point 9). So MergeWarden seals every write in
+the protocol: a line `sealed` names the file and the SHA-256 digest of what it wrote (in `timeline`:
+`sealed tester-tests.json (3a7bd3e2360a)`). Every later read compares the file with its newest seal; a
+file that was rewritten, removed, never sealed or that does not parse refuses `tests-done` and
+`reject-tests` and names the file; `review`, `finish` and the gate before the pull request report it as a
+finding of `MW-TESTER-001`. The location names the file, the full digest of the newest seal and the
+full digest of the file as it reads now, such as `tester-tests.json@3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b..9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`
+(`unsealed` when nobody sealed the file, `removed` when it is gone). A person decides how the run goes
+on: `except --rule MW-TESTER-001 --location <location>` with exactly the location the refusal or the
+finding names lifts the seal finding for this content against this seal; the sealed entries of `tester-tests.json` keep counting (for the two commands the exception also has to
+come after the newest seal), or `abort` ends the run. The exception holds for that content only: a
+further rewrite or a new seal is a new finding, which the old exception does not cover. The
+protocol itself lies in the run directory as well;
+the seal raises the bar from editing a JSON file to forging the protocol. The accepted line names the role and the fingerprint of the diff,
+every refusal stands in the protocol with the role. Limits: MergeWarden does not tell a failed test from a
+build that does not compile; both are red. The test command is the agent's: `tests-done -- false` fails
+and so counts as "red against the skeleton" and as the red run of "red before green", and
+`skeleton-done -- true` "proves" that the skeleton builds. The protocol line does not record the
+command, and every run overwrites the test report `tests.json`. A `run-tests` that passes in `skeleton`
+or `interface-review` is the first passed run without a red one before it, so "red before green" stays
+missing for the rest of the run, also after the red run of `tests-done`
 (ADR 0104).
 
-In der Stufe `build` kann der Entwickler die Tests zurückweisen: `mergewarden reject-tests "Grund"` (oder
-`--reason`; MCP: `reject_tests` mit `reason`). Nur `developer` und `human` halten das Recht
-`RejectTests`, und nur mit eingeschaltetem Tester in der Stufe `build`; Phase, Recht, Schalter und Stufe
-werden geprüft, bevor etwas gelesen oder geschrieben wird, und jede Ablehnung steht mit Rolle im
-Protokoll. Der Grund ist Pflicht (höchstens 8000 Zeichen; Steuerzeichen außer Zeilenumbruch und Tabulator
-fallen weg; ein Zeilenumbruch im Grund erscheint in `timeline` als `\n`). Der Lauf geht zurück in die Stufe
-`tests`, `test_rejections` steigt um eins, und MergeWarden nimmt den Arbeitsbaum als neue
-`tester-base.json` auf. Der Befehl lehnt ab, bevor sich etwas ändert, wenn die Datei zu groß wäre, wenn
-der Lauf keine `tester-tests.json` hat (nichts zu verwerfen), wenn der Plan nicht mehr der freigegebene
-ist und wenn eine übergebene Testdatei im Baum nicht mehr ihrem Fingerabdruck entspricht (`MW-TESTER-001`,
-die Dateien stehen in der Meldung, eine Ausnahme gibt es nicht): So kann der Entwickler einen geschützten
-Test nicht abschwächen und dann zurückweisen. Die alte `tester-tests.json` bleibt als Vergleich liegen;
-das nächste angenommene `tests-done` schreibt sie neu, behält dabei die Tests der früheren Runden (mit
-dem Fingerabdruck, den sie jetzt haben, damit der Tester einen falsch verstandenen Test korrigieren kann;
-eine verschwundene Datei fällt heraus) und fügt die neuen und geänderten hinzu. Nach einer Rückweisung
-steht die Implementierung im Baum: Ein vollständig bestandener Lauf lehnt `tests-done` dann nicht mehr mit
-`MW-TESTER-002` ab; eine neue oder geänderte Testdatei braucht der Befehl weiterhin. Der Grund steht als
-`noted`-Zeile mit Rolle und Aktion `reject-tests` im Protokoll; der Tester liest ihn mit
-`mergewarden timeline` (MCP: `timeline`), und sein Startprompt sagt ihm das. Höchstens zwei Rückweisungen
-gehen zurück in die Stufe `tests`: Die dritte eskaliert den Lauf mit dem Grund `tests-rejected`, lässt
-die Stufe `build` stehen und zählt sich nicht selbst (`test_rejections` bleibt bei zwei). `reopen` senkt
-`test_rejections` um eins, ein wieder geöffneter Lauf darf also genau einmal noch zurückweisen.
+In the stage `build` the developer can reject the tests: `mergewarden reject-tests "reason"` (or
+`--reason`; MCP: `reject_tests` with `reason`). Only `developer` and `human` hold the right
+`RejectTests`, and only with the tester on in the stage `build`; phase, right, switch and stage are
+checked before anything is read or written, and every refusal stands in the protocol with the role. The
+reason is required (at most 8000 characters; control characters other than the line feed and the tab are
+dropped; a line break in the reason shows in `timeline` as `\n`). The run goes back to the stage `tests`,
+`test_rejections` rises by one, and MergeWarden takes the working tree as a new `tester-base.json`. The
+command refuses before anything changes if the file would be too large, if the run has no
+`tester-tests.json` (nothing to reject), if the plan is no longer the approved one and if a handed-over
+test file in the tree no longer matches its fingerprint (`MW-TESTER-001`, the files are in the message,
+there is no exception): the developer cannot weaken a protected test and then reject. The old
+`tester-tests.json` stays as a reference; the next accepted `tests-done` rewrites it, keeps the tests of the
+earlier rounds (with the fingerprint they have now, so the tester can correct a misread test; a file that
+is gone drops out) and adds the new and changed ones. After a rejection the implementation is in the tree:
+a run that passes completely no longer makes `tests-done` refuse with `MW-TESTER-002`; the command still
+needs a new or changed test file. The reason stands as a `noted` line with the role and the action
+`reject-tests` in the protocol; the tester reads it with `mergewarden timeline` (MCP: `timeline`), and its
+start prompt says so. At most two rejections go back to the stage `tests`: the third escalates the run
+with the cause `tests-rejected`, leaves the stage `build` as it is and does not count itself
+(`test_rejections` stays at two). `reopen` lowers `test_rejections` by one, so a reopened run may reject
+exactly once more.
 
-In der Stufe `build` bleiben die Tests des Testers geschützt (`MW-TESTER-001`). Der Entwickler darf Tests
-in neuen Dateien anlegen, aber keine Datei aus `tester-tests.json` ändern. `review`, `finish` und die
-Prüfung vor dem Pull Request halten den Arbeitsbaum gegen die Datei: Jeder übergebene Test, dessen
-Fingerabdruck sich geändert hat oder der verschwunden ist, wird ein Befund der Regel `MW-TESTER-001` mit
-dem Pfad als Ort. Der Befund blockiert auch, wenn der Diff die Datei nicht nennt (ein gelöschter Test
-hinterlässt dort keine Zeile). Der Weg aus einem falschen Test ist `reject-tests`; stimmt ein Mensch der
-Änderung zu, nimmt er sie pro Datei aus:
+In the stage `build` the tests of the tester stay protected (`MW-TESTER-001`). The developer may add
+tests in new files but may not change a file from `tester-tests.json`. `review`, `finish` and the check
+before the pull request hold the working tree against the file: each handed-over test whose fingerprint
+changed or that is gone becomes a finding of the rule `MW-TESTER-001` with the path as location. The
+finding blocks even when the diff does not name the file (a deleted test leaves no line in it). The way
+out of a wrong test is `reject-tests`; if a person agrees to the change, they except it per file:
 
 ```bash
-mergewarden --role human except --rule MW-TESTER-001 --location tests/parse_rule.rs --reason "mit dem Tester abgestimmt"
+mergewarden --role human except --rule MW-TESTER-001 --location tests/parse_rule.rs --reason "agreed with the tester"
 ```
 
-Ein Projekt, das die Regel in `rules.json` abschaltet (`{"id": "MW-TESTER-001", "enabled": false}`),
-bekommt bei `review`, `finish` und dem Tor keinen Befund; diesen Schalter sieht ein Mensch, wenn er über
-den Abschluss entscheidet. Mit ausgeschaltetem Tester wird nichts geprüft. Die Ablehnungen von
-`tests-done` (`MW-TESTER-002`, `MW-TESTER-003`) und von `reject-tests` (`MW-TESTER-001`) folgen
-`rules.json` nicht: Die Datei liegt im Checkout, den der Agent schreibt, und ein Abschalten dort darf die
-Tests nicht schwächen lassen.
+A project that switches the rule off in `rules.json` (`{"id": "MW-TESTER-001", "enabled": false}`) gets
+no finding at `review`, `finish` and the gate; a person sees that switch when deciding the finish. With
+the tester off nothing is checked. The refusals of `tests-done` (`MW-TESTER-002`, `MW-TESTER-003`) and of
+`reject-tests` (`MW-TESTER-001`) do not follow `rules.json`: the file lies in the checkout the agent
+writes, and switching it off there must not let the tests be weakened.
 
-## Grenzen
+## Limits
 
-- Ein Checkout führt genau einen aktiven Lauf; zwei Laufverzeichnisse unter einer
-  Wurzel brechen den Zugriff ab.
-- MergeWarden ruft kein Modell und kein Netz: Prüfungen sind deterministisch.
-- Die Mutationskopie überspringt `.git`, `.mergewarden`, `target`,
-  `node_modules`, `dist` und `.venv`; der erste Testlauf darin baut kalt.
-- Ein Befund außerhalb der geänderten Dateien blockiert nie; einzige Ausnahme ist ein geänderter Test
-  des Testers (`MW-TESTER-001`).
+- One checkout runs exactly one active run; two run directories under one root
+  make the access fail.
+- MergeWarden calls no model and no network: the checks are deterministic.
+- The mutation copy skips `.git`, `.mergewarden`, `target`, `node_modules`,
+  `dist` and `.venv`; the first test run in it builds cold.
+- A finding outside the changed files never blocks; the only exception is a changed test of the
+  tester (`MW-TESTER-001`).
