@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MergeWarden: Feste Regeln für KI-Coding-Agenten</title>
+<meta name="description" content="MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge. Die Regeln sind deterministisch und hängen nicht davon ab, dass der Agent einen Prompt befolgt.">
+<link rel="canonical" href="https://mergewarden.de/de/">
+<link rel="alternate" hreflang="de" href="https://mergewarden.de/de/">
+<link rel="alternate" hreflang="en" href="https://mergewarden.de/">
+<link rel="alternate" hreflang="x-default" href="https://mergewarden.de/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MergeWarden">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://mergewarden.de/de/">
+<meta property="og:title" content="MergeWarden: Feste Regeln für KI-Coding-Agenten">
+<meta property="og:description" content="MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge. Die Regeln sind deterministisch und hängen nicht davon ab, dass der Agent einen Prompt befolgt.">
+<meta property="og:image" content="https://mergewarden.de/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MergeWarden: Feste Regeln für KI-Coding-Agenten">
+<meta name="twitter:description" content="MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge.">
+<meta name="twitter:image" content="https://mergewarden.de/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "MergeWarden",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS",
+  "description": "MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge. Die Regeln sind deterministisch und hängen nicht davon ab, dass der Agent einen Prompt befolgt.",
+  "url": "https://mergewarden.de/de/",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #111111;
+    --muted: #666666;
+    --border: #e4e4e4;
+    --nav-bg: rgba(255, 255, 255, 0.92);
+    --cta-primary-hover: #333;
+    --cta-secondary-hover: #f3f3f3;
+    --mono: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --fg: #f2f2f2;
+      --muted: #9a9a9a;
+      --border: #333333;
+      --nav-bg: rgba(18, 18, 18, 0.92);
+      --cta-primary-hover: #dddddd;
+      --cta-secondary-hover: #1e1e1e;
+    }
+    /* Die Architektur- und Trust-Boundary-Grafiken sind reines Inline-SVG mit fest
+       verdrahteten Hex-Werten als Präsentationsattribute (nicht über CSS-Variablen
+       steuerbar). Diese Attribute haben in der CSS-Kaskade die niedrigste Priorität,
+       daher reichen einfache Attribut-Selektoren zum Überschreiben im Dark Mode. */
+    .arch-svg [fill="#111111"] { fill: var(--fg); }
+    .arch-svg [stroke="#111111"] { stroke: var(--fg); }
+    .arch-svg [fill="#666666"] { fill: var(--muted); }
+    .arch-svg text[fill="#ffffff"] { fill: var(--bg); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--fg); }
+
+  nav {
+    position: sticky;
+    top: 0;
+    background: var(--nav-bg);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+  }
+  nav .inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  nav .brand { font-weight: 600; letter-spacing: -0.01em; text-decoration: none; }
+  nav .links { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.9rem; }
+  nav .links a { text-decoration: none; color: var(--muted); white-space: nowrap; }
+  nav .links a:hover { color: var(--fg); }
+
+  main { max-width: 760px; margin: 0 auto; padding: 0 1.5rem; }
+  section { padding: 4.5rem 0; border-bottom: 1px solid var(--border); }
+  section:last-of-type { border-bottom: none; }
+
+  .hero { padding-top: 4rem; }
+  .hero h1 {
+    font-size: 2.1rem;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    margin: 0 0 1.25rem;
+  }
+  .hero p.lead {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 34rem;
+    margin: 0 0 2rem;
+  }
+  ul.evidence {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding: 0;
+    margin: 0 0 2rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  ul.evidence li::before { content: "— "; }
+
+  .cta-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .cta {
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--fg);
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 0.95rem;
+  }
+  .cta.primary { background: var(--fg); color: var(--bg); }
+  .cta.primary:hover { background: var(--cta-primary-hover); }
+  .cta.secondary { color: var(--fg); }
+  .cta.secondary:hover { background: var(--cta-secondary-hover); }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 0.75rem;
+  }
+  h2 { font-size: 1.5rem; margin: 0 0 1.5rem; letter-spacing: -0.01em; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin-bottom: 1.5rem;
+  }
+  th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td:first-child { color: var(--fg); }
+  td:not(:first-child) { color: var(--muted); }
+  tbody tr:last-child td { border-bottom: none; }
+  .comparison-note {
+    font-size: 1.05rem;
+    letter-spacing: -0.005em;
+    max-width: 38rem;
+    margin: 0 0 1.5rem;
+  }
+  @media (max-width: 560px) {
+    table:not(.table-scroll table), thead, tbody, th, td, tr { display: block; }
+    thead { display: none; }
+    tr { border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
+    tbody tr:last-child { border-bottom: none; }
+    td { border-bottom: none; padding: 0.15rem 0; }
+    td:not(:first-child)::before { content: attr(data-label) ": "; color: var(--fg); }
+  }
+  .table-scroll { margin-bottom: 1.5rem; }
+  .table-scroll table { margin-bottom: 0; }
+  /* Die Preistabelle hat 5 Datenspalten: zeilenweises Stapeln (Preis: OSS/Single/Team/...,
+     dann Umfang: OSS/Single/...) reißt die Infos zu jeder Stufe auseinander, horizontales
+     Scrollen ist unschön. Auf schmalen Viewports deshalb eine separate, spaltenweise
+     gruppierte Kartenansicht statt der Tabelle -- Desktop zeigt weiter die echte Tabelle. */
+  .pricing-cards { display: none; }
+  @media (max-width: 560px) {
+    .table-scroll { display: none; }
+    .pricing-cards { display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .pricing-card { border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+    .pricing-card:last-child { border-bottom: none; padding-bottom: 0; }
+    .pricing-card h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+    .pricing-card dl { margin: 0; }
+    .pricing-card dt { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-top: 0.5rem; }
+    .pricing-card dd { margin: 0; }
+  }
+
+  .principle-intro { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); margin: 1.75rem 0 0.75rem; }
+  .principle-list { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.95rem; }
+  .principle-list li { margin-bottom: 0.4rem; }
+
+  .status-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+  .status-list li { color: var(--muted); font-size: 0.95rem; max-width: 40rem; }
+  .status-list li strong { color: var(--fg); font-weight: 600; }
+
+  .faq-list { border-top: 1px solid var(--border); max-width: 42rem; }
+  .faq-item { border-bottom: 1px solid var(--border); }
+  .faq-item summary {
+    padding: 1rem 0;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-item summary::after { content: "+"; color: var(--muted); font-family: var(--mono); flex-shrink: 0; }
+  .faq-item[open] summary::after { content: "-"; }
+  .faq-item p { margin: 0 0 1rem; color: var(--muted); font-size: 0.95rem; }
+
+  .arch-svg { width: 100%; height: auto; margin-bottom: 1rem; }
+  .diagram-caption { color: var(--muted); font-size: 0.92rem; max-width: 38rem; margin: 0; }
+
+  .attack-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  .attack-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem;
+  }
+  .attack-card h3 { font-size: 0.98rem; margin: 0 0 0.6rem; }
+  .attack-card p { margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--muted); }
+  .attack-card p.counter { margin-bottom: 0; color: var(--fg); }
+  .attack-card p.counter strong { font-weight: 600; }
+  @media (max-width: 560px) {
+    .attack-grid { grid-template-columns: 1fr; }
+  }
+
+  .steps { display: flex; flex-direction: column; gap: 1.75rem; }
+  .step { display: flex; gap: 1.25rem; }
+  .step .num {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--muted);
+    flex: 0 0 2.25rem;
+    padding-top: 0.15rem;
+  }
+  .step .body h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+  .step .body p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+  .principle blockquote {
+    margin: 0 0 1.25rem;
+    padding: 0;
+    font-size: 1.3rem;
+    font-style: normal;
+    letter-spacing: -0.01em;
+    border: none;
+  }
+  .principle p { color: var(--muted); max-width: 38rem; }
+
+  .audience p { color: var(--muted); max-width: 38rem; }
+  .audience .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.15rem 0.5rem;
+    margin-top: 1rem;
+  }
+
+  footer {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  footer .footer-links { display: flex; gap: 1rem; }
+
+  @media (max-width: 560px) {
+    .hero h1 { font-size: 1.7rem; }
+    nav .links { gap: 0.9rem; font-size: 0.85rem; }
+    section { padding: 3rem 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <a class="brand" href="#top">MergeWarden</a>
+    <div class="links">
+      <a href="#ablauf">Ablauf</a>
+      <a href="#rollen">Rollen</a>
+      <a href="#schutz">Schutz</a>
+      <a href="#grenzen">Grenzen</a>
+      <a href="#geplant">Geplant</a>
+      <a href="#einordnung">Einordnung</a>
+      <a href="#download">Download</a>
+      <a href="#lizenz">Lizenz</a>
+      <a href="#faq">FAQ</a>
+      <a href="/">English</a>
+      <a href="mailto:github@jobst-berlin.de">Kontakt</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+  <section class="hero" id="top">
+    <h1>Autonome Coding-Agenten.<br>Kontrollierte Berechtigungen.<br>Prüfbare Freigaben.</h1>
+    <p class="lead">
+      MergeWarden macht aus einem Coding-Agenten einen kontrollierten Entwicklungsprozess: mit genehmigtem
+      Plan, prüfbaren Tests, einer Abnahme je Akzeptanzkriterium und einer Prüfung vor dem Merge.
+    </p>
+    <p class="lead">
+      Der Agent darf Arbeit vorschlagen und Code ändern. Er entscheidet nicht selbst, ob seine Arbeit
+      freigegeben ist. Die Prüfungen laufen deterministisch, ohne Modell.
+    </p>
+    <ul class="evidence">
+      <li>Freigaben nur durch Menschen</li>
+      <li>Der Agent hält keine Zugangsdaten zum Git-Dienst</li>
+      <li>Regeln kommen aus dem Basis-Branch, nicht aus dem Branch des Agenten</li>
+    </ul>
+    <div class="cta-row">
+      <a class="cta primary" href="https://github.com/HenryJobst/mergewarden-releases/releases">Programme herunterladen</a>
+      <a class="cta secondary" href="#ablauf">Wie es funktioniert</a>
+    </div>
+  </section>
+
+  <section id="ablauf">
+    <p class="section-label">Der Ablauf</p>
+    <h2>Ein Durchlauf je Ticket, jeder Übergang ausdrücklich</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="num">01</div>
+        <div class="body">
+          <h3>Analyse und Plan</h3>
+          <p>Der Agent liest das Ticket, hält die Akzeptanzkriterien fest und schreibt einen Plan. MergeWarden prüft den Plan ohne Modell gegen die Kriterien. Ein Mensch gibt ihn frei, bevor Code entsteht. Ändert sich der Plan, ist die Freigabe ungültig.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">02</div>
+        <div class="body">
+          <h3>Tests zuerst (optional)</h3>
+          <p>Der Entwickler legt Stubs an, also die Schnittstellen als Code ohne Logik. Eine eigene Tester-Rolle schreibt dagegen die Tests. Sie müssen zuerst fehlschlagen und nach der Umsetzung bestehen (rot vor grün).</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">03</div>
+        <div class="body">
+          <h3>Umsetzung und Tests</h3>
+          <p>Der Agent arbeitet im Feature-Branch. MergeWarden führt die Tests selbst aus und hält das Ergebnis fest. Optional zeigen Mutationstests, ob die Tests eine absichtlich eingebaute Änderung bemerken.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">04</div>
+        <div class="body">
+          <h3>Lokales Review und Abnahme</h3>
+          <p>Befunde brauchen eine Regel und eine Fundstelle im Diff. Die Abnahme verlangt je Akzeptanzkriterium ein Urteil mit Beleg. Auf Wunsch sieht ein Mensch den Diff, bevor er veröffentlicht wird.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">05</div>
+        <div class="body">
+          <h3>Merge Request und Pipeline-Review</h3>
+          <p>Die CI prüft den Stand des Merge Requests ein zweites Mal. Den Prüfer-Job richtet das Projekt selbst ein. Verlangt eine Regel eine Code-Freigabe, gibt ein Mensch den Code frei.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">06</div>
+        <div class="body">
+          <h3>Abschluss</h3>
+          <p>Ein Mensch schließt den Durchlauf ab. Eine rote Pipeline oder offene Diskussions-Threads verhindern das. MergeWarden mergt nicht selbst. Nacharbeit zählt gegen ein Budget. Ist es verbraucht, eskaliert der Durchlauf an einen Menschen.</p>
+        </div>
+      </div>
+    </div>
+    <div class="cta-row" style="margin-top: 2rem;">
+      <a class="cta secondary" href="/de/workflow-vorschau/">Animierter Ablauf eines Durchlaufs</a>
+    </div>
+    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#der-ablauf-eines-laufs">Ablauf eines Durchlaufs</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#ein-lauf">Nutzerhandbuch: ein Durchlauf</a></p>
+  </section>
+
+  <section id="rollen">
+    <p class="section-label">Rollen und Freigaben</p>
+    <h2>Jede Rolle hat nur die Rechte ihrer Aufgabe</h2>
+    <div class="attack-grid">
+      <div class="attack-card">
+        <h3>analyst</h3>
+        <p>Liest.</p>
+      </div>
+      <div class="attack-card">
+        <h3>developer</h3>
+        <p>Setzt um, pusht und veröffentlicht.</p>
+      </div>
+      <div class="attack-card">
+        <h3>reviewer</h3>
+        <p>Schreibt Diskussions-Threads und Kommentare.</p>
+      </div>
+      <div class="attack-card">
+        <h3>tester (optional)</h3>
+        <p>Schreibt und führt Tests aus. Der Entwickler darf diese Tests nicht verändern.</p>
+      </div>
+      <div class="attack-card">
+        <h3>human</h3>
+        <p>Gibt Plan und Code frei, bestätigt, dass gemergt werden kann, schließt ab, bricht ab, erteilt Ausnahmen. Das darf keine andere Rolle, und keine Rolle kann sich dieses Recht selbst geben.</p>
+      </div>
+    </div>
+    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#rollen-und-freigaben">Rollen und Freigaben</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#freigaben">Freigaben im Handbuch</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/mcp.md">MCP-Server</a></p>
+  </section>
+
+  <section id="schutz">
+    <p class="section-label">Angriffe und Gegenmaßnahmen</p>
+    <h2>Fünf konkrete Fälle</h2>
+    <div class="attack-grid">
+      <div class="attack-card">
+        <h3>Der Agent meldet „erledigt“, ohne dass es stimmt</h3>
+        <p>Eine Meldung oder ein Eintrag im Zustand soll eine Prüfung ersetzen.</p>
+        <p class="counter"><strong>Abhilfe:</strong> Das Ergebnis kommt aus dem Durchlauf (Tests, Diff, Pipeline), nicht aus der Meldung des Agenten.</p>
+      </div>
+      <div class="attack-card">
+        <h3>Plan nach der Freigabe geändert</h3>
+        <p>Ein genehmigter Plan passt nicht mehr zum aktuellen Inhalt.</p>
+        <p class="counter"><strong>Abhilfe:</strong> Die Freigabe ist an den bestätigten Stand gebunden; eine Änderung macht sie ungültig.</p>
+      </div>
+      <div class="attack-card">
+        <h3>Tests werden aufgeweicht</h3>
+        <p>Ein Test wird gelöscht, abgeschaltet oder eine Prüfung abgeschwächt, damit alles grün wird.</p>
+        <p class="counter"><strong>Abhilfe:</strong> Regeln gegen gelöschte, deaktivierte und abgeschwächte Tests; „rot vor grün“; Schutz der Tests des Testers.</p>
+      </div>
+      <div class="attack-card">
+        <h3>Regeln im Branch des Agenten geändert</h3>
+        <p>Der Agent ändert die Konfiguration oder die Regeln, nach denen er geprüft wird.</p>
+        <p class="counter"><strong>Abhilfe:</strong> Konfiguration, Regeln, Prompts und Freigaberegeln kommen aus dem Basis-Branch, nie aus dem Arbeitsbaum.</p>
+      </div>
+      <div class="attack-card">
+        <h3>Schlüssel in Texten oder Zugang zum Git-Dienst</h3>
+        <p>Ein Token landet in einem Kommentar, oder der Agent nutzt das Token des Aufrufers.</p>
+        <p class="counter"><strong>Abhilfe:</strong> Vor jedem Beitrag läuft eine Geheimnisprüfung; der Agent wird ohne Tokens gestartet und erreicht den Host nur über einen Broker, einen Zwischenprozess, der die Tokens hält.</p>
+      </div>
+    </div>
+    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#was-man-prüfen-kann">Was man prüfen kann</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#prüfungen">Prüfungen im Handbuch</a></p>
+  </section>
+
+  <section id="grenzen">
+    <p class="section-label">Grenzen</p>
+    <h2>Was MergeWarden heute nicht leistet</h2>
+    <ul class="status-list">
+      <li><strong>Keine Sandbox.</strong> Der Agent läuft mit dem <code>HOME</code> des Aufrufers. Die gefilterte Umgebung hält nur Tokens des Git-Dienstes fern.</li>
+      <li><strong>Kein Schutz vor Prompt-Injection durch den Berechtigungsmodus.</strong> Er verweigert, was nicht erlaubt ist, aber nicht, dass ein Text den Agenten zu etwas überredet, das erlaubt ist.</li>
+      <li><strong>Das Protokoll liegt lokal.</strong> Wer das Laufverzeichnis beschreiben kann, kann eine Zeile der Rolle <code>human</code> fälschen. Die Fachlogik, der Broker und die an den Diff gebundene Bestätigung begrenzen das; geschlossen ist es nicht.</li>
+      <li><strong>Die Konfiguration des Agenten-Werkzeugs ist nicht durch <code>init</code> geschützt.</strong> Heute schützt nur eine Pfadregel, die eine Person von Hand einträgt.</li>
+      <li><strong>Erprobt gegen GitLab.</strong> Die GitHub-Anbindung ist nur gegen Testserver geprüft, nicht gegen den echten Host.</li>
+      <li><strong>Geprüft wird bis zum Merge.</strong> Was danach im Betrieb geschieht, ist nicht Teil von MergeWarden.</li>
+    </ul>
+    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#grenzen">Grenzen im Detail</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#grenzen">Grenzen im Handbuch</a></p>
+  </section>
+
+  <section id="geplant">
+    <p class="section-label">Geplant</p>
+    <h2>Was gegen diese Grenzen geplant ist</h2>
+    <p>Das sind keine Zusagen, und es gibt keinen Termin. Ein Release beschreibt immer nur, was es kann.</p>
+    <ul class="status-list">
+      <li><strong>Sandbox auf Basis von OpenSandbox.</strong> Dateien und Schlüsselbund des Aufrufers bleiben außerhalb der Reichweite des Agenten.</li>
+      <li><strong>Protokoll im Repository.</strong> MergeWarden selbst pusht es, nicht der Agent. Der Host hält dann die Spur, gegen die das lokale Protokoll geprüft wird, und ein Durchlauf wird auf einem anderen Gerät fortsetzbar.</li>
+      <li><strong>Schutz der Konfiguration des Agenten-Werkzeugs durch <code>init</code>.</strong> Dazu weitere eingebaute kritische Pfade wie Symlinks, Submodul-Zeiger und <code>CODEOWNERS</code>.</li>
+      <li><strong>Beobachtungsmodus für neue Regeln.</strong> Eine neue Regel meldet zunächst nur und wird erst nach einer Beobachtungszeit durchgesetzt.</li>
+      <li><strong>Probeläufe gegen GitHub und einen echten Runner.</strong> Dazu eine Sicherheitsprüfung der eigenen Grenzen mit einem Szenariokatalog als Testsuite.</li>
+    </ul>
+    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#geplant">Geplant im Detail</a></p>
+  </section>
+
+<!-- effort:start -->
+  <section id="aufwand">
+    <p class="section-label">Entwicklungsaufwand</p>
+    <h2>Was bisher in MergeWarden steckt</h2>
+    <ul class="status-list">
+      <li><strong>AI-Kosten:</strong> rund 4677 USD</li>
+      <li><strong>Tests:</strong> 3369</li>
+      <li><strong>Zeilenabdeckung:</strong> 91.8 %</li>
+      <li><strong>Downloads der Release-Archive:</strong> noch kein Release</li>
+    </ul>
+    <p>Stand: 2026-12-04. Die Summe besteht aus aufgezeichneten und geschätzten Beträgen; die Herleitung liegt im nicht öffentlichen Hauptrepository. Die Downloads enthalten auch automatische Abrufe. <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/development-effort.md">Mehr dazu</a></p>
+  </section>
+<!-- effort:end -->
+
+  <section id="einordnung">
+    <p class="section-label">Einordnung</p>
+    <h2>Was die Fachquellen sagen</h2>
+    <p>
+      Die Quellen stimmen in drei Punkten überein: Kontrolle gehört in deterministische Strukturen außerhalb
+      des Agenten, Verifikation ist der Engpass, und Freigaben müssen an objektive Signale gekoppelt sein.
+      Die Seite <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/landscape-assessment.md">Einordnung zum Stand der KI-gestützten
+      Entwicklung</a> ordnet MergeWarden gegen diese Erkenntnisse ein, mit Quellen, ihrer Belastbarkeit und den
+      Stellen, an denen das Projekt sie noch nicht erfüllt. Die Seite
+      <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md">Funktionsweise und Vertrauensmodell</a> beschreibt, was
+      auf dem Rechner und am Git-Dienst geschieht.
+    </p>
+  </section>
+
+  <section id="download">
+    <p class="section-label">Download</p>
+    <h2>Zwei Programme, kein Dienst</h2>
+    <p>
+      <code>mergewarden</code> (Kommandozeile) und <code>mergewarden-mcp</code> (MCP-Server über stdio) gibt es
+      für Linux und macOS als Archive mit Prüfsummen im Bereich
+      <a href="https://github.com/HenryJobst/mergewarden-releases/releases">Releases</a>. Es läuft kein Container und kein Hintergrunddienst, und MergeWarden
+      betreibt keinen gehosteten Dienst, der Ihren Code ausführt. Wie ein Agent die Programme installiert und
+      nutzt, steht in der <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/AGENTS.md">AGENTS.md</a>.
+    </p>
+    <p>
+      <a class="cta primary" href="https://github.com/HenryJobst/mergewarden-releases/releases/latest">Neueste Version herunterladen</a>
+    </p>
+    <!-- download:start -->
+    <p><strong>Version 0.1.0</strong></p>
+    <ul class="status-list">
+      <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/mergewarden-0.1.0-linux-x86_64.tar.gz">Linux (x86_64)</a></li>
+      <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/mergewarden-0.1.0-linux-aarch64.tar.gz">Linux (aarch64)</a></li>
+      <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/mergewarden-0.1.0-macos-aarch64.tar.gz">macOS (Apple Silicon, aarch64)</a></li>
+      <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a> (Prüfsummen)</li>
+    </ul>
+    <!-- download:end -->
+    <p>
+      Jedes Archiv enthält die Programme, <code>README.md</code>, <code>AGENTS.md</code> und die Dokumentation.
+      Die Prüfsummen stehen in <code>SHA256SUMS</code>. Installation und erste Schritte: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#einrichtung">Nutzerhandbuch, Einrichtung</a>. Weitere Seiten:
+      <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/mcp.md">MCP-Server</a>, <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/language.md">Sprache</a>, <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/glossary.md">Glossar</a>.
+    </p>
+  </section>
+
+  <section id="lizenz">
+    <p class="section-label">Lizenz</p>
+    <h2>Kostenlos nutzbar, Quellcode nicht offen</h2>
+    <p>
+      MergeWarden steht unter der <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/LICENSE">Functional Source License 1.1, Apache 2.0
+      Future License</a> (<code>FSL-1.1-ALv2</code>). Sie erlaubt jede nicht kommerzielle Nutzung und die
+      kommerzielle Nutzung, die nicht mit dem Produkt konkurriert. Zwei Jahre nach der Veröffentlichung einer
+      Version gilt für diese Version zusätzlich Apache 2.0.
+    </p>
+    <p>
+      Das ist keine Open-Source-Lizenz im Sinne der Open Source Definition, und der Quellcode wird nicht
+      mitgeliefert. Der Name „MergeWarden“ ist von der Lizenz nicht erfasst. Ob eine Behörde oder ein
+      Unternehmen die Nutzung zulässt, entscheidet dort die Beschaffung und der Betrieb.
+    </p>
+  </section>
+
+  <section id="faq">
+    <p class="section-label">FAQ</p>
+    <h2>Noch Fragen?</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>Funktioniert das mit dem Coding-Agenten, den ich schon nutze?</summary>
+        <p>
+          Heute läuft der Agent über Claude Code. Der Ablauf, die Freigaben und die Prüfungen sind nicht an einen Hersteller gebunden; weitere Agenten sind eine Frage der Integration.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>Wo läuft die Arbeit des Agenten?</summary>
+        <p>
+          Auf Ihrem Rechner oder in Ihrer CI. MergeWarden betreibt keinen gehosteten Dienst. Der Agent hält keine Zugangsdaten zum Git-Dienst; stattdessen spricht ein Broker mit dem Host.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>Ist MergeWarden eine Sandbox?</summary>
+        <p>
+          Nein. Es erzwingt Ablauf und Freigaben, es schützt nicht davor, dass ein Agent mit den Rechten, die er hat, Schaden anrichtet. Eine Sandbox auf Basis von OpenSandbox ist geplant.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>Ersetzt es das Review durch Menschen?</summary>
+        <p>
+          Nein. Plan, Code und Ausnahmen gibt nur ein Mensch frei. MergeWarden macht das Lesen gezielter, es ersetzt es nicht.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>Kostet es etwas?</summary>
+        <p>
+          Die Nutzung im Rahmen der Lizenz ist kostenlos. Die Kosten des Modells tragen Sie über Ihren eigenen Zugang.
+        </p>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span>MergeWarden © 2026</span>
+  <a href="mailto:github@jobst-berlin.de">github@jobst-berlin.de</a>
+  <div class="footer-links">
+    <a href="/de/impressum/">Impressum</a>
+    <a href="/de/datenschutz/">Datenschutz</a>
+  </div>
+</footer>
+
+</body>
+</html>

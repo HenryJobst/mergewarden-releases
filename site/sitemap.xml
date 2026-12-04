@@ -2,27 +2,27 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
+    <loc>https://mergewarden.de/de/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/"/>
+  </url>
+  <url>
     <loc>https://mergewarden.de/</loc>
-    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/"/>
   </url>
   <url>
-    <loc>https://mergewarden.de/en/</loc>
-    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/en/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/"/>
+    <loc>https://mergewarden.de/de/workflow-vorschau/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/workflow-vorschau/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/workflow-preview/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/workflow-preview/"/>
   </url>
   <url>
-    <loc>https://mergewarden.de/workflow-vorschau/</loc>
-    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/workflow-vorschau/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/en/workflow-preview/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/workflow-vorschau/"/>
-  </url>
-  <url>
-    <loc>https://mergewarden.de/en/workflow-preview/</loc>
-    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/workflow-vorschau/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/en/workflow-preview/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/workflow-vorschau/"/>
+    <loc>https://mergewarden.de/workflow-preview/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/workflow-vorschau/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/workflow-preview/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/workflow-preview/"/>
   </url>
 </urlset>

@@ -1,31 +1,31 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MergeWarden: Feste Regeln für KI-Coding-Agenten</title>
-<meta name="description" content="MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge. Die Regeln sind deterministisch und hängen nicht davon ab, dass der Agent einen Prompt befolgt.">
+<title>MergeWarden: Deterministic gates for AI coding agents</title>
+<meta name="description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with deterministic rules that do not depend on the agent following a prompt.">
 <link rel="canonical" href="https://mergewarden.de/">
-<link rel="alternate" hreflang="de" href="https://mergewarden.de/">
-<link rel="alternate" hreflang="en" href="https://mergewarden.de/en/">
+<link rel="alternate" hreflang="de" href="https://mergewarden.de/de/">
+<link rel="alternate" hreflang="en" href="https://mergewarden.de/">
 <link rel="alternate" hreflang="x-default" href="https://mergewarden.de/">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MergeWarden">
-<meta property="og:locale" content="de_DE">
-<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
 <meta property="og:url" content="https://mergewarden.de/">
-<meta property="og:title" content="MergeWarden: Feste Regeln für KI-Coding-Agenten">
-<meta property="og:description" content="MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge. Die Regeln sind deterministisch und hängen nicht davon ab, dass der Agent einen Prompt befolgt.">
-<meta property="og:image" content="https://mergewarden.de/og-image.png">
+<meta property="og:title" content="MergeWarden: Deterministic gates for AI coding agents">
+<meta property="og:description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with deterministic rules that do not depend on the agent following a prompt.">
+<meta property="og:image" content="https://mergewarden.de/og-image-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="MergeWarden: Feste Regeln für KI-Coding-Agenten">
-<meta name="twitter:description" content="MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge.">
-<meta name="twitter:image" content="https://mergewarden.de/og-image.png">
+<meta name="twitter:title" content="MergeWarden: Deterministic gates for AI coding agents">
+<meta name="twitter:description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents.">
+<meta name="twitter:image" content="https://mergewarden.de/og-image-en.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -33,7 +33,7 @@
   "name": "MergeWarden",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Linux, macOS",
-  "description": "MergeWarden erzwingt für KI-Coding-Agenten Plan, Review, Abnahme und eine Prüfung vor dem Merge. Die Regeln sind deterministisch und hängen nicht davon ab, dass der Agent einen Prompt befolgt.",
+  "description": "MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with deterministic rules that do not depend on the agent following a prompt.",
   "url": "https://mergewarden.de/",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
 }
@@ -308,17 +308,17 @@
   <div class="inner">
     <a class="brand" href="#top">MergeWarden</a>
     <div class="links">
-      <a href="#ablauf">Ablauf</a>
-      <a href="#rollen">Rollen</a>
-      <a href="#schutz">Schutz</a>
-      <a href="#grenzen">Grenzen</a>
-      <a href="#geplant">Geplant</a>
-      <a href="#einordnung">Einordnung</a>
+      <a href="#flow">Course</a>
+      <a href="#roles">Roles</a>
+      <a href="#protection">Protection</a>
+      <a href="#limits">Limits</a>
+      <a href="#planned">Planned</a>
+      <a href="#assessment">Assessment</a>
       <a href="#download">Download</a>
-      <a href="#lizenz">Lizenz</a>
+      <a href="#license">License</a>
       <a href="#faq">FAQ</a>
-      <a href="en/">English</a>
-      <a href="mailto:github@jobst-berlin.de">Kontakt</a>
+      <a href="/de/">Deutsch</a>
+      <a href="mailto:github@jobst-berlin.de">Contact</a>
     </div>
   </div>
 </nav>
@@ -326,208 +326,208 @@
 <main>
 
   <section class="hero" id="top">
-    <h1>Autonome Coding-Agenten.<br>Kontrollierte Berechtigungen.<br>Prüfbare Freigaben.</h1>
+    <h1>Autonomous coding agents.<br>Controlled permissions.<br>Verifiable approvals.</h1>
     <p class="lead">
-      MergeWarden macht aus einem Coding-Agenten einen kontrollierten Entwicklungsprozess: mit genehmigtem
-      Plan, prüfbaren Tests, einer Abnahme je Akzeptanzkriterium und einer Prüfung vor dem Merge.
+      MergeWarden turns a coding agent into a controlled development process: with an approved plan,
+      verifiable tests, acceptance per criterion and a binding gate before the merge.
     </p>
     <p class="lead">
-      Der Agent darf Arbeit vorschlagen und Code ändern. Er entscheidet nicht selbst, ob seine Arbeit
-      freigegeben ist. Die Prüfungen laufen deterministisch, ohne Modell.
+      The agent may propose work and change code. It does not decide itself whether its work is approved.
+      The checks run deterministically, without a model.
     </p>
     <ul class="evidence">
-      <li>Freigaben nur durch Menschen</li>
-      <li>Der Agent hält keine Zugangsdaten zum Git-Dienst</li>
-      <li>Regeln kommen aus dem Basis-Branch, nicht aus dem Branch des Agenten</li>
+      <li>Approvals only by people</li>
+      <li>The agent holds no credentials for the Git host</li>
+      <li>Rules come from the base branch, not from the agent's branch</li>
     </ul>
     <div class="cta-row">
-      <a class="cta primary" href="https://github.com/HenryJobst/mergewarden-releases/releases">Programme herunterladen</a>
-      <a class="cta secondary" href="#ablauf">Wie es funktioniert</a>
+      <a class="cta primary" href="https://github.com/HenryJobst/mergewarden-releases/releases">Download the programs</a>
+      <a class="cta secondary" href="#flow">How it works</a>
     </div>
   </section>
 
-  <section id="ablauf">
-    <p class="section-label">Der Ablauf</p>
-    <h2>Ein Durchlauf je Ticket, jeder Übergang ausdrücklich</h2>
+  <section id="flow">
+    <p class="section-label">The course of a run</p>
+    <h2>One run per ticket, every transition explicit</h2>
     <div class="steps">
       <div class="step">
         <div class="num">01</div>
         <div class="body">
-          <h3>Analyse und Plan</h3>
-          <p>Der Agent liest das Ticket, hält die Akzeptanzkriterien fest und schreibt einen Plan. MergeWarden prüft den Plan ohne Modell gegen die Kriterien. Ein Mensch gibt ihn frei, bevor Code entsteht. Ändert sich der Plan, ist die Freigabe ungültig.</p>
+          <h3>Analysis and plan</h3>
+          <p>The agent reads the ticket, records the acceptance criteria and writes a plan. MergeWarden checks the plan against the criteria without a model. A person approves it before code is written. If the plan changes, the approval is void.</p>
         </div>
       </div>
       <div class="step">
         <div class="num">02</div>
         <div class="body">
-          <h3>Tests zuerst (optional)</h3>
-          <p>Der Entwickler legt Stubs an, also die Schnittstellen als Code ohne Logik. Eine eigene Tester-Rolle schreibt dagegen die Tests. Sie müssen zuerst fehlschlagen und nach der Umsetzung bestehen (rot vor grün).</p>
+          <h3>Tests first (optional)</h3>
+          <p>The developer creates a skeleton without logic. A separate tester role writes the tests against it. They have to fail first and pass after the implementation (red before green).</p>
         </div>
       </div>
       <div class="step">
         <div class="num">03</div>
         <div class="body">
-          <h3>Umsetzung und Tests</h3>
-          <p>Der Agent arbeitet im Feature-Branch. MergeWarden führt die Tests selbst aus und hält das Ergebnis fest. Optional zeigen Mutationstests, ob die Tests eine absichtlich eingebaute Änderung bemerken.</p>
+          <h3>Implementation and tests</h3>
+          <p>The agent works in the feature branch. MergeWarden runs the tests itself and records the result. Optionally, mutation tests show whether the tests notice a change planted on purpose.</p>
         </div>
       </div>
       <div class="step">
         <div class="num">04</div>
         <div class="body">
-          <h3>Lokales Review und Abnahme</h3>
-          <p>Befunde brauchen eine Regel und eine Fundstelle im Diff. Die Abnahme verlangt je Akzeptanzkriterium ein Urteil mit Beleg. Auf Wunsch sieht ein Mensch den Diff, bevor er veröffentlicht wird.</p>
+          <h3>Local review and acceptance</h3>
+          <p>A finding needs a rule and a location in the diff. Acceptance demands a verdict with evidence for each acceptance criterion. If the project wants it, a person sees the diff before it is published.</p>
         </div>
       </div>
       <div class="step">
         <div class="num">05</div>
         <div class="body">
-          <h3>Merge Request und Pipeline-Review</h3>
-          <p>Die CI prüft den Stand des Merge Requests ein zweites Mal. Den Prüfer-Job richtet das Projekt selbst ein. Verlangt eine Regel eine Code-Freigabe, gibt ein Mensch den Code frei.</p>
+          <h3>Merge request and pipeline review</h3>
+          <p>CI checks the state of the merge request a second time. The project sets up the reviewer job itself. If a rule requires code approval, a person approves the code.</p>
         </div>
       </div>
       <div class="step">
         <div class="num">06</div>
         <div class="body">
-          <h3>Abschluss</h3>
-          <p>Ein Mensch schließt den Durchlauf ab. Eine rote Pipeline oder offene Diskussions-Threads verhindern das. MergeWarden mergt nicht selbst. Nacharbeit zählt gegen ein Budget. Ist es verbraucht, eskaliert der Durchlauf an einen Menschen.</p>
+          <h3>Finish</h3>
+          <p>A person finishes the run. A red pipeline or open discussion threads prevent this. MergeWarden does not merge itself. Rework counts against a budget. When it is used up, the run escalates to a person.</p>
         </div>
       </div>
     </div>
     <div class="cta-row" style="margin-top: 2rem;">
-      <a class="cta secondary" href="workflow-vorschau/">Animierter Ablauf eines Durchlaufs</a>
+      <a class="cta secondary" href="/workflow-preview/">Animated course of a run</a>
     </div>
-    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#der-ablauf-eines-laufs">Ablauf eines Durchlaufs</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#ein-lauf">Nutzerhandbuch: ein Durchlauf</a></p>
+    <p>Read more: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md#the-course-of-a-run">The course of a run</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.en.md#a-run">User guide: a run</a></p>
   </section>
 
-  <section id="rollen">
-    <p class="section-label">Rollen und Freigaben</p>
-    <h2>Jede Rolle hat nur die Rechte ihrer Aufgabe</h2>
+  <section id="roles">
+    <p class="section-label">Roles and approvals</p>
+    <h2>Each role has only the rights of its task</h2>
     <div class="attack-grid">
       <div class="attack-card">
         <h3>analyst</h3>
-        <p>Liest.</p>
+        <p>Reads.</p>
       </div>
       <div class="attack-card">
         <h3>developer</h3>
-        <p>Setzt um, pusht und veröffentlicht.</p>
+        <p>Implements, pushes and publishes.</p>
       </div>
       <div class="attack-card">
         <h3>reviewer</h3>
-        <p>Schreibt Diskussions-Threads und Kommentare.</p>
+        <p>Writes discussion threads and comments.</p>
       </div>
       <div class="attack-card">
         <h3>tester (optional)</h3>
-        <p>Schreibt und führt Tests aus. Der Entwickler darf diese Tests nicht verändern.</p>
+        <p>Writes and runs tests. The developer may not change these tests.</p>
       </div>
       <div class="attack-card">
         <h3>human</h3>
-        <p>Gibt Plan und Code frei, bestätigt, dass gemergt werden kann, schließt ab, bricht ab, erteilt Ausnahmen. Das darf keine andere Rolle, und keine Rolle kann sich dieses Recht selbst geben.</p>
+        <p>Approves plan and code, confirms that the code can be merged, finishes, aborts, grants exceptions. No other role may, and no role can give itself this right.</p>
       </div>
     </div>
-    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#rollen-und-freigaben">Rollen und Freigaben</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#freigaben">Freigaben im Handbuch</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/mcp.md">MCP-Server</a></p>
+    <p>Read more: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md#roles-and-approvals">Roles and approvals</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.en.md#approvals">Approvals in the guide</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/mcp.en.md">MCP server</a></p>
   </section>
 
-  <section id="schutz">
-    <p class="section-label">Angriffe und Gegenmaßnahmen</p>
-    <h2>Fünf konkrete Fälle</h2>
+  <section id="protection">
+    <p class="section-label">Attacks and countermeasures</p>
+    <h2>Five concrete cases</h2>
     <div class="attack-grid">
       <div class="attack-card">
-        <h3>Der Agent meldet „erledigt“, ohne dass es stimmt</h3>
-        <p>Eine Meldung oder ein Eintrag im Zustand soll eine Prüfung ersetzen.</p>
-        <p class="counter"><strong>Abhilfe:</strong> Das Ergebnis kommt aus dem Durchlauf (Tests, Diff, Pipeline), nicht aus der Meldung des Agenten.</p>
+        <h3>The agent reports "done" when it is not</h3>
+        <p>A message or an entry in the state is meant to replace a check.</p>
+        <p class="counter"><strong>Countermeasure:</strong> The result comes from the run (tests, diff, pipeline), not from the agent's report.</p>
       </div>
       <div class="attack-card">
-        <h3>Plan nach der Freigabe geändert</h3>
-        <p>Ein genehmigter Plan passt nicht mehr zum aktuellen Inhalt.</p>
-        <p class="counter"><strong>Abhilfe:</strong> Die Freigabe ist an den bestätigten Stand gebunden; eine Änderung macht sie ungültig.</p>
+        <h3>Plan changed after approval</h3>
+        <p>An approved plan no longer matches the current content.</p>
+        <p class="counter"><strong>Countermeasure:</strong> The approval is bound to the confirmed state; a change voids it.</p>
       </div>
       <div class="attack-card">
-        <h3>Tests werden aufgeweicht</h3>
-        <p>Ein Test wird gelöscht, abgeschaltet oder eine Prüfung abgeschwächt, damit alles grün wird.</p>
-        <p class="counter"><strong>Abhilfe:</strong> Regeln gegen gelöschte, deaktivierte und abgeschwächte Tests; „rot vor grün“; Schutz der Tests des Testers.</p>
+        <h3>Tests get weakened</h3>
+        <p>A test is deleted, disabled or an assertion weakened to turn everything green.</p>
+        <p class="counter"><strong>Countermeasure:</strong> Rules against deleted, disabled and weakened tests; "red before green"; protection of the tester's tests.</p>
       </div>
       <div class="attack-card">
-        <h3>Regeln im Branch des Agenten geändert</h3>
-        <p>Der Agent ändert die Konfiguration oder die Regeln, nach denen er geprüft wird.</p>
-        <p class="counter"><strong>Abhilfe:</strong> Konfiguration, Regeln, Prompts und Freigaberegeln kommen aus dem Basis-Branch, nie aus dem Arbeitsbaum.</p>
+        <h3>Rules changed in the agent's branch</h3>
+        <p>The agent changes the configuration or the rules it is checked against.</p>
+        <p class="counter"><strong>Countermeasure:</strong> Configuration, rules, prompts and approval rules come from the base branch, never from the working tree.</p>
       </div>
       <div class="attack-card">
-        <h3>Schlüssel in Texten oder Zugang zum Git-Dienst</h3>
-        <p>Ein Token landet in einem Kommentar, oder der Agent nutzt das Token des Aufrufers.</p>
-        <p class="counter"><strong>Abhilfe:</strong> Vor jedem Beitrag läuft eine Geheimnisprüfung; der Agent wird ohne Tokens gestartet und erreicht den Host nur über einen Broker, einen Zwischenprozess, der die Tokens hält.</p>
+        <h3>Keys in texts or access to the Git host</h3>
+        <p>A token ends up in a comment, or the agent uses the caller's token.</p>
+        <p class="counter"><strong>Countermeasure:</strong> A secret scan runs before every post; the agent is started without tokens and reaches the host only through a broker, a separate process that holds the tokens.</p>
       </div>
     </div>
-    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#was-man-prüfen-kann">Was man prüfen kann</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#prüfungen">Prüfungen im Handbuch</a></p>
+    <p>Read more: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md#what-you-can-check">What you can check</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.en.md#checks">Checks in the guide</a></p>
   </section>
 
-  <section id="grenzen">
-    <p class="section-label">Grenzen</p>
-    <h2>Was MergeWarden heute nicht leistet</h2>
+  <section id="limits">
+    <p class="section-label">Limits</p>
+    <h2>What MergeWarden does not do today</h2>
     <ul class="status-list">
-      <li><strong>Keine Sandbox.</strong> Der Agent läuft mit dem <code>HOME</code> des Aufrufers. Die gefilterte Umgebung hält nur Tokens des Git-Dienstes fern.</li>
-      <li><strong>Kein Schutz vor Prompt-Injection durch den Berechtigungsmodus.</strong> Er verweigert, was nicht erlaubt ist, aber nicht, dass ein Text den Agenten zu etwas überredet, das erlaubt ist.</li>
-      <li><strong>Das Protokoll liegt lokal.</strong> Wer das Laufverzeichnis beschreiben kann, kann eine Zeile der Rolle <code>human</code> fälschen. Die Fachlogik, der Broker und die an den Diff gebundene Bestätigung begrenzen das; geschlossen ist es nicht.</li>
-      <li><strong>Die Konfiguration des Agenten-Werkzeugs ist nicht durch <code>init</code> geschützt.</strong> Heute schützt nur eine Pfadregel, die eine Person von Hand einträgt.</li>
-      <li><strong>Erprobt gegen GitLab.</strong> Die GitHub-Anbindung ist nur gegen Testserver geprüft, nicht gegen den echten Host.</li>
-      <li><strong>Geprüft wird bis zum Merge.</strong> Was danach im Betrieb geschieht, ist nicht Teil von MergeWarden.</li>
+      <li><strong>No sandbox.</strong> The agent runs with the caller's <code>HOME</code>. The filtered environment only keeps the Git host's tokens away.</li>
+      <li><strong>The permission mode is no protection against prompt injection.</strong> It refuses what is not allowed, but not a text talking the agent into something that is allowed.</li>
+      <li><strong>The protocol is stored locally.</strong> Whoever can write the run directory can forge a line of the <code>human</code> role. The domain logic, the broker and the confirmation bound to the diff limit this; it is not closed.</li>
+      <li><strong>The agent tooling's configuration is not protected by <code>init</code>.</strong> Today only a path rule protects it, which a person enters by hand.</li>
+      <li><strong>Tried against GitLab.</strong> The GitHub integration has been checked only against test servers, not against the real host.</li>
+      <li><strong>Checks end at the merge.</strong> What happens afterwards in operation is not part of MergeWarden.</li>
     </ul>
-    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#grenzen">Grenzen im Detail</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#grenzen">Grenzen im Handbuch</a></p>
+    <p>Read more: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md#limits">Limits in detail</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.en.md#limits">Limits in the guide</a></p>
   </section>
 
-  <section id="geplant">
-    <p class="section-label">Geplant</p>
-    <h2>Was gegen diese Grenzen geplant ist</h2>
-    <p>Das sind keine Zusagen, und es gibt keinen Termin. Ein Release beschreibt immer nur, was es kann.</p>
+  <section id="planned">
+    <p class="section-label">Planned</p>
+    <h2>What is planned against these limits</h2>
+    <p>These are no promises, and there is no date. A release always describes only what it can do.</p>
     <ul class="status-list">
-      <li><strong>Sandbox auf Basis von OpenSandbox.</strong> Dateien und Schlüsselbund des Aufrufers bleiben außerhalb der Reichweite des Agenten.</li>
-      <li><strong>Protokoll im Repository.</strong> MergeWarden selbst pusht es, nicht der Agent. Der Host hält dann die Spur, gegen die das lokale Protokoll geprüft wird, und ein Durchlauf wird auf einem anderen Gerät fortsetzbar.</li>
-      <li><strong>Schutz der Konfiguration des Agenten-Werkzeugs durch <code>init</code>.</strong> Dazu weitere eingebaute kritische Pfade wie Symlinks, Submodul-Zeiger und <code>CODEOWNERS</code>.</li>
-      <li><strong>Beobachtungsmodus für neue Regeln.</strong> Eine neue Regel meldet zunächst nur und wird erst nach einer Beobachtungszeit durchgesetzt.</li>
-      <li><strong>Probeläufe gegen GitHub und einen echten Runner.</strong> Dazu eine Sicherheitsprüfung der eigenen Grenzen mit einem Szenariokatalog als Testsuite.</li>
+      <li><strong>A sandbox based on OpenSandbox.</strong> The caller's files and keychain stay out of the agent's reach.</li>
+      <li><strong>Protocol in the repository.</strong> MergeWarden pushes it itself, not the agent. The host then holds the trail against which the local protocol is checked, and a run can be resumed on another device.</li>
+      <li><strong>Protection of the agent tooling's configuration by <code>init</code>.</strong> Plus more built-in critical paths such as symlinks, submodule pointers and <code>CODEOWNERS</code>.</li>
+      <li><strong>Observe mode for new rules.</strong> A new rule first only reports and is enforced after an observation period.</li>
+      <li><strong>Trial runs against GitHub and a real runner.</strong> Plus a security review of its own boundaries with a scenario catalogue as a test suite.</li>
     </ul>
-    <p>Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md#geplant">Geplant im Detail</a></p>
+    <p>Read more: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md#planned">Planned in detail</a></p>
   </section>
 
 <!-- effort:start -->
-  <section id="aufwand">
-    <p class="section-label">Entwicklungsaufwand</p>
-    <h2>Was bisher in MergeWarden steckt</h2>
+  <section id="effort">
+    <p class="section-label">Development effort</p>
+    <h2>What has gone into MergeWarden so far</h2>
     <ul class="status-list">
-      <li><strong>AI-Kosten:</strong> rund 4677 USD</li>
+      <li><strong>AI cost:</strong> about 4677 USD</li>
       <li><strong>Tests:</strong> 3369</li>
-      <li><strong>Zeilenabdeckung:</strong> 91.8 %</li>
-      <li><strong>Downloads der Release-Archive:</strong> noch kein Release</li>
+      <li><strong>Line coverage:</strong> 91.8 %</li>
+      <li><strong>Downloads of the release archives:</strong> no release yet</li>
     </ul>
-    <p>Stand: 2026-12-04. Die Summe besteht aus aufgezeichneten und geschätzten Beträgen; die Herleitung liegt im nicht öffentlichen Hauptrepository. Die Downloads enthalten auch automatische Abrufe. <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/development-effort.md">Mehr dazu</a></p>
+    <p>State: 2026-12-04. The sum consists of recorded and estimated amounts; the derivation is in the non-public main repository. The downloads include automated requests. <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/development-effort.en.md">More</a></p>
   </section>
 <!-- effort:end -->
 
-  <section id="einordnung">
-    <p class="section-label">Einordnung</p>
-    <h2>Was die Fachquellen sagen</h2>
+  <section id="assessment">
+    <p class="section-label">Assessment</p>
+    <h2>What the sources say</h2>
     <p>
-      Die Quellen stimmen in drei Punkten überein: Kontrolle gehört in deterministische Strukturen außerhalb
-      des Agenten, Verifikation ist der Engpass, und Freigaben müssen an objektive Signale gekoppelt sein.
-      Die Seite <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/landscape-assessment.md">Einordnung zum Stand der KI-gestützten
-      Entwicklung</a> ordnet MergeWarden gegen diese Erkenntnisse ein, mit Quellen, ihrer Belastbarkeit und den
-      Stellen, an denen das Projekt sie noch nicht erfüllt. Die Seite
-      <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.md">Funktionsweise und Vertrauensmodell</a> beschreibt, was
-      auf dem Rechner und am Git-Dienst geschieht.
+      The sources agree on three points: control belongs in deterministic structures outside the
+      agent, verification is the bottleneck, and approvals must be tied to objective signals. The page
+      <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/landscape-assessment.en.md">Assessment against the state of AI-assisted
+      development</a> sets MergeWarden against these findings, with sources, their reliability and the places
+      where the project does not yet meet them. The page
+      <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md">How it works and the trust model</a> describes what
+      happens on the machine and at the Git host.
     </p>
   </section>
 
   <section id="download">
     <p class="section-label">Download</p>
-    <h2>Zwei Programme, kein Dienst</h2>
+    <h2>Two programs, no service</h2>
     <p>
-      <code>mergewarden</code> (Kommandozeile) und <code>mergewarden-mcp</code> (MCP-Server über stdio) gibt es
-      für Linux und macOS als Archive mit Prüfsummen im Bereich
-      <a href="https://github.com/HenryJobst/mergewarden-releases/releases">Releases</a>. Es läuft kein Container und kein Hintergrunddienst, und MergeWarden
-      betreibt keinen gehosteten Dienst, der Ihren Code ausführt. Wie ein Agent die Programme installiert und
-      nutzt, steht in der <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/AGENTS.md">AGENTS.md</a>.
+      <code>mergewarden</code> (command line) and <code>mergewarden-mcp</code> (MCP server over stdio) are
+      available for Linux and macOS as archives with checksums under
+      <a href="https://github.com/HenryJobst/mergewarden-releases/releases">Releases</a>. No container and no background service runs, and MergeWarden does
+      not operate a hosted service that executes your code. How an agent installs and uses the programs is
+      described in <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/AGENTS.en.md">AGENTS.en.md</a>.
     </p>
     <p>
-      <a class="cta primary" href="https://github.com/HenryJobst/mergewarden-releases/releases/latest">Neueste Version herunterladen</a>
+      <a class="cta primary" href="https://github.com/HenryJobst/mergewarden-releases/releases/latest">Download the latest version</a>
     </p>
     <!-- download:start -->
     <p><strong>Version 0.1.0</strong></p>
@@ -535,64 +535,64 @@
       <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/mergewarden-0.1.0-linux-x86_64.tar.gz">Linux (x86_64)</a></li>
       <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/mergewarden-0.1.0-linux-aarch64.tar.gz">Linux (aarch64)</a></li>
       <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/mergewarden-0.1.0-macos-aarch64.tar.gz">macOS (Apple Silicon, aarch64)</a></li>
-      <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a> (Prüfsummen)</li>
+      <li><a href="https://github.com/HenryJobst/mergewarden-releases/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a> (checksums)</li>
     </ul>
     <!-- download:end -->
     <p>
-      Jedes Archiv enthält die Programme, <code>README.md</code>, <code>AGENTS.md</code> und die Dokumentation.
-      Die Prüfsummen stehen in <code>SHA256SUMS</code>. Installation und erste Schritte: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.md#einrichtung">Nutzerhandbuch, Einrichtung</a>. Weitere Seiten:
-      <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/mcp.md">MCP-Server</a>, <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/language.md">Sprache</a>, <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/glossary.md">Glossar</a>.
+      Every archive holds the programs, <code>README.en.md</code>, <code>AGENTS.en.md</code> and the documentation.
+      The checksums are in <code>SHA256SUMS</code>. Installation and first steps: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.en.md#installation">User guide, installation</a>. More pages:
+      <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/mcp.en.md">MCP server</a>, <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/language.en.md">Language</a>, <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/glossary.en.md">Glossary</a>.
     </p>
   </section>
 
-  <section id="lizenz">
-    <p class="section-label">Lizenz</p>
-    <h2>Kostenlos nutzbar, Quellcode nicht offen</h2>
+  <section id="license">
+    <p class="section-label">License</p>
+    <h2>Free to use, source not open</h2>
     <p>
-      MergeWarden steht unter der <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/LICENSE">Functional Source License 1.1, Apache 2.0
-      Future License</a> (<code>FSL-1.1-ALv2</code>). Sie erlaubt jede nicht kommerzielle Nutzung und die
-      kommerzielle Nutzung, die nicht mit dem Produkt konkurriert. Zwei Jahre nach der Veröffentlichung einer
-      Version gilt für diese Version zusätzlich Apache 2.0.
+      MergeWarden is licensed under the <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/LICENSE">Functional Source License 1.1, Apache
+      2.0 Future License</a> (<code>FSL-1.1-ALv2</code>). It permits any non-commercial use and any commercial
+      use that does not compete with the product. Two years after a version is released, Apache 2.0
+      additionally applies to that version.
     </p>
     <p>
-      Das ist keine Open-Source-Lizenz im Sinne der Open Source Definition, und der Quellcode wird nicht
-      mitgeliefert. Der Name „MergeWarden“ ist von der Lizenz nicht erfasst. Ob eine Behörde oder ein
-      Unternehmen die Nutzung zulässt, entscheidet dort die Beschaffung und der Betrieb.
+      This is not an open-source license in the sense of the Open Source Definition, and the source code is not
+      included. The name "MergeWarden" is not covered by the license. Whether an authority or a company permits
+      the use is decided there by procurement and operations.
     </p>
   </section>
 
   <section id="faq">
     <p class="section-label">FAQ</p>
-    <h2>Noch Fragen?</h2>
+    <h2>Questions?</h2>
     <div class="faq-list">
       <details class="faq-item">
-        <summary>Funktioniert das mit dem Coding-Agenten, den ich schon nutze?</summary>
+        <summary>Does it work with the coding agent I already use?</summary>
         <p>
-          Heute läuft der Agent über Claude Code. Der Ablauf, die Freigaben und die Prüfungen sind nicht an einen Hersteller gebunden; weitere Agenten sind eine Frage der Integration.
+          Today the agent runs through Claude Code. The course of work, the approvals and the checks are not tied to one vendor; further agents are a matter of integration.
         </p>
       </details>
       <details class="faq-item">
-        <summary>Wo läuft die Arbeit des Agenten?</summary>
+        <summary>Where does the agent's work run?</summary>
         <p>
-          Auf Ihrem Rechner oder in Ihrer CI. MergeWarden betreibt keinen gehosteten Dienst. Der Agent hält keine Zugangsdaten zum Git-Dienst; stattdessen spricht ein Broker mit dem Host.
+          On your machine or in your CI. MergeWarden does not operate a hosted service. The agent holds no credentials for the Git host; a broker talks to the host instead.
         </p>
       </details>
       <details class="faq-item">
-        <summary>Ist MergeWarden eine Sandbox?</summary>
+        <summary>Is MergeWarden a sandbox?</summary>
         <p>
-          Nein. Es erzwingt Ablauf und Freigaben, es schützt nicht davor, dass ein Agent mit den Rechten, die er hat, Schaden anrichtet. Eine Sandbox auf Basis von OpenSandbox ist geplant.
+          No. It enforces the course of work and the approvals; it does not protect against an agent doing damage with the rights it has. A sandbox based on OpenSandbox is planned.
         </p>
       </details>
       <details class="faq-item">
-        <summary>Ersetzt es das Review durch Menschen?</summary>
+        <summary>Does it replace review by people?</summary>
         <p>
-          Nein. Plan, Code und Ausnahmen gibt nur ein Mensch frei. MergeWarden macht das Lesen gezielter, es ersetzt es nicht.
+          No. Only a person approves plan, code and exceptions. MergeWarden makes the reading more targeted, it does not replace it.
         </p>
       </details>
       <details class="faq-item">
-        <summary>Kostet es etwas?</summary>
+        <summary>Does it cost anything?</summary>
         <p>
-          Die Nutzung im Rahmen der Lizenz ist kostenlos. Die Kosten des Modells tragen Sie über Ihren eigenen Zugang.
+          Use within the license is free. You bear the cost of the model through your own access.
         </p>
       </details>
     </div>
@@ -604,8 +604,8 @@
   <span>MergeWarden © 2026</span>
   <a href="mailto:github@jobst-berlin.de">github@jobst-berlin.de</a>
   <div class="footer-links">
-    <a href="/impressum/">Impressum</a>
-    <a href="/datenschutz/">Datenschutz</a>
+    <a href="/imprint/">Imprint</a>
+    <a href="/privacy/">Privacy</a>
   </div>
 </footer>
 
