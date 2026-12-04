@@ -124,16 +124,14 @@
 <main>
   <h1>Course of a run</h1>
 
-  <p class="muted" style="color: var(--muted);">State of the current release. Further stages follow as the implementation progresses; the diagram is extended with them.</p>
+  <p class="muted" style="color: var(--muted);">Target picture after full implementation. Steps marked ∗ are not part of the current release yet.</p>
 
   <div id="workflow-mermaid-canvas"></div>
   <p class="diagram-caption sr-only">
-    Planning, plan approval by a person, implementation with tests and review, merge
-    request, and completion, which succeeds only with a green pipeline and a valid approval by
-    a person. From implementation and the merge request, rework leads back to planning; a used
-    up budget or an unresolved criterion leads to an escalation that a person decides. Aborting
-    is possible at any time.
+    Analysis, a question for a vague ticket (∗), plan, plan check and plan approval by a human. With a tester (optional, TDD) come skeleton, handover, interface review, the tester's tests and the red proof. Then implementation, repair commands (∗), tests, mutation proof, review and acceptance, an optional hold, merge request, approval rules, conditional code approval, pipeline check and finishing by a human. Rework leads back to analysis, also after taking in a pipeline result (∗). A used up budget or an open question leads to escalation. A run can be aborted at any time.
   </p>
+
+  <p style="color: var(--muted);">∗ Planned and not implemented yet. This is not a promise, and there is no date.</p>
 </main>
 
 <footer>

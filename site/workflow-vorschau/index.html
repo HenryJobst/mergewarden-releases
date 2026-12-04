@@ -124,16 +124,14 @@
 <main>
   <h1>Ablauf eines Laufs</h1>
 
-  <p class="muted" style="color: var(--muted);">Stand des aktuellen Releases. Weitere Stufen folgen mit der fortschreitenden Umsetzung; das Diagramm wird mit ihnen ergänzt.</p>
+  <p class="muted" style="color: var(--muted);">Zielbild nach der vollständigen Umsetzung. Mit ∗ markierte Schritte gibt es im aktuellen Release noch nicht.</p>
 
   <div id="workflow-mermaid-canvas"></div>
   <p class="diagram-caption sr-only">
-    Planung, Plan-Freigabe durch einen Menschen, Umsetzung mit Tests und Review, Merge
-    Request und der Abschluss, der nur mit grüner Pipeline und gültiger Freigabe eines
-    Menschen gelingt. Aus der Umsetzung und dem Merge Request führt Nacharbeit zurück in die
-    Planung; ein verbrauchtes Budget oder ein ungeklärtes Kriterium führt in die Eskalation,
-    die ein Mensch entscheidet. Ein Abbruch ist jederzeit möglich.
+    Analyse, bei vagem Ticket eine Rückfrage (∗), Plan, Planprüfung und Plan-Freigabe durch einen Menschen. Mit Tester (optional, TDD) folgen Skelett, Übergabe, Schnittstellen-Review, Tests des Testers und der Rot-Nachweis. Danach Implementierung, Reparaturbefehle (∗), Tests, Mutationsbeleg, Review und Abnahme, ein optionaler Haltepunkt, Merge Request, Freigaberegeln, bedingte Code-Freigabe, Pipeline-Prüfung und der Abschluss durch einen Menschen. Nacharbeit führt zurück zur Analyse, auch nach dem Aufnehmen eines Pipeline-Ergebnisses (∗). Ein verbrauchtes Budget oder eine offene Frage führt in die Eskalation. Ein Abbruch ist jederzeit möglich.
   </p>
+
+  <p style="color: var(--muted);">∗ Geplant und noch nicht umgesetzt. Das ist keine Zusage, und es gibt keinen Termin.</p>
 </main>
 
 <footer>

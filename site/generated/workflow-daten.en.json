@@ -1,13 +1,54 @@
 {
   "phasen": [
     {
-      "id": "planung",
-      "titel": "Planning",
-      "kurztext": "The agent writes the plan. It is checked against the ticket's acceptance criteria.",
+      "id": "analyse",
+      "titel": "Analysis",
+      "kurztext": "Read the ticket, record acceptance criteria and open questions.",
       "typ": "normal",
       "uebergaenge": [
         {
-          "label": "plan checked",
+          "label": "ticket vague",
+          "ziel": "rueckfrage"
+        },
+        {
+          "label": "",
+          "ziel": "plan"
+        }
+      ]
+    },
+    {
+      "id": "rueckfrage",
+      "titel": "Question on the ticket ∗",
+      "kurztext": "The run pauses and asks its questions on the ticket.",
+      "typ": "pause",
+      "abseits": true,
+      "uebergaenge": [
+        {
+          "label": "answer",
+          "ziel": "analyse"
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "titel": "Plan",
+      "kurztext": "The agent writes steps that refer to the criteria.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "planpruefung"
+        }
+      ]
+    },
+    {
+      "id": "planpruefung",
+      "titel": "Plan check",
+      "kurztext": "Without a model: criteria, testability, structure.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "passed",
           "ziel": "plan_freigabe"
         }
       ]
@@ -15,79 +56,296 @@
     {
       "id": "plan_freigabe",
       "titel": "Plan approval",
-      "kurztext": "A person approves the plan before code is written. If the plan changes, the approval is void.",
+      "kurztext": "A human approves the plan. If it changes, the approval is void.",
       "typ": "pause",
       "uebergaenge": [
         {
-          "label": "approved (role human only)",
-          "ziel": "umsetzung"
+          "label": "with tester",
+          "ziel": "skelett"
+        },
+        {
+          "label": "without tester",
+          "ziel": "implementierung"
         }
       ]
     },
     {
-      "id": "umsetzung",
-      "titel": "Implementation",
-      "kurztext": "The developer implements. Tests and review run; optionally a tester writes the tests first.",
+      "id": "skelett",
+      "titel": "Skeleton (optional, TDD)",
+      "kurztext": "The developer writes shells without logic and the interface contract.",
       "typ": "normal",
       "uebergaenge": [
         {
-          "label": "tests and review passed",
-          "ziel": "merge_request"
+          "label": "",
+          "ziel": "skelett_uebergabe"
+        }
+      ]
+    },
+    {
+      "id": "skelett_uebergabe",
+      "titel": "Skeleton handover (TDD)",
+      "kurztext": "Contract checked per criterion, the skeleton has to build.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "schnittstellen_review"
+        }
+      ]
+    },
+    {
+      "id": "schnittstellen_review",
+      "titel": "Interface review (TDD, conditional)",
+      "kurztext": "Are the criteria testable and is the skeleton hollow?",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "passed",
+          "ziel": "tester_tests"
         },
         {
-          "label": "rework (counts against the budget)",
-          "ziel": "planung"
+          "label": "revise",
+          "ziel": "skelett"
         },
         {
-          "label": "budget used up or criterion unresolved",
+          "label": "third failure",
           "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "tester_tests",
+      "titel": "Tester writes tests (TDD)",
+      "kurztext": "A separate role writes the tests, in test paths only.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "rot_nachweis"
+        }
+      ]
+    },
+    {
+      "id": "rot_nachweis",
+      "titel": "Red proof (TDD)",
+      "kurztext": "The tests have to fail against the skeleton.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "red",
+          "ziel": "implementierung"
+        },
+        {
+          "label": "green: back",
+          "ziel": "tester_tests"
+        }
+      ]
+    },
+    {
+      "id": "implementierung",
+      "titel": "Implementation",
+      "kurztext": "The agent implements. It must not change the tester's tests.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "reparatur"
+        },
+        {
+          "label": "tests rejected",
+          "ziel": "tester_tests"
+        },
+        {
+          "label": "third rejection",
+          "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "reparatur",
+      "titel": "Repair commands ∗",
+      "kurztext": "Tools fix mechanical issues in the changed files.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "tests"
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "titel": "Tests (green)",
+      "kurztext": "MergeWarden runs the tests and records the run.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "passed",
+          "ziel": "mutation"
+        },
+        {
+          "label": "red: fix",
+          "ziel": "implementierung"
+        }
+      ]
+    },
+    {
+      "id": "mutation",
+      "titel": "Mutation proof (optional)",
+      "kurztext": "A planted change has to make a test fail.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "review"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "titel": "Review",
+      "kurztext": "Rules and findings, bound to the diff; protected tests unchanged.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "passed",
+          "ziel": "abnahme"
+        },
+        {
+          "label": "rework",
+          "ziel": "analyse"
+        }
+      ]
+    },
+    {
+      "id": "abnahme",
+      "titel": "Acceptance",
+      "kurztext": "One verdict with evidence per criterion.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "met",
+          "ziel": "haltepunkt"
+        },
+        {
+          "label": "rework",
+          "ziel": "analyse"
+        },
+        {
+          "label": "criterion unresolved",
+          "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "haltepunkt",
+      "titel": "Hold (optional)",
+      "kurztext": "A human confirms the diff before it is published.",
+      "typ": "pause",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "merge_request"
         }
       ]
     },
     {
       "id": "merge_request",
       "titel": "Merge request",
-      "kurztext": "MergeWarden opens the merge request or pull request. Findings and evidence are in the review material.",
+      "kurztext": "Branch, commit, push and review document.",
       "typ": "normal",
       "uebergaenge": [
         {
-          "label": "pipeline green, person confirms",
-          "ziel": "abschluss"
-        },
-        {
-          "label": "rework",
-          "ziel": "planung"
+          "label": "",
+          "ziel": "freigaberegeln"
         }
       ]
     },
     {
-      "id": "abschluss",
-      "titel": "Completion",
-      "kurztext": "Completion succeeds only with a green pipeline and a valid approval by a person. Otherwise the run refuses it.",
+      "id": "freigaberegeln",
+      "titel": "Approval rules",
+      "kurztext": "Rules and critical paths decide who has to approve.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "code_freigabe"
+        }
+      ]
+    },
+    {
+      "id": "code_freigabe",
+      "titel": "Code approval (conditional)",
+      "kurztext": "A second person approves if a rule requires it.",
+      "typ": "pause",
+      "uebergaenge": [
+        {
+          "label": "approved or not required",
+          "ziel": "pipeline_pruefung"
+        }
+      ]
+    },
+    {
+      "id": "pipeline_pruefung",
+      "titel": "Pipeline check",
+      "kurztext": "CI evaluates the rules independently of the run.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "green",
+          "ziel": "schranke"
+        },
+        {
+          "label": "blocking finding",
+          "ziel": "pipeline_ergebnis"
+        }
+      ]
+    },
+    {
+      "id": "pipeline_ergebnis",
+      "titel": "Take in the pipeline result ∗",
+      "kurztext": "Pipeline findings lead back as rework.",
+      "typ": "normal",
+      "abseits": true,
+      "uebergaenge": [
+        {
+          "label": "rework",
+          "ziel": "analyse"
+        }
+      ]
+    },
+    {
+      "id": "schranke",
+      "titel": "Finish",
+      "kurztext": "A human finishes: green pipeline, no open threads, protected target branch, valid approval.",
       "typ": "schranke",
       "uebergaenge": [
         {
           "label": "",
           "ziel": "fertig"
+        },
+        {
+          "label": "rework",
+          "ziel": "analyse"
         }
       ]
     },
     {
       "id": "fertig",
       "titel": "Done",
-      "kurztext": "The run ends after the merge. What happens afterwards in operation is not part of MergeWarden.",
+      "kurztext": "The run is accepted. MergeWarden does not merge itself.",
       "typ": "ende",
       "uebergaenge": []
     },
     {
       "id": "eskalation",
       "titel": "Escalation",
-      "kurztext": "The run pauses and waits for a person.",
+      "kurztext": "Budget used up or open question; a human decides. Report and answer on the ticket ∗.",
       "typ": "eskalation",
       "uebergaenge": [
         {
-          "label": "person answers, fresh counter",
-          "ziel": "planung"
+          "label": "answer",
+          "ziel": "analyse"
         },
         {
           "label": "abort",
@@ -98,7 +356,7 @@
     {
       "id": "abgebrochen",
       "titel": "Aborted",
-      "kurztext": "The run ends without a merge. Aborting is possible at any time.",
+      "kurztext": "A human can abort at any time.",
       "typ": "ende",
       "uebergaenge": []
     }

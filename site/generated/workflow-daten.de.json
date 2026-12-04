@@ -1,13 +1,54 @@
 {
   "phasen": [
     {
-      "id": "planung",
-      "titel": "Planung",
-      "kurztext": "Der Agent schreibt den Plan. Er wird gegen die Akzeptanzkriterien des Tickets geprüft.",
+      "id": "analyse",
+      "titel": "Analyse",
+      "kurztext": "Ticket lesen, Akzeptanzkriterien und Rückfragen festhalten.",
       "typ": "normal",
       "uebergaenge": [
         {
-          "label": "Plan geprüft",
+          "label": "Ticket vage",
+          "ziel": "rueckfrage"
+        },
+        {
+          "label": "",
+          "ziel": "plan"
+        }
+      ]
+    },
+    {
+      "id": "rueckfrage",
+      "titel": "Rückfrage am Ticket ∗",
+      "kurztext": "Der Lauf pausiert und stellt die Fragen am Ticket.",
+      "typ": "pause",
+      "abseits": true,
+      "uebergaenge": [
+        {
+          "label": "Antwort",
+          "ziel": "analyse"
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "titel": "Plan",
+      "kurztext": "Der Agent schreibt Schritte mit Bezug zu den Kriterien.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "planpruefung"
+        }
+      ]
+    },
+    {
+      "id": "planpruefung",
+      "titel": "Planprüfung",
+      "kurztext": "Ohne Modell: Kriterien, Prüfbarkeit, Aufbau.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "bestanden",
           "ziel": "plan_freigabe"
         }
       ]
@@ -15,79 +56,296 @@
     {
       "id": "plan_freigabe",
       "titel": "Plan-Freigabe",
-      "kurztext": "Ein Mensch gibt den Plan frei, bevor Code entsteht. Ändert sich der Plan, ist die Freigabe ungültig.",
+      "kurztext": "Ein Mensch gibt den Plan frei. Ändert er sich, verfällt die Freigabe.",
       "typ": "pause",
       "uebergaenge": [
         {
-          "label": "freigegeben (nur Rolle human)",
-          "ziel": "umsetzung"
+          "label": "mit Tester",
+          "ziel": "skelett"
+        },
+        {
+          "label": "ohne Tester",
+          "ziel": "implementierung"
         }
       ]
     },
     {
-      "id": "umsetzung",
-      "titel": "Umsetzung",
-      "kurztext": "Der Entwickler setzt um. Tests und Review laufen, optional schreibt ein Tester die Tests zuerst.",
+      "id": "skelett",
+      "titel": "Skelett (optional, TDD)",
+      "kurztext": "Der Entwickler legt Hüllen ohne Logik und den Schnittstellenvertrag an.",
       "typ": "normal",
       "uebergaenge": [
         {
-          "label": "Tests und Review bestanden",
-          "ziel": "merge_request"
+          "label": "",
+          "ziel": "skelett_uebergabe"
+        }
+      ]
+    },
+    {
+      "id": "skelett_uebergabe",
+      "titel": "Skelett-Übergabe (TDD)",
+      "kurztext": "Vertrag je Kriterium geprüft, das Skelett muss bauen.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "schnittstellen_review"
+        }
+      ]
+    },
+    {
+      "id": "schnittstellen_review",
+      "titel": "Schnittstellen-Review (TDD, bedingt)",
+      "kurztext": "Sind die Kriterien testbar und ist das Skelett hohl?",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "bestanden",
+          "ziel": "tester_tests"
         },
         {
-          "label": "Nacharbeit (zählt gegen das Budget)",
-          "ziel": "planung"
+          "label": "nachbessern",
+          "ziel": "skelett"
         },
         {
-          "label": "Budget verbraucht oder Kriterium ungeklärt",
+          "label": "dritter Fehlschlag",
           "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "tester_tests",
+      "titel": "Tests des Testers (TDD)",
+      "kurztext": "Eine eigene Rolle schreibt die Tests, nur in Testpfaden.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "rot_nachweis"
+        }
+      ]
+    },
+    {
+      "id": "rot_nachweis",
+      "titel": "Rot-Nachweis (TDD)",
+      "kurztext": "Die Tests müssen gegen das Skelett scheitern.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "rot",
+          "ziel": "implementierung"
+        },
+        {
+          "label": "grün: zurück",
+          "ziel": "tester_tests"
+        }
+      ]
+    },
+    {
+      "id": "implementierung",
+      "titel": "Implementierung",
+      "kurztext": "Der Agent setzt um. Die Tests des Testers darf er nicht ändern.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "reparatur"
+        },
+        {
+          "label": "Tests zurückgewiesen",
+          "ziel": "tester_tests"
+        },
+        {
+          "label": "dritte Zurückweisung",
+          "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "reparatur",
+      "titel": "Reparaturbefehle ∗",
+      "kurztext": "Werkzeuge beheben Formales in den geänderten Dateien.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "tests"
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "titel": "Tests (grün)",
+      "kurztext": "MergeWarden führt den Testlauf aus und hält ihn fest.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "bestanden",
+          "ziel": "mutation"
+        },
+        {
+          "label": "rot: korrigieren",
+          "ziel": "implementierung"
+        }
+      ]
+    },
+    {
+      "id": "mutation",
+      "titel": "Mutationsbeleg (optional)",
+      "kurztext": "Eine eingebaute Änderung muss einen Test scheitern lassen.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "review"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "titel": "Review",
+      "kurztext": "Regeln und Befunde, gebunden an den Diff; geschützte Tests unverändert.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "bestanden",
+          "ziel": "abnahme"
+        },
+        {
+          "label": "Nacharbeit",
+          "ziel": "analyse"
+        }
+      ]
+    },
+    {
+      "id": "abnahme",
+      "titel": "Abnahme",
+      "kurztext": "Je Kriterium ein Urteil mit Beleg.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "erfüllt",
+          "ziel": "haltepunkt"
+        },
+        {
+          "label": "Nacharbeit",
+          "ziel": "analyse"
+        },
+        {
+          "label": "Kriterium ungeklärt",
+          "ziel": "eskalation"
+        }
+      ]
+    },
+    {
+      "id": "haltepunkt",
+      "titel": "Haltepunkt (optional)",
+      "kurztext": "Ein Mensch bestätigt den Diff vor der Veröffentlichung.",
+      "typ": "pause",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "merge_request"
         }
       ]
     },
     {
       "id": "merge_request",
       "titel": "Merge Request",
-      "kurztext": "MergeWarden öffnet den Merge Request oder Pull Request. Befunde und Belege stehen in der Prüfunterlage.",
+      "kurztext": "Branch, Commit, Push und Prüfunterlage.",
       "typ": "normal",
       "uebergaenge": [
         {
-          "label": "Pipeline grün, Mensch bestätigt",
-          "ziel": "abschluss"
-        },
-        {
-          "label": "Nacharbeit",
-          "ziel": "planung"
+          "label": "",
+          "ziel": "freigaberegeln"
         }
       ]
     },
     {
-      "id": "abschluss",
+      "id": "freigaberegeln",
+      "titel": "Freigaberegeln",
+      "kurztext": "Regeln und kritische Pfade entscheiden, wer freigeben muss.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "",
+          "ziel": "code_freigabe"
+        }
+      ]
+    },
+    {
+      "id": "code_freigabe",
+      "titel": "Code-Freigabe (bedingt)",
+      "kurztext": "Eine zweite Person gibt frei, wenn eine Regel es verlangt.",
+      "typ": "pause",
+      "uebergaenge": [
+        {
+          "label": "freigegeben oder nicht nötig",
+          "ziel": "pipeline_pruefung"
+        }
+      ]
+    },
+    {
+      "id": "pipeline_pruefung",
+      "titel": "Pipeline-Prüfung",
+      "kurztext": "Die CI wertet die Regeln unabhängig vom Lauf aus.",
+      "typ": "normal",
+      "uebergaenge": [
+        {
+          "label": "grün",
+          "ziel": "schranke"
+        },
+        {
+          "label": "blockierender Befund",
+          "ziel": "pipeline_ergebnis"
+        }
+      ]
+    },
+    {
+      "id": "pipeline_ergebnis",
+      "titel": "Pipeline-Ergebnis aufnehmen ∗",
+      "kurztext": "Befunde der Pipeline führen als Nacharbeit zurück.",
+      "typ": "normal",
+      "abseits": true,
+      "uebergaenge": [
+        {
+          "label": "Nacharbeit",
+          "ziel": "analyse"
+        }
+      ]
+    },
+    {
+      "id": "schranke",
       "titel": "Abschluss",
-      "kurztext": "Der Abschluss gelingt nur mit grüner Pipeline und gültiger Freigabe eines Menschen. Sonst verweigert ihn der Lauf.",
+      "kurztext": "Ein Mensch schließt ab: grüne Pipeline, keine offenen Threads, geschützter Zielbranch, gültige Freigabe.",
       "typ": "schranke",
       "uebergaenge": [
         {
           "label": "",
           "ziel": "fertig"
+        },
+        {
+          "label": "Nacharbeit",
+          "ziel": "analyse"
         }
       ]
     },
     {
       "id": "fertig",
       "titel": "Fertig",
-      "kurztext": "Der Lauf endet nach dem Merge. Was danach im Betrieb geschieht, ist nicht Teil von MergeWarden.",
+      "kurztext": "Der Lauf ist abgenommen. MergeWarden merged nicht selbst.",
       "typ": "ende",
       "uebergaenge": []
     },
     {
       "id": "eskalation",
       "titel": "Eskalation",
-      "kurztext": "Der Lauf pausiert und wartet auf einen Menschen.",
+      "kurztext": "Budget verbraucht oder offene Frage; ein Mensch entscheidet. Bericht und Antwort am Ticket ∗.",
       "typ": "eskalation",
       "uebergaenge": [
         {
-          "label": "Antwort des Menschen, frischer Zähler",
-          "ziel": "planung"
+          "label": "Antwort",
+          "ziel": "analyse"
         },
         {
           "label": "Abbruch",
@@ -98,7 +356,7 @@
     {
       "id": "abgebrochen",
       "titel": "Abgebrochen",
-      "kurztext": "Der Lauf endet ohne Merge. Ein Abbruch ist jederzeit möglich.",
+      "kurztext": "Ein Mensch kann jederzeit abbrechen.",
       "typ": "ende",
       "uebergaenge": []
     }

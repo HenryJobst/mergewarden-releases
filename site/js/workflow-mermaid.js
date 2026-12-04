@@ -55,7 +55,7 @@ function gluecklicherPfad(daten) {
     for (const uebergang of phase.uebergaenge) erfolgsEnden.add(uebergang.ziel);
   }
   return daten.phasen
-    .filter((phase) => phase.typ !== "eskalation" && (phase.typ !== "ende" || erfolgsEnden.has(phase.id)))
+    .filter((phase) => !phase.abseits && phase.typ !== "eskalation" && (phase.typ !== "ende" || erfolgsEnden.has(phase.id)))
     .map((phase) => phase.id);
 }
 
