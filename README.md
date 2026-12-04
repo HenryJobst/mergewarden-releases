@@ -1,56 +1,55 @@
 <!-- badges:start -->
-[![AI Kosten](https://img.shields.io/badge/AI_Kosten-rund_4677_USD-blue)](docs/development-effort.md)
+[![AI cost](https://img.shields.io/badge/AI_cost-about_4677_USD-blue)](docs/development-effort.md)
 [![Tests](https://img.shields.io/badge/Tests-3369-blue)](docs/development-effort.md)
-[![Zeilenabdeckung](https://img.shields.io/badge/Zeilenabdeckung-92_%25-green)](docs/development-effort.md)
+[![Line coverage](https://img.shields.io/badge/Line_coverage-92_%25-green)](docs/development-effort.md)
 <!-- badges:end -->
 
-# MergeWarden: Programme
+# MergeWarden: programs
 
-> **Deutsch** · [English](README.en.md)
+> [Deutsch](README.de.md) · **English**
 
-MergeWarden ist die deterministische Leitplanke für KI-gestützte
-Entwicklungsabläufe: Ein Agent plant, setzt um und liefert. MergeWarden prüft, dass
-der Ablauf eingehalten wird, und erzwingt menschliche Freigaben dort, wo sie sich
-nicht delegieren lassen. Die Webseite steht unter
-[mergewarden.de](https://mergewarden.de).
+MergeWarden is the deterministic guard rail for AI-assisted development workflows:
+an agent plans, implements and delivers. MergeWarden verifies that the process is
+followed and enforces human approvals where they cannot be delegated. The website
+lives at [mergewarden.de](https://mergewarden.de).
 
-Dieses Repository enthält nur, was zum Herunterladen und Nutzen gehört: die
-fertigen Programme, ihre Prüfsummen und die Lizenzhinweise. Der Quellcode von
-MergeWarden liegt in einem anderen, nicht öffentlichen Repository.
+This repository holds only what belongs to downloading and using the product: the
+built programs, their checksums and the license notices. The source code of
+MergeWarden lives in another, non-public repository.
 
-## Inhalt eines Releases
+## Contents of a release
 
-Jedes Release unter [Releases](../../releases) enthält je Plattform (Linux x86_64, Linux aarch64, macOS aarch64) ein Archiv mit:
+Each release under [Releases](../../releases) has one archive per platform (Linux x86_64, Linux aarch64, macOS aarch64) with:
 
-- `mergewarden`: die Kommandozeile,
-- `mergewarden-mcp`: der MCP-Server,
-- der `LICENSE` und den Lizenzhinweisen der verwendeten Bibliotheken (`NOTICE`),
-- `README.md`, `AGENTS.md` und der Dokumentation (`docs/`).
+- `mergewarden`: the command line,
+- `mergewarden-mcp`: the MCP server,
+- the `LICENSE` and the license notices of the libraries used (`NOTICE`),
+- `README.md`, `AGENTS.md` (German: `README.de.md`, `AGENTS.de.md`) and the documentation (`docs/`).
 
-Dazu kommt die Datei `SHA256SUMS` mit den Prüfsummen aller Archive.
+The file `SHA256SUMS` holds the checksums of all archives.
 
-Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.md](AGENTS.md).
+How an agent installs and uses MergeWarden is described in [AGENTS.md](AGENTS.md).
 
 <!-- docs:start -->
-## Dokumentation
+## Documentation
 
-- [Nutzerhandbuch](docs/guide.md)
-- [MCP-Server](docs/mcp.md)
-- [Glossar](docs/glossary.md)
-- [Sprache](docs/language.md)
-- [Funktionsweise und Vertrauensmodell](docs/how-it-works.md)
-- [Einordnung zum Stand der KI-gestützten Entwicklung](docs/landscape-assessment.md)
-- [Entwicklungsaufwand](docs/development-effort.md)
+- [User handbook](docs/guide.md)
+- [MCP server](docs/mcp.md)
+- [Glossary](docs/glossary.md)
+- [Language](docs/language.md)
+- [How it works and the trust model](docs/how-it-works.md)
+- [Assessment against the state of AI-assisted development](docs/landscape-assessment.md)
+- [Development effort](docs/development-effort.md)
 <!-- docs:end -->
 
-## Lizenz
+## License
 
-MergeWarden steht unter der [Functional Source License 1.1, Apache 2.0 Future
-License](LICENSE) (`FSL-1.1-ALv2`), Copyright 2026 Henry Jobst. Die Lizenz erlaubt
-jede nicht kommerzielle Nutzung sowie die kommerzielle Nutzung, die nicht mit dem
-Produkt konkurriert. Zwei Jahre nach der Veröffentlichung einer Version gilt für
-diese Version Apache 2.0. Der Lizenztext liegt jedem Archiv bei.
+MergeWarden is licensed under the [Functional Source License 1.1, Apache 2.0 Future
+License](LICENSE) (`FSL-1.1-ALv2`), Copyright 2026 Henry Jobst. The license permits
+any non-commercial use as well as commercial use that does not compete with the
+product; two years after a version is published, Apache 2.0 applies to that
+version. The license text is included in every archive.
 
-Das ist keine Open-Source-Lizenz im Sinne der Open Source Definition; der Quellcode
-wird nicht mitgeliefert. Der Name „MergeWarden“ ist von der Lizenz nicht erfasst
-(siehe Abschnitt „Trademarks“ der `LICENSE`).
+This is not an open-source license as defined by the Open Source Definition; the
+source code is not provided. The name "MergeWarden" is not covered by the license
+(see the "Trademarks" section of `LICENSE`).
