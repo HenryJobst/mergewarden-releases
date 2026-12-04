@@ -1,22 +1,18 @@
-# Webseite (Entwurf)
+# Webseite
 
 Statische Seite für mergewarden.de, abgeleitet von der Vorlage `workbench-website`
 (Gestaltung, Impressum und Datenschutz übernommen, Inhalt neu). Deutsch unter
 `index.html`, Englisch unter `en/index.html`. Kein Build, keine Abhängigkeiten.
 
-Noch nicht ausgeliefert: Die Domain zeigt weiter auf die alte Seite.
+Ausgeliefert über GitHub Pages unter `henryjobst.github.io/mergewarden-releases`; die Domain mergewarden.de zeigt noch auf die alte Seite. Der Workflow `pages` deployt bei jedem Push auf `site/**`.
 
 ## Umstellung von mergewarden.de
 
-1. Dieses Repository wird öffentlich (oder der Tarif erlaubt Pages für private
-   Repositories).
-2. Einstellungen, Pages: Quelle „GitHub Actions“.
-3. In `workbench-website` die Pages-Domain entfernen und die Datei `CNAME` löschen;
+1. Erledigt: Das Repository ist öffentlich, die Pages-Quelle ist „GitHub Actions“.
+2. In `workbench-website` die Pages-Domain entfernen und die Datei `CNAME` löschen;
    eine Domain gehört nur zu einem Repository.
-4. In `.github/workflows/pages.yml` den Trigger um `push` auf `site/**` erweitern
-   und den Workflow einmal von Hand starten.
-5. Einstellungen, Pages: Domain `mergewarden.de` eintragen, „Enforce HTTPS“ setzen.
-6. DNS prüfen: Die Einträge müssen auf GitHub Pages zeigen (vermutlich unverändert).
+3. Einstellungen, Pages: Domain `mergewarden.de` eintragen, „Enforce HTTPS“ setzen.
+4. DNS prüfen: Die Einträge müssen auf GitHub Pages zeigen (vermutlich unverändert).
 
 ## Animierter Ablauf
 

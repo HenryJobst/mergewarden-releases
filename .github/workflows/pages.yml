@@ -1,11 +1,13 @@
 # Liefert den Ordner site/ über GitHub Pages aus (mergewarden.de).
 #
-# Entwurf: läuft nur von Hand. Vor der Umstellung (siehe site/README.md) in den
-# Einstellungen unter Pages die Quelle "GitHub Actions" wählen, danach den Trigger
-# auf push für site/** erweitern.
+# Läuft bei jedem Push auf site/** und von Hand. Die Quelle unter Pages ist
+# "GitHub Actions" (siehe site/README.md).
 name: pages
 
 on:
+  push:
+    branches: [main]
+    paths: ['site/**']
   workflow_dispatch:
 
 permissions:
