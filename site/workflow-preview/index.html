@@ -85,9 +85,15 @@
   .workflow-diagramm-steuerung { display: flex; gap: 0.75rem; margin: 1rem 0; flex-wrap: wrap; }
   .workflow-diagramm-erzaehltext { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; min-height: 1.2em; }
   #workflow-mermaid-canvas {
+    /* Wider than the text column: as wide as the diagram, capped by the window. */
+    --diagram-width: min(1960px, calc(100vw - 3rem));
+    width: var(--diagram-width);
+    margin-left: calc(50% - var(--diagram-width) / 2);
     min-height: 24rem;
     overflow-x: auto;
   }
+  /* The player clips what does not fit; let narrow windows scroll to it. */
+  #workflow-mermaid-canvas .mfp-viewport { overflow-x: auto !important; touch-action: pan-x pan-y !important; }
   .diagram-caption { color: var(--muted); font-size: 0.9rem; max-width: 42rem; margin: 1rem 0 0; }
   /* Für role="img"-Grafiken: Langbeschreibung bleibt für Screenreader und No-JS-Fälle
      erhalten, ist aber für sehende Nutzer:innen nicht redundant zur Grafik sichtbar. */
