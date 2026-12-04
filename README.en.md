@@ -24,7 +24,7 @@ Each release under [Releases](../../releases) has one archive per platform (Linu
 - `mergewarden`: the command line,
 - `mergewarden-mcp`: the MCP server,
 - the `LICENSE` and the license notices of the libraries used (`NOTICE`),
-- `README.en.md`, `AGENTS.en.md` and the documentation (`docs/`),
+- `README.en.md`, `AGENTS.en.md` and the documentation (`docs/`).
 
 The file `SHA256SUMS` holds the checksums of all archives.
 

@@ -25,7 +25,7 @@ Jedes Release unter [Releases](../../releases) enthält je Plattform (Linux x86_
 - `mergewarden`: die Kommandozeile,
 - `mergewarden-mcp`: der MCP-Server,
 - der `LICENSE` und den Lizenzhinweisen der verwendeten Bibliotheken (`NOTICE`),
-- `README.md`, `AGENTS.md` und der Dokumentation (`docs/`),
+- `README.md`, `AGENTS.md` und der Dokumentation (`docs/`).
 
 Dazu kommt die Datei `SHA256SUMS` mit den Prüfsummen aller Archive.
 
