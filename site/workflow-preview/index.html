@@ -145,7 +145,7 @@
 
 <script src="/vendor/mermaid-flow-player/mermaid.min.js"></script>
 <script type="module">
-  import { initWorkflowMermaid } from "../../js/workflow-mermaid.js";
+  import { initWorkflowMermaid } from "/js/workflow-mermaid.js";
   const container = document.getElementById("workflow-mermaid-canvas");
   initWorkflowMermaid(container).catch((fehler) => {
     console.error("Workflow preview could not be loaded:", fehler);
