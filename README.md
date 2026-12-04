@@ -8,9 +8,6 @@
 
 > **Deutsch** · [English](README.en.md)
 
-> **Entwurf.** Dieses Repository ist noch nicht öffentlich und enthält noch keine
-> Programme. Plattformen, Dateinamen und Links stehen noch nicht fest.
-
 MergeWarden ist die deterministische Leitplanke für KI-gestützte
 Entwicklungsabläufe: Ein Agent plant, setzt um und liefert. MergeWarden prüft, dass
 der Ablauf eingehalten wird, und erzwingt menschliche Freigaben dort, wo sie sich
@@ -23,12 +20,14 @@ MergeWarden liegt in einem anderen, nicht öffentlichen Repository.
 
 ## Inhalt eines Releases
 
-Jedes Release unter [Releases](../../releases) soll enthalten:
+Jedes Release unter [Releases](../../releases) enthält je Plattform (Linux x86_64, Linux aarch64, macOS aarch64) ein Archiv mit:
 
 - `mergewarden`: die Kommandozeile,
 - `mergewarden-mcp`: der MCP-Server,
-- Prüfsummen der Archive,
-- diese `LICENSE` und die Lizenzhinweise der verwendeten Bibliotheken.
+- der `LICENSE` und den Lizenzhinweisen der verwendeten Bibliotheken (`NOTICE`),
+- `README.md`, `AGENTS.md` und der Dokumentation (`docs/`),
+
+Dazu kommt die Datei `SHA256SUMS` mit den Prüfsummen aller Archive.
 
 Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.md](AGENTS.md).
 

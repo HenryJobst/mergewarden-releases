@@ -8,9 +8,6 @@
 
 > [Deutsch](README.md) · **English**
 
-> **Draft.** This repository is not public yet and contains no programs yet.
-> Platforms, file names and links are not settled.
-
 MergeWarden is the deterministic guard rail for AI-assisted development workflows:
 an agent plans, implements and delivers. MergeWarden verifies that the process is
 followed and enforces human approvals where they cannot be delegated. The website
@@ -22,12 +19,14 @@ MergeWarden lives in another, non-public repository.
 
 ## Contents of a release
 
-Each release under [Releases](../../releases) is meant to contain:
+Each release under [Releases](../../releases) has one archive per platform (Linux x86_64, Linux aarch64, macOS aarch64) with:
 
 - `mergewarden`: the command line,
 - `mergewarden-mcp`: the MCP server,
-- checksums of the archives,
-- this `LICENSE` and the license notices of the libraries used.
+- the `LICENSE` and the license notices of the libraries used (`NOTICE`),
+- `README.en.md`, `AGENTS.en.md` and the documentation (`docs/`),
+
+The file `SHA256SUMS` holds the checksums of all archives.
 
 How an agent installs and uses MergeWarden is described in [AGENTS.en.md](AGENTS.en.md).
 
