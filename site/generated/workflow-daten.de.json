@@ -19,7 +19,7 @@
     {
       "id": "rueckfrage",
       "titel": "Rückfrage am Ticket ∗",
-      "kurztext": "Der Lauf pausiert und stellt die Fragen am Ticket.",
+      "kurztext": "Der Durchlauf pausiert und stellt die Fragen am Ticket.",
       "typ": "pause",
       "abseits": true,
       "uebergaenge": [
@@ -71,8 +71,8 @@
     },
     {
       "id": "skelett",
-      "titel": "Skelett (optional, TDD)",
-      "kurztext": "Der Entwickler legt Hüllen ohne Logik und den Schnittstellenvertrag an.",
+      "titel": "Stubs (optional, TDD)",
+      "kurztext": "Der Entwickler legt die Schnittstellen als Code ohne Logik an und beschreibt sie im Schnittstellenvertrag.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -83,8 +83,8 @@
     },
     {
       "id": "skelett_uebergabe",
-      "titel": "Skelett-Übergabe (TDD)",
-      "kurztext": "Vertrag je Kriterium geprüft, das Skelett muss bauen.",
+      "titel": "Übergabe an den Tester (TDD)",
+      "kurztext": "Vertrag je Kriterium geprüft, die Stubs müssen bauen.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -96,7 +96,7 @@
     {
       "id": "schnittstellen_review",
       "titel": "Schnittstellen-Review (TDD, bedingt)",
-      "kurztext": "Sind die Kriterien testbar und ist das Skelett hohl?",
+      "kurztext": "Sind die Kriterien testbar und enthalten die Stubs noch keine Logik?",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -127,8 +127,8 @@
     },
     {
       "id": "rot_nachweis",
-      "titel": "Rot-Nachweis (TDD)",
-      "kurztext": "Die Tests müssen gegen das Skelett scheitern.",
+      "titel": "Rot vor grün (TDD)",
+      "kurztext": "Die neuen Tests müssen gegen die Stubs zuerst fehlschlagen.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -191,8 +191,8 @@
     },
     {
       "id": "mutation",
-      "titel": "Mutationsbeleg (optional)",
-      "kurztext": "Eine eingebaute Änderung muss einen Test scheitern lassen.",
+      "titel": "Mutationstests (optional)",
+      "kurztext": "Ein Test muss eine absichtlich eingebaute Änderung bemerken.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -203,7 +203,7 @@
     },
     {
       "id": "review",
-      "titel": "Review",
+      "titel": "Lokales Review",
       "kurztext": "Regeln und Befunde, gebunden an den Diff; geschützte Tests unverändert.",
       "typ": "normal",
       "uebergaenge": [
@@ -287,8 +287,8 @@
     },
     {
       "id": "pipeline_pruefung",
-      "titel": "Pipeline-Prüfung",
-      "kurztext": "Die CI wertet die Regeln unabhängig vom Lauf aus.",
+      "titel": "Pipeline-Review",
+      "kurztext": "Die CI prüft den Stand des Merge Requests ein zweites Mal. Den Prüfer-Job richtet das Projekt ein; eine fertige Vorlage ist geplant ∗.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -333,7 +333,7 @@
     {
       "id": "fertig",
       "titel": "Fertig",
-      "kurztext": "Der Lauf ist abgenommen. MergeWarden merged nicht selbst.",
+      "kurztext": "Der Durchlauf ist abgenommen. MergeWarden merged nicht selbst.",
       "typ": "ende",
       "uebergaenge": []
     },

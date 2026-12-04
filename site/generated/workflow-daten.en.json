@@ -83,7 +83,7 @@
     },
     {
       "id": "skelett_uebergabe",
-      "titel": "Skeleton handover (TDD)",
+      "titel": "Handover to the tester (TDD)",
       "kurztext": "Contract checked per criterion, the skeleton has to build.",
       "typ": "normal",
       "uebergaenge": [
@@ -96,7 +96,7 @@
     {
       "id": "schnittstellen_review",
       "titel": "Interface review (TDD, conditional)",
-      "kurztext": "Are the criteria testable and is the skeleton hollow?",
+      "kurztext": "Are the criteria testable and is the skeleton still free of logic?",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -127,8 +127,8 @@
     },
     {
       "id": "rot_nachweis",
-      "titel": "Red proof (TDD)",
-      "kurztext": "The tests have to fail against the skeleton.",
+      "titel": "Red before green (TDD)",
+      "kurztext": "The new tests have to fail against the skeleton first.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -191,8 +191,8 @@
     },
     {
       "id": "mutation",
-      "titel": "Mutation proof (optional)",
-      "kurztext": "A planted change has to make a test fail.",
+      "titel": "Mutation tests (optional)",
+      "kurztext": "A test has to notice a change planted on purpose.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -203,7 +203,7 @@
     },
     {
       "id": "review",
-      "titel": "Review",
+      "titel": "Local review",
       "kurztext": "Rules and findings, bound to the diff; protected tests unchanged.",
       "typ": "normal",
       "uebergaenge": [
@@ -287,8 +287,8 @@
     },
     {
       "id": "pipeline_pruefung",
-      "titel": "Pipeline check",
-      "kurztext": "CI evaluates the rules independently of the run.",
+      "titel": "Pipeline review",
+      "kurztext": "CI checks the state of the merge request a second time. The project sets up the reviewer job; a ready-made template is planned ∗.",
       "typ": "normal",
       "uebergaenge": [
         {

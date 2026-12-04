@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MergeWarden — Deterministic gates for AI coding agents</title>
-<meta name="description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with checkable, deterministic rules instead of plain prompt trust.">
+<title>MergeWarden: Deterministic gates for AI coding agents</title>
+<meta name="description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with deterministic rules that do not depend on the agent following a prompt.">
 <link rel="canonical" href="https://mergewarden.de/en/">
 <link rel="alternate" hreflang="de" href="https://mergewarden.de/">
 <link rel="alternate" hreflang="en" href="https://mergewarden.de/en/">
@@ -17,13 +17,13 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="de_DE">
 <meta property="og:url" content="https://mergewarden.de/en/">
-<meta property="og:title" content="MergeWarden — Deterministic gates for AI coding agents">
-<meta property="og:description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with checkable, deterministic rules instead of plain prompt trust.">
+<meta property="og:title" content="MergeWarden: Deterministic gates for AI coding agents">
+<meta property="og:description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with deterministic rules that do not depend on the agent following a prompt.">
 <meta property="og:image" content="https://mergewarden.de/og-image-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="MergeWarden — Deterministic gates for AI coding agents">
+<meta name="twitter:title" content="MergeWarden: Deterministic gates for AI coding agents">
 <meta name="twitter:description" content="MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents.">
 <meta name="twitter:image" content="https://mergewarden.de/og-image-en.png">
 <script type="application/ld+json">
@@ -33,7 +33,7 @@
   "name": "MergeWarden",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Linux, macOS",
-  "description": "MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with checkable, deterministic rules instead of plain prompt trust.",
+  "description": "MergeWarden enforces plan, review, acceptance, and a binding gate before merge for AI coding agents, with deterministic rules that do not depend on the agent following a prompt.",
   "url": "https://mergewarden.de/en/",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
 }
@@ -329,7 +329,7 @@
     <h1>Autonomous coding agents.<br>Controlled permissions.<br>Verifiable approvals.</h1>
     <p class="lead">
       MergeWarden turns a coding agent into a controlled development process: with an approved plan,
-      verifiable tests, criteria-bound acceptance and a binding gate before the merge.
+      verifiable tests, acceptance per criterion and a binding gate before the merge.
     </p>
     <p class="lead">
       The agent may propose work and change code. It does not decide itself whether its work is approved.
@@ -353,29 +353,43 @@
       <div class="step">
         <div class="num">01</div>
         <div class="body">
-          <h3>Plan</h3>
-          <p>The agent writes a plan that is checked against the acceptance criteria. A person approves it before code is written. If the plan changes, the approval is void.</p>
+          <h3>Analysis and plan</h3>
+          <p>The agent reads the ticket, records the acceptance criteria and writes a plan. MergeWarden checks the plan against the criteria without a model. A person approves it before code is written. If the plan changes, the approval is void.</p>
         </div>
       </div>
       <div class="step">
         <div class="num">02</div>
         <div class="body">
-          <h3>Implementation</h3>
-          <p>The agent works in the feature branch. Optionally a tester role writes the tests before the implementation; the tool enforces "red first, then green".</p>
+          <h3>Tests first (optional)</h3>
+          <p>The developer creates a skeleton without logic. A separate tester role writes the tests against it. They have to fail first and pass after the implementation (red before green).</p>
         </div>
       </div>
       <div class="step">
         <div class="num">03</div>
         <div class="body">
-          <h3>Merge request</h3>
-          <p>Findings have a schema and an origin. Only a confirmed mandatory finding with a location in the diff blocks. Acceptance demands a verdict with evidence for each criterion.</p>
+          <h3>Implementation and tests</h3>
+          <p>The agent works in the feature branch. MergeWarden runs the tests itself and records the result. Optionally, mutation tests show whether the tests notice a change planted on purpose.</p>
         </div>
       </div>
       <div class="step">
         <div class="num">04</div>
         <div class="body">
-          <h3>Completion</h3>
-          <p>A red pipeline refuses completion, even with a valid approval. A person confirms merge readiness. A rejection counts against a budget; when it is used up, the run escalates to a person.</p>
+          <h3>Local review and acceptance</h3>
+          <p>A finding needs a rule and a location in the diff. Acceptance demands a verdict with evidence for each acceptance criterion. If the project wants it, a person sees the diff before it is published.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">05</div>
+        <div class="body">
+          <h3>Merge request and pipeline review</h3>
+          <p>CI checks the state of the merge request a second time. The project sets up the reviewer job itself. If a rule requires code approval, a person approves the code.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">06</div>
+        <div class="body">
+          <h3>Finish</h3>
+          <p>A person finishes the run. A red pipeline or open discussion threads prevent this. MergeWarden does not merge itself. Rework counts against a budget. When it is used up, the run escalates to a person.</p>
         </div>
       </div>
     </div>
@@ -407,40 +421,40 @@
       </div>
       <div class="attack-card">
         <h3>human</h3>
-        <p>Approves plan and code, confirms merge readiness, completes, aborts, grants exceptions. No other role may, and no role can give itself this right.</p>
+        <p>Approves plan and code, confirms that the code can be merged, finishes, aborts, grants exceptions. No other role may, and no role can give itself this right.</p>
       </div>
     </div>
     <p>Read more: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md#roles-and-approvals">Roles and approvals</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.en.md#approvals">Approvals in the guide</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/mcp.en.md">MCP server</a></p>
   </section>
 
   <section id="protection">
-    <p class="section-label">Attack → countermeasure</p>
+    <p class="section-label">Attacks and countermeasures</p>
     <h2>Five concrete cases</h2>
     <div class="attack-grid">
       <div class="attack-card">
         <h3>The agent reports "done" when it is not</h3>
         <p>A message or an entry in the state is meant to replace a check.</p>
-        <p class="counter"><strong>MergeWarden.</strong> The result comes from the run (tests, diff, pipeline), not from the agent's report.</p>
+        <p class="counter"><strong>Countermeasure:</strong> The result comes from the run (tests, diff, pipeline), not from the agent's report.</p>
       </div>
       <div class="attack-card">
         <h3>Plan changed after approval</h3>
         <p>An approved plan no longer matches the current content.</p>
-        <p class="counter"><strong>MergeWarden.</strong> The approval is bound to the confirmed state; a change voids it.</p>
+        <p class="counter"><strong>Countermeasure:</strong> The approval is bound to the confirmed state; a change voids it.</p>
       </div>
       <div class="attack-card">
         <h3>Tests get weakened</h3>
         <p>A test is deleted, disabled or an assertion weakened to turn everything green.</p>
-        <p class="counter"><strong>MergeWarden.</strong> Rules against deleted, disabled and weakened tests; "red before green"; protection of the tester's tests.</p>
+        <p class="counter"><strong>Countermeasure:</strong> Rules against deleted, disabled and weakened tests; "red before green"; protection of the tester's tests.</p>
       </div>
       <div class="attack-card">
         <h3>Rules changed in the agent's branch</h3>
         <p>The agent changes the configuration or the rules it is checked against.</p>
-        <p class="counter"><strong>MergeWarden.</strong> Configuration, rules, prompts and approval rules come from the base branch, never from the working tree.</p>
+        <p class="counter"><strong>Countermeasure:</strong> Configuration, rules, prompts and approval rules come from the base branch, never from the working tree.</p>
       </div>
       <div class="attack-card">
         <h3>Keys in texts or access to the Git host</h3>
         <p>A token ends up in a comment, or the agent uses the caller's token.</p>
-        <p class="counter"><strong>MergeWarden.</strong> A secret scan runs before every post; the agent is started without tokens and reaches the host only through a broker that holds them.</p>
+        <p class="counter"><strong>Countermeasure:</strong> A secret scan runs before every post; the agent is started without tokens and reaches the host only through a broker, a separate process that holds the tokens.</p>
       </div>
     </div>
     <p>Read more: <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/how-it-works.en.md#what-you-can-check">What you can check</a> · <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/guide.en.md#checks">Checks in the guide</a></p>
@@ -449,7 +463,6 @@
   <section id="limits">
     <p class="section-label">Limits</p>
     <h2>What MergeWarden does not do today</h2>
-    <p>These points are known and stated here on purpose.</p>
     <ul class="status-list">
       <li><strong>No sandbox.</strong> The agent runs with the caller's <code>HOME</code>. The filtered environment only keeps the Git host's tokens away.</li>
       <li><strong>The permission mode is no protection against prompt injection.</strong> It refuses what is not allowed, but not a text talking the agent into something that is allowed.</li>
@@ -463,7 +476,7 @@
 
   <section id="planned">
     <p class="section-label">Planned</p>
-    <h2>The answer to the limits</h2>
+    <h2>What is planned against these limits</h2>
     <p>These are no promises, and there is no date. A release always describes only what it can do.</p>
     <ul class="status-list">
       <li><strong>A sandbox based on OpenSandbox.</strong> The caller's files and keychain stay out of the agent's reach.</li>
@@ -491,9 +504,9 @@
 
   <section id="assessment">
     <p class="section-label">Assessment</p>
-    <h2>Why the direction is right</h2>
+    <h2>What the sources say</h2>
     <p>
-      The trade sources converge on the same line: control belongs in deterministic structures outside the
+      The sources agree on three points: control belongs in deterministic structures outside the
       agent, verification is the bottleneck, and approvals must be tied to objective signals. The page
       <a href="https://github.com/HenryJobst/mergewarden-releases/blob/main/docs/landscape-assessment.en.md">Assessment against the state of AI-assisted
       development</a> sets MergeWarden against these findings, with sources, their reliability and the places

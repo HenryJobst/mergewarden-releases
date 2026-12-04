@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ablauf eines Laufs — MergeWarden</title><link rel="canonical" href="https://mergewarden.de/workflow-vorschau/">
+<title>MergeWarden: Ablauf eines Durchlaufs</title><link rel="canonical" href="https://mergewarden.de/workflow-vorschau/">
 <link rel="alternate" hreflang="de" href="https://mergewarden.de/workflow-vorschau/">
 <link rel="alternate" hreflang="en" href="https://mergewarden.de/en/workflow-preview/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -85,8 +85,6 @@
   .workflow-diagramm-steuerung { display: flex; gap: 0.75rem; margin: 1rem 0; flex-wrap: wrap; }
   .workflow-diagramm-erzaehltext { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; min-height: 1.2em; }
   #workflow-mermaid-canvas {
-    border: 1px solid var(--border);
-    border-radius: 8px;
     min-height: 24rem;
     overflow-x: auto;
   }
@@ -122,13 +120,13 @@
 </nav>
 
 <main>
-  <h1>Ablauf eines Laufs</h1>
+  <h1>Ablauf eines Durchlaufs</h1>
 
   <p class="muted" style="color: var(--muted);">Zielbild nach der vollständigen Umsetzung. Mit ∗ markierte Schritte gibt es im aktuellen Release noch nicht.</p>
 
   <div id="workflow-mermaid-canvas"></div>
   <p class="diagram-caption sr-only">
-    Analyse, bei vagem Ticket eine Rückfrage (∗), Plan, Planprüfung und Plan-Freigabe durch einen Menschen. Mit Tester (optional, TDD) folgen Skelett, Übergabe, Schnittstellen-Review, Tests des Testers und der Rot-Nachweis. Danach Implementierung, Reparaturbefehle (∗), Tests, Mutationsbeleg, Review und Abnahme, ein optionaler Haltepunkt, Merge Request, Freigaberegeln, bedingte Code-Freigabe, Pipeline-Prüfung und der Abschluss durch einen Menschen. Nacharbeit führt zurück zur Analyse, auch nach dem Aufnehmen eines Pipeline-Ergebnisses (∗). Ein verbrauchtes Budget oder eine offene Frage führt in die Eskalation. Ein Abbruch ist jederzeit möglich.
+    Analyse, bei vagem Ticket eine Rückfrage (∗), Plan, Planprüfung und Plan-Freigabe durch einen Menschen. Mit Tester (optional, TDD) folgen Stubs, Übergabe an den Tester, Schnittstellen-Review, Tests des Testers und der Nachweis „rot vor grün“. Danach Implementierung, Reparaturbefehle (∗), Tests, Mutationstests, lokales Review und Abnahme, ein optionaler Haltepunkt, Merge Request, Freigaberegeln, bedingte Code-Freigabe, Pipeline-Review und der Abschluss durch einen Menschen. Nacharbeit führt zurück zur Analyse, auch nach dem Aufnehmen eines Pipeline-Ergebnisses (∗). Ein verbrauchtes Budget oder eine offene Frage führt in die Eskalation. Ein Abbruch ist jederzeit möglich.
   </p>
 
   <p style="color: var(--muted);">∗ Geplant und noch nicht umgesetzt. Das ist keine Zusage, und es gibt keinen Termin.</p>

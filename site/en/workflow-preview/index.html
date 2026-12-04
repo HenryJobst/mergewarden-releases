@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Course of a run — MergeWarden</title><link rel="canonical" href="https://mergewarden.de/en/workflow-preview/">
+<title>MergeWarden: Course of a run</title><link rel="canonical" href="https://mergewarden.de/en/workflow-preview/">
 <link rel="alternate" hreflang="de" href="https://mergewarden.de/workflow-vorschau/">
 <link rel="alternate" hreflang="en" href="https://mergewarden.de/en/workflow-preview/">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -85,8 +85,6 @@
   .workflow-diagramm-steuerung { display: flex; gap: 0.75rem; margin: 1rem 0; flex-wrap: wrap; }
   .workflow-diagramm-erzaehltext { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; min-height: 1.2em; }
   #workflow-mermaid-canvas {
-    border: 1px solid var(--border);
-    border-radius: 8px;
     min-height: 24rem;
     overflow-x: auto;
   }
@@ -128,7 +126,7 @@
 
   <div id="workflow-mermaid-canvas"></div>
   <p class="diagram-caption sr-only">
-    Analysis, a question for a vague ticket (∗), plan, plan check and plan approval by a human. With a tester (optional, TDD) come skeleton, handover, interface review, the tester's tests and the red proof. Then implementation, repair commands (∗), tests, mutation proof, review and acceptance, an optional hold, merge request, approval rules, conditional code approval, pipeline check and finishing by a human. Rework leads back to analysis, also after taking in a pipeline result (∗). A used up budget or an open question leads to escalation. A run can be aborted at any time.
+    Analysis, a question for a vague ticket (∗), plan, plan check and plan approval by a human. With a tester (optional, TDD) come skeleton, handover to the tester, interface review, the tester's tests and the proof of red before green. Then implementation, repair commands (∗), tests, mutation tests, local review and acceptance, an optional hold, merge request, approval rules, conditional code approval, pipeline review and finishing by a human. Rework leads back to analysis, also after taking in a pipeline result (∗). A used up budget or an open question leads to escalation. A run can be aborted at any time.
   </p>
 
   <p style="color: var(--muted);">∗ Planned and not implemented yet. This is not a promise, and there is no date.</p>
