@@ -2,8 +2,7 @@
 
 > [Deutsch](AGENTS.md) · **English**
 
-> **Draft.** Archive names, platforms and download links are not settled. This
-> file describes how an agent installs and uses MergeWarden once releases exist.
+> Status: version 0.1.0, 2026-12-04
 
 ## Purpose
 
@@ -16,8 +15,11 @@ program are not part of this repository.
 ## Install
 
 1. Download the archive of the latest release for your system from
-   [Releases](../../releases).
-2. Verify the checksum against the file in the release before running anything.
+   Releases. Archives are named
+   `mergewarden-<version>-<platform>.tar.gz`; platforms are `linux-x86_64`,
+   `linux-aarch64` and `macos-aarch64`.
+2. Verify the checksum against `SHA256SUMS` in the release
+   (`sha256sum --check --ignore-missing SHA256SUMS`) before running anything.
 3. Put `mergewarden` (command line) and `mergewarden-mcp` (MCP server) into a
    directory on the `PATH`.
 4. Check: `mergewarden --lang en status` in a project directory.
@@ -81,7 +83,8 @@ for agents.
 
 ## Further reading
 
-- User handbook, MCP server and glossary: not yet published in this repository.
+- [User handbook](docs/guide.en.md), [MCP server](docs/mcp.en.md) and
+  [glossary](docs/glossary.en.md).
 - Website: [mergewarden.de](https://mergewarden.de).
 
 ## License

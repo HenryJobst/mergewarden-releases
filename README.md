@@ -1,9 +1,7 @@
 <!-- badges:start -->
-![Tests](https://img.shields.io/badge/Tests-3189-blue)
-![Testbudget](https://img.shields.io/badge/Testbudget-25_s-blue)
-![Zeilenabdeckung](https://img.shields.io/badge/Coverage-92_%25-green)
-![AI-Kosten](https://img.shields.io/badge/AI_Kosten-rund_4650_USD-blueviolet)
-<!-- Downloads: folgen mit dem ersten Release -->
+[![AI Kosten](https://img.shields.io/badge/AI_Kosten-rund_4677_USD-blue)](docs/development-effort.md)
+[![Tests](https://img.shields.io/badge/Tests-3369-blue)](docs/development-effort.md)
+[![Zeilenabdeckung](https://img.shields.io/badge/Zeilenabdeckung-92_%25-green)](docs/development-effort.md)
 <!-- badges:end -->
 
 # MergeWarden: Programme
@@ -35,6 +33,15 @@ Jedes Release unter [Releases](../../releases) soll enthalten:
 Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.md](AGENTS.md).
 
 <!-- docs:start -->
+## Dokumentation
+
+- [Nutzerhandbuch](docs/guide.md)
+- [MCP-Server](docs/mcp.md)
+- [Glossar](docs/glossary.md)
+- [Sprache](docs/language.md)
+- [Funktionsweise und Vertrauensmodell](docs/how-it-works.md)
+- [Einordnung zum Stand der KI-gestützten Entwicklung](docs/landscape-assessment.md)
+- [Entwicklungsaufwand](docs/development-effort.md)
 <!-- docs:end -->
 
 ## Lizenz

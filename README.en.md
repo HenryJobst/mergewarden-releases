@@ -1,9 +1,7 @@
 <!-- badges:start -->
-![Tests](https://img.shields.io/badge/Tests-3189-blue)
-![Test budget](https://img.shields.io/badge/Test_budget-25_s-blue)
-![Line coverage](https://img.shields.io/badge/Coverage-92_%25-green)
-![AI costs](https://img.shields.io/badge/AI_costs-about_4650_USD-blueviolet)
-<!-- Downloads: follow with the first release -->
+[![AI cost](https://img.shields.io/badge/AI_cost-about_4677_USD-blue)](docs/development-effort.en.md)
+[![Tests](https://img.shields.io/badge/Tests-3369-blue)](docs/development-effort.en.md)
+[![Line coverage](https://img.shields.io/badge/Line_coverage-92_%25-green)](docs/development-effort.en.md)
 <!-- badges:end -->
 
 # MergeWarden: programs
@@ -34,6 +32,15 @@ Each release under [Releases](../../releases) is meant to contain:
 How an agent installs and uses MergeWarden is described in [AGENTS.en.md](AGENTS.en.md).
 
 <!-- docs:start -->
+## Documentation
+
+- [User handbook](docs/guide.en.md)
+- [MCP server](docs/mcp.en.md)
+- [Glossary](docs/glossary.en.md)
+- [Language](docs/language.en.md)
+- [How it works and the trust model](docs/how-it-works.en.md)
+- [Assessment against the state of AI-assisted development](docs/landscape-assessment.en.md)
+- [Development effort](docs/development-effort.en.md)
 <!-- docs:end -->
 
 ## License
