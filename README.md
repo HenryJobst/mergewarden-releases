@@ -18,6 +18,37 @@ This repository holds only what belongs to downloading and using the product: th
 built programs, their checksums and the license notices. The source code of
 MergeWarden lives in another, non-public repository.
 
+## What sets it apart
+
+Most guard rails for coding agents are instructions in a prompt. An agent can
+ignore them, misread them or talk its way around them. MergeWarden keeps the rules
+outside the agent, in code that the agent cannot change.
+
+- **Checks without a model.** The plan against the acceptance criteria, the tests,
+  the findings of a review and the gate before the merge are checked by
+  deterministic code. The same input gives the same result.
+- **Approvals only by people.** Plan, code, exceptions and finishing a run need the
+  role `human`. No agent role can give itself that right. An approval is bound to
+  the state it confirmed; if the plan changes afterwards, the approval is void.
+- **No credentials for the agent.** The agent starts without tokens for GitHub or
+  GitLab. A separate broker process holds them and talks to the host, and a secret
+  scan runs before anything is posted.
+- **Rules from the base branch.** Configuration, rules, prompts and approval rules
+  are read from the base branch, never from the agent's working tree. The agent
+  cannot change what it is checked against.
+- **Evidence instead of reports.** Whether something is done follows from the run:
+  tests that MergeWarden runs itself, the diff, the pipeline. Rules catch deleted,
+  disabled and weakened tests. With the optional tester role, tests have to fail
+  before the implementation and pass after it.
+- **Two programs, no service.** A command line and an MCP server offer the same
+  actions. No background service runs, and MergeWarden does not operate a hosted
+  service that executes your code.
+
+MergeWarden is not a sandbox: the agent runs with the rights of the person who
+starts it. Today the agent runs through Claude Code. What MergeWarden does not do
+yet, and what is planned against it, is listed under
+[Limits](docs/how-it-works.md#limits).
+
 ## Contents of a release
 
 Each release under [Releases](../../releases) has one archive per platform (Linux x86_64, Linux aarch64, macOS aarch64) with:

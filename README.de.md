@@ -19,6 +19,39 @@ Dieses Repository enthält nur, was zum Herunterladen und Nutzen gehört: die
 fertigen Programme, ihre Prüfsummen und die Lizenzhinweise. Der Quellcode von
 MergeWarden liegt in einem anderen, nicht öffentlichen Repository.
 
+## Was MergeWarden anders macht
+
+Die meisten Leitplanken für Coding-Agenten sind Anweisungen in einem Prompt. Ein
+Agent kann sie übergehen, missverstehen oder sich um sie herumreden. MergeWarden
+hält die Regeln außerhalb des Agenten, in Code, den der Agent nicht ändern kann.
+
+- **Prüfungen ohne Modell.** Den Plan gegen die Akzeptanzkriterien, die Tests, die
+  Befunde eines Reviews und die Prüfung vor dem Merge prüft deterministischer
+  Code. Dieselbe Eingabe ergibt dasselbe Ergebnis.
+- **Freigaben nur durch Menschen.** Plan, Code, Ausnahmen und der Abschluss eines
+  Durchlaufs brauchen die Rolle `human`. Keine Agentenrolle kann sich dieses Recht
+  selbst geben. Eine Freigabe ist an den bestätigten Stand gebunden; ändert sich
+  der Plan danach, ist sie ungültig.
+- **Keine Zugangsdaten für den Agenten.** Der Agent startet ohne Tokens für GitHub
+  oder GitLab. Ein eigener Broker-Prozess hält sie und spricht mit dem Host, und
+  vor jedem Beitrag läuft eine Geheimnisprüfung.
+- **Regeln aus dem Basis-Branch.** Konfiguration, Regeln, Prompts und
+  Freigaberegeln kommen aus dem Basis-Branch, nie aus dem Arbeitsbaum des
+  Agenten. Der Agent kann nicht ändern, wonach er geprüft wird.
+- **Nachweise statt Meldungen.** Ob etwas erledigt ist, ergibt sich aus dem
+  Durchlauf: aus Tests, die MergeWarden selbst ausführt, aus dem Diff und aus der
+  Pipeline. Regeln erkennen gelöschte, abgeschaltete und abgeschwächte Tests. Mit
+  der optionalen Rolle Tester müssen Tests vor der Implementierung fehlschlagen
+  und danach grün sein.
+- **Zwei Programme, kein Dienst.** Kommandozeile und MCP-Server bieten dieselben
+  Aktionen. Es läuft kein Hintergrunddienst, und MergeWarden betreibt keinen
+  gehosteten Dienst, der Ihren Code ausführt.
+
+MergeWarden ist keine Sandbox: Der Agent läuft mit den Rechten der Person, die ihn
+startet. Heute läuft der Agent über Claude Code. Was MergeWarden noch nicht
+leistet und was dagegen geplant ist, steht unter
+[Grenzen](docs/how-it-works.de.md#grenzen).
+
 ## Inhalt eines Releases
 
 Jedes Release unter [Releases](../../releases) enthält je Plattform (Linux x86_64, Linux aarch64, macOS aarch64) ein Archiv mit:
