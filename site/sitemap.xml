@@ -3,24 +3,28 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://mergewarden.de/de/</loc>
+    <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/"/>
   </url>
   <url>
     <loc>https://mergewarden.de/</loc>
+    <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/"/>
   </url>
   <url>
     <loc>https://mergewarden.de/de/workflow-vorschau/</loc>
+    <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/workflow-vorschau/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/workflow-preview/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/workflow-preview/"/>
   </url>
   <url>
     <loc>https://mergewarden.de/workflow-preview/</loc>
+    <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/workflow-vorschau/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/workflow-preview/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/workflow-preview/"/>
