@@ -7,6 +7,15 @@ Statische Seite für mergewarden.de, abgeleitet von der Vorlage `workbench-websi
 
 Ausgeliefert über GitHub Pages unter `mergewarden.de`. Der Workflow `pages` deployt bei jedem Push auf `site/**`.
 
+## Monitor
+
+`monitor/` (Englisch) und `de/monitor/` (Deutsch) beschreiben mergewarden-monitor, dessen Programme im Repository
+`HenryJobst/mergewarden-monitor-releases` liegen; `en/monitor/` leitet weiter. Die Download-Links stehen zwischen
+`<!-- download:start -->` und `<!-- download:end -->` und nennen die Version; sie werden bei jedem Release des
+Monitors erneuert. Die Kennzahlen (KI-Kosten, Tests, Abdeckung, Downloads, jeweils mit Datum) stehen zwischen
+`<!-- effort:start -->` und `<!-- effort:end -->`. Bis zum ersten Release stehen dort Platzhalter.
+`test/monitor-pages.test.js` prüft Sprachpaare, Marker, Verlinkung und Sitemap.
+
 ## Animierter Ablauf
 
 `workflow-preview/` und `de/workflow-vorschau/` zeigen den Ablauf eines Durchlaufs als
