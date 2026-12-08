@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mergewarden-monitor: All MergeWarden runs on one machine</title>
+<meta name="description" content="mergewarden-monitor shows and controls the MergeWarden runs of all repositories on one machine, through a dashboard, a command line and an MCP server.">
+<link rel="canonical" href="https://mergewarden.de/monitor/">
+<link rel="alternate" hreflang="de" href="https://mergewarden.de/de/monitor/">
+<link rel="alternate" hreflang="en" href="https://mergewarden.de/monitor/">
+<link rel="alternate" hreflang="x-default" href="https://mergewarden.de/monitor/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MergeWarden">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:url" content="https://mergewarden.de/monitor/">
+<meta property="og:title" content="mergewarden-monitor: All MergeWarden runs on one machine">
+<meta property="og:description" content="mergewarden-monitor shows and controls the MergeWarden runs of all repositories on one machine, through a dashboard, a command line and an MCP server.">
+<meta property="og:image" content="https://mergewarden.de/og-image-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="mergewarden-monitor: All MergeWarden runs on one machine">
+<meta name="twitter:description" content="mergewarden-monitor shows and controls the MergeWarden runs of all repositories on one machine, through a dashboard, a command line and an MCP server.">
+<meta name="twitter:image" content="https://mergewarden.de/og-image-en.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "mergewarden-monitor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS",
+  "description": "mergewarden-monitor shows and controls the MergeWarden runs of all repositories on one machine, through a dashboard, a command line and an MCP server.",
+  "url": "https://mergewarden.de/monitor/",
+  "downloadUrl": "https://github.com/HenryJobst/mergewarden-monitor-releases/releases/latest",
+  "license": "https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/LICENSE",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #111111;
+    --muted: #666666;
+    --border: #e4e4e4;
+    --nav-bg: rgba(255, 255, 255, 0.92);
+    --cta-primary-hover: #333;
+    --cta-secondary-hover: #f3f3f3;
+    --mono: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --fg: #f2f2f2;
+      --muted: #9a9a9a;
+      --border: #333333;
+      --nav-bg: rgba(18, 18, 18, 0.92);
+      --cta-primary-hover: #dddddd;
+      --cta-secondary-hover: #1e1e1e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--fg); }
+
+  nav {
+    position: sticky;
+    top: 0;
+    background: var(--nav-bg);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+  }
+  nav .inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  nav .brand { font-weight: 600; letter-spacing: -0.01em; text-decoration: none; }
+  nav .links { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.9rem; }
+  nav .links a { text-decoration: none; color: var(--muted); white-space: nowrap; }
+  nav .links a:hover { color: var(--fg); }
+
+  main { max-width: 760px; margin: 0 auto; padding: 0 1.5rem; }
+  section { padding: 4.5rem 0; border-bottom: 1px solid var(--border); }
+  section:last-of-type { border-bottom: none; }
+
+  .hero { padding-top: 4rem; }
+  .hero h1 {
+    font-size: 2.1rem;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    margin: 0 0 1.25rem;
+  }
+  .hero p.lead {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 34rem;
+    margin: 0 0 2rem;
+  }
+  ul.evidence {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding: 0;
+    margin: 0 0 2rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  ul.evidence li::before { content: "— "; }
+
+  .cta-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .cta {
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--fg);
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 0.95rem;
+  }
+  .cta.primary { background: var(--fg); color: var(--bg); }
+  .cta.primary:hover { background: var(--cta-primary-hover); }
+  .cta.secondary { color: var(--fg); }
+  .cta.secondary:hover { background: var(--cta-secondary-hover); }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 0.75rem;
+  }
+  h2 { font-size: 1.5rem; margin: 0 0 1.5rem; letter-spacing: -0.01em; }
+  h3 { font-size: 1.05rem; margin: 2rem 0 0.5rem; }
+  section p { max-width: 40rem; }
+
+  code { font-family: var(--mono); font-size: 0.88em; }
+  pre {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    margin: 0 0 1rem;
+  }
+  pre code { font-size: inherit; }
+
+  .status-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+  .status-list li { color: var(--muted); font-size: 0.95rem; max-width: 40rem; }
+  .status-list li strong { color: var(--fg); font-weight: 600; }
+
+  footer {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  footer .footer-links { display: flex; gap: 1rem; }
+
+  @media (max-width: 560px) {
+    .hero h1 { font-size: 1.7rem; }
+    nav .links { gap: 0.9rem; font-size: 0.85rem; }
+    section { padding: 3rem 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <a class="brand" href="/">MergeWarden</a>
+    <div class="links">
+      <a href="#top">Monitor</a>
+      <a href="#download">Download</a>
+      <a href="#quickstart">Quick start</a>
+      <a href="#compatibility">Compatibility</a>
+      <a href="#effort">Effort</a>
+      <a href="#license">License</a>
+      <a href="/de/monitor/">Deutsch</a>
+      <a href="mailto:github@jobst-berlin.de">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+  <section class="hero" id="top">
+    <p class="section-label">mergewarden-monitor</p>
+    <h1>All MergeWarden runs<br>on one machine, in one place.</h1>
+    <p class="lead">
+      The monitor reads the runs of all repositories below one root directory. It starts and stops several
+      MergeWarden instances, each in a worktree of its own, and keeps a limit and a budget over all of them.
+    </p>
+    <p class="lead">
+      The same actions are available through a dashboard, a command line and an MCP server.
+    </p>
+    <ul class="evidence">
+      <li>Runs locally, no hosted service</li>
+      <li>Reads the runs, never writes them</li>
+      <li>A watching agent can be limited to reading</li>
+    </ul>
+    <div class="cta-row">
+      <a class="cta primary" href="#download">Download the programs</a>
+      <a class="cta secondary" href="#quickstart">Quick start</a>
+    </div>
+  </section>
+
+  <section id="download">
+    <p class="section-label">Download</p>
+    <h2>Two programs for Linux and macOS</h2>
+    <p>
+      <code>mergewarden-monitor</code> (dashboard and command line) and <code>monitor-mcp</code> (MCP server over
+      stdio) come as one archive per platform, with checksums, under
+      <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/releases">Releases</a>. The monitor
+      starts <code>mergewarden</code> and reads its runs, so <a href="/#download">MergeWarden</a> has to be installed
+      as well.
+    </p>
+    <p>
+      <a class="cta primary" href="https://github.com/HenryJobst/mergewarden-monitor-releases/releases/latest">Download the latest version</a>
+    </p>
+    <!-- download:start -->
+    <p><strong>No release yet.</strong> The first version, 0.1.0, will appear under
+      <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/releases">Releases</a>.</p>
+    <!-- download:end -->
+    <p>
+      Every archive holds both programs, the <code>LICENSE</code> and the license notices of the libraries used
+      (<code>NOTICE</code>). Check the archive before running anything:
+      <code>sha256sum --check --ignore-missing SHA256SUMS</code>. How an agent installs and uses the programs is
+      described in <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/AGENTS.md">AGENTS.md</a>.
+    </p>
+  </section>
+
+  <section id="quickstart">
+    <p class="section-label">Quick start</p>
+    <h2>Dashboard, command line, MCP server</h2>
+    <p>Put <code>mergewarden-monitor</code> and <code>monitor-mcp</code> into a directory on the <code>PATH</code>.</p>
+
+    <h3>Dashboard</h3>
+    <pre><code>mergewarden-monitor serve --root ~/code</code></pre>
+    <p>
+      Then open <code>http://127.0.0.1:8080</code>. The dashboard lists the runs of all repositories below
+      <code>~/code</code> with their phase, and the instances the monitor started.
+    </p>
+
+    <h3>Command line</h3>
+    <pre><code>mergewarden-monitor list
+mergewarden-monitor start ~/code/app 42 --budget 5
+mergewarden-monitor tail &lt;pid&gt;
+mergewarden-monitor stop &lt;pid&gt;</code></pre>
+    <p>
+      <code>start</code> starts a MergeWarden instance for ticket 42 in a worktree of its own, with a budget in
+      dollars. <code>list</code> and <code>watch</code> show what runs.
+    </p>
+
+    <h3>MCP server</h3>
+    <pre><code>{
+  "mcpServers": {
+    "monitor": {
+      "command": "monitor-mcp",
+      "args": ["--lang", "en", "--read-only"]
+    }
+  }
+}</code></pre>
+    <p>
+      <code>monitor-mcp</code> offers the same actions as tools. The monitor acts for the person: without
+      <code>--read-only</code> an agent can start instances and give MergeWarden commands with the role
+      <code>human</code>. Leave the option out only if the agent should do that on your behalf.
+    </p>
+    <p>
+      Read more: <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/docs/manual.md">Manual</a>
+      · <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/docs/mcp.md">MCP server</a>
+      · <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/docs/glossary.md">Glossary</a>
+      · <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/SECURITY.md">Security</a>
+    </p>
+  </section>
+
+  <section id="compatibility">
+    <p class="section-label">Compatibility</p>
+    <h2>Which MergeWarden versions fit</h2>
+    <p>
+      The monitor reads the run format that MergeWarden writes and refuses a version it does not know, naming the
+      path and the version. The section of each release in the
+      <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/CHANGELOG.md">release notes</a>
+      names the version of the run format and the MergeWarden versions that write it.
+    </p>
+  </section>
+
+<!-- effort:start -->
+  <section id="effort">
+    <p class="section-label">Development effort</p>
+    <h2>What has gone into the monitor so far</h2>
+    <p>AI cost, tests, line coverage and downloads appear here with the first release, each with its date.</p>
+  </section>
+<!-- effort:end -->
+
+  <section id="license">
+    <p class="section-label">License</p>
+    <h2>Free to use, source not open</h2>
+    <p>
+      The monitor is licensed under the
+      <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/LICENSE">Functional Source
+      License 1.1, Apache 2.0 Future License</a> (<code>FSL-1.1-ALv2</code>), like MergeWarden. It permits any
+      non-commercial use and any commercial use that does not compete with the product. Two years after a version
+      is released, Apache 2.0 additionally applies to that version. The source code is not included.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <span>MergeWarden © 2026</span>
+  <a href="mailto:github@jobst-berlin.de">github@jobst-berlin.de</a>
+  <div class="footer-links">
+    <a href="/">MergeWarden</a>
+    <a href="/imprint/">Imprint</a>
+    <a href="/privacy/">Privacy</a>
+  </div>
+</footer>
+
+</body>
+</html>

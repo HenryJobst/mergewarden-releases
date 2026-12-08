@@ -29,4 +29,18 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/workflow-preview/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/workflow-preview/"/>
   </url>
+  <url>
+    <loc>https://mergewarden.de/de/monitor/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/monitor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/monitor/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/monitor/"/>
+  </url>
+  <url>
+    <loc>https://mergewarden.de/monitor/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mergewarden.de/de/monitor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mergewarden.de/monitor/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mergewarden.de/monitor/"/>
+  </url>
 </urlset>
