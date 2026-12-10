@@ -5,7 +5,7 @@
 [![Downloads](https://img.shields.io/badge/Downloads-1-blue)](docs/development-effort.md)
 <!-- badges:end -->
 
-# MergeWarden: programs
+# MergeWarden - Releases
 
 > [Deutsch](README.de.md) · **English**
 
