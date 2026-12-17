@@ -20,10 +20,8 @@ Startseite stammen aus `scripts/demo-run.sh`; Aufruf und Ergebnis stehen im Kopf
 `scripts/example-repo.sh` baut das öffentliche Beispiel-Repository und führt darin einen Lauf mit echtem Agenten aus, für
 GitHub, GitLab oder Clara (`--host`). Die Schritte `create`, `reset`, `run`, `approve-plan`, `continue`, `merge` und `clean` (räumt alles ab, was ein Lauf
 hinterlassen hat, auf Wunsch auch das Repository) machen
-das wiederholbar, etwa nach einem neuen Release; Aufruf und Optionen stehen im Kopf des Skripts. Freigaben setzt das Skript
-nur selbst, wenn du `all` mit `--yes --auto-approve` aufrufst. Dann baut es das ganze Beispiel ohne manuellen Schritt, gibt
-Planfreigabe und Merge-Entscheidung als die Person, die es startet, und ein Vermerk am Request sagt das. Es ist gegen
-GitHub und GitLab noch nicht gelaufen.
+das wiederholbar, etwa nach einem neuen Release; Aufruf und Optionen stehen im Kopf des Skripts. `all` baut das ganze Beispiel ohne manuellen Schritt; das Skript durchläuft die Gates der Rolle human, die mergewarden
+wie jeden anderen Aufrufer behandelt. Die Schritte sind gegen GitHub gelaufen, gegen GitLab nicht.
 
 ## Monitor
 

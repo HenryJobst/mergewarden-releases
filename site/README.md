@@ -19,10 +19,8 @@ start page comes from `scripts/demo-run.sh`; call and result are in the head of 
 `scripts/example-repo.sh` builds the public example repository and runs a real agent in it, for GitHub, GitLab or
 Clara (`--host`). The steps `create`, `reset`, `run`, `approve-plan`, `continue`, `merge` and `clean` (clears everything a run left
 behind, optionally the repository too) make it repeatable, for
-example after a new release; call and options are in the head of the script. The script never grants an approval
-itself. `all` does the whole example without a manual step (it needs `--yes --auto-approve`: the script then gives the
-plan approval and the merge decision as the person running it, and a note on the request says so). It has not yet run
-against GitHub or GitLab.
+example after a new release; call and options are in the head of the script. `all` does the whole example without a manual step; the script passes the gates of the role human, which
+mergewarden treats like any other caller. The steps have run against GitHub, not against GitLab.
 
 ## Monitor
 

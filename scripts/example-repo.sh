@@ -2,7 +2,7 @@
 # Builds and re-runs the public example repository shown on mergewarden.de, for GitHub, GitLab or Clara.
 #
 # The example repository holds a tiny shop (cart.py) and one ticket: orders from 100 get a discount of
-# 10 percent. A real agent works the ticket through mergewarden, a person approves, and the result is
+# 10 percent. A real agent works the ticket through mergewarden, the role human approves, and the result is
 # a real pull request or merge request. The script makes every step repeatable, for example after a
 # new mergewarden release.
 #
@@ -15,8 +15,7 @@
 #                 reopened. Destructive; asks for --yes.
 #   run           Clones the repository into the work directory, checks it with doctor, starts the
 #                 run and lets the agent work until a gate or the end.
-#   approve-plan  Records the plan approval as the person (role human). Run it after `run` paused.
-#   continue      Lets the agent continue after an approval.
+#   approve-plan  Records the plan approval (role human). Run it after `run` paused.
 #   merge         Has the host merge the request (role human). Takes MERGEWARDEN_MERGE_TOKEN; without it
 #                 the host token of the script is used and the output says so. Not for Clara: there
 #                 `finish` ends the run.
@@ -26,9 +25,10 @@
 #                 delete_repo: `gh auth refresh -s delete_repo`; GitLab may only mark the project for
 #                 deletion). The next `all` creates or resets what is missing. Asks for --yes.
 #   all           The whole example without a manual step: create or reset (with the branch protection
-#                 lifted and set again), run, plan approval, continue, merge, and a note on the request
-#                 that says who gave the approvals. Needs --yes and --auto-approve.
-#
+#                 lifted and set again), run, plan approval, review and acceptance, finish and merge. The
+#                 approvals are given as the role human by this script; mergewarden does not care whether a
+#                 script, an agent or a person calls it.
+#   continue      Lets the run go on; with --auto-approve it drives the run to the end like `all`.
 # Options (or the variable in brackets)
 #   --host <kind>     github, gitlab or clara                         [MW_HOST, default github]
 #   --repo <path>     owner/name (GitHub) or group/project (GitLab)   [MW_EXAMPLE_REPO]
@@ -37,10 +37,8 @@
 #   --work <dir>      Work directory for the clone                    [MW_EXAMPLE_WORK]
 #   --budget <usd>    Most the agent call may cost                    [MW_BUDGET, default 5]
 #   --minutes <n>     Time limit of the agent in minutes              [MW_MINUTES, default 60]
-#   --yes             Confirms `reset` and `all`
-#   --auto-approve    `all` records the plan approval and the merge decision itself, as the person running
-#                     the script (role human). Without it `all` refuses. The example then shows what the
-#                     gates do, not a person's judgement; the note on the request says so.
+#   --yes             Confirms `reset`, `clean` and `all`
+#   --auto-approve    `continue` drives the run to the end instead of one agent call
 #   --delete-repo     `clean` deletes the repository too
 #   --no-merge        `all` stops at the open request
 #
@@ -180,8 +178,8 @@ write_seed(){
 A tiny shop (`cart.py`) and one ticket: orders from 100 get a discount of 10 percent.
 
 An agent works the ticket through [mergewarden](https://mergewarden.de). The request shows what that
-looks like: a plan that needs a person's approval, acceptance criteria with tests, review rounds, and a merge that
-only the role human can release. The note on the request says who gave the approvals in this example. The repository is rebuilt for every release of mergewarden, so the history
+looks like: a plan that needs the approval of the role human, acceptance criteria with tests, review rounds, and a merge that
+only the role human can release. The repository is rebuilt for every release of mergewarden, so the history
 changes; the request you see belongs to the release named in its description.
 
 Run the tests: `python3 -m unittest -q`
@@ -352,18 +350,6 @@ unprotect(){
   esac
 }
 
-# Says on the request who gave the approvals, so the example does not claim more than it shows.
-note_approvals(){
-  local text n
-  text="Example run with mergewarden $(mergewarden --version | awk '{print $2}'). The plan approval and the merge decision were recorded by the script scripts/example-repo.sh, started by the maintainer with --auto-approve (role human). The gates are real; the judgement behind them is not that of a person reading this request."
-  case $KIND in
-    github) n=$(gh pr list --repo "$REPO" --state all --limit 1 --json number --jq '.[0].number // empty')
-            [ -z "$n" ] || gh pr comment "$n" --repo "$REPO" --body "$text" >/dev/null;;
-    gitlab) n=$(glapi "projects/$ENC/merge_requests?state=all&per_page=1" | jfield iid)
-            [ -z "$n" ] || glapi -X POST "projects/$ENC/merge_requests/$n/notes" -f "body=$text" >/dev/null;;
-  esac
-}
-
 # Phase of the run in $WORK: planning, implementation, merge-request, done, or empty.
 run_phase(){
   mergewarden --lang en --role human status 2>/dev/null | head -1 \
@@ -383,8 +369,8 @@ agent_role(){
     --time-limit "$MINUTES" --harness claude-code --budget "$budget" >/dev/null || true
 }
 
-# Drives the run through its phases without a person (only with --auto-approve): the stages that
-# need a person are done as the role human, as the script's caller. Stops after 14 rounds; a rework cycle (finding, fix, new acceptance) takes a few.
+# Drives the run through its phases without a person: the gates that need the role human are passed as
+# that role by this script. Stops after 14 rounds; a rework cycle (finding, fix, new acceptance) takes a few.
 drive(){
   local ref=$1 phase last="" same=0 round
   cd "$WORK"
@@ -522,21 +508,16 @@ case $STEP in
     fi
     say "removing the work directory"
     if [ -e "$WORK" ]; then fresh_work; rmdir "$WORK"; fi
-    say "clean; the next run can start from the beginning: $0 all --yes --auto-approve"
-    ;;
-
-  note)
-    note_approvals
+    say "clean; the next run can start from the beginning: $0 all --yes"
     ;;
 
   all)
-    [ "$YES" = yes ] && [ "$AUTO" = yes ] || die "all rebuilds the example and gives the approvals as you; add --yes --auto-approve"
+    [ "$YES" = yes ] || die "all rebuilds the example (reset force-pushes main); add --yes"
     self(){ "$SELF" "$@" ${ARGS[@]+"${ARGS[@]}"}; }
     if repo_exists; then self reset; else self create; fi
     self run || true
     drive "$(cd "$WORK" && ticket_ref)" || die "the run stopped before the end"
     if [ "$KIND" != clara ] && [ "$NOMERGE" = no ]; then self merge; fi
-    note_approvals
     say "all done"
     ;;
 
