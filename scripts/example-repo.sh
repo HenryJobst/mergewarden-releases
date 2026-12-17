@@ -48,7 +48,7 @@ set -euo pipefail
 KIND=${MW_HOST:-github}
 REPO=${MW_EXAMPLE_REPO:-}
 GLHOST=${MW_GITLAB_HOST:-gitlab.com}
-WORK=${MW_EXAMPLE_WORK:-${TMPDIR:-/tmp}/mergewarden-example}
+WORK=${MW_EXAMPLE_WORK:-${XDG_CACHE_HOME:-$HOME/.cache}/mergewarden-example}
 BIN=${MW_BIN:-}
 BUDGET=${MW_BUDGET:-5}
 MINUTES=${MW_MINUTES:-60}
@@ -112,6 +112,33 @@ gitx(){
 # GitLab API through glab (the token stays in glab's environment)
 glapi(){ glab api --hostname "$GLHOST" "$@"; }
 jfield(){ python3 -I -c 'import json,sys;d=json.load(sys.stdin);print(" ".join(str(x.get(sys.argv[1],"")) for x in d))' "$1"; }
+
+# Picks the ticket that this script wrote: made by the current user (the callers filter by author) and with
+# exactly our text. A ticket of a stranger with the same title never gets to the agent. Reads JSON on stdin;
+# $1 names the number field, $2 the text field.
+own_ticket(){
+  MW_BODY=$TICKET_BODY python3 -I -c 'import json,os,sys
+n,b=sys.argv[1:3]
+for x in json.load(sys.stdin):
+    if (x.get(b) or "").strip()==os.environ["MW_BODY"].strip():
+        print(x[n]); break' "$1" "$2"
+}
+
+# The work directory has to be ours, and (not for Clara) has to come from the example repository.
+check_work(){
+  [ -d "$WORK/.git" ] || die "no repository in $WORK; run first"
+  [ -O "$WORK" ] || die "$WORK is not owned by you"
+  [ "$KIND" = clara ] || [ "$(git -C "$WORK" remote get-url origin 2>/dev/null)" = "$REMOTE" ] \
+    || die "origin of $WORK is not $REMOTE"
+}
+
+# Empties $WORK, but only when it is empty or marked as a work directory of this script.
+fresh_work(){
+  if [ -e "$WORK" ] && [ -n "$(ls -A "$WORK" 2>/dev/null)" ] && [ ! -e "$WORK/.git/mw-example" ]; then
+    die "$WORK exists and is not a work directory of this script; remove it or pass another --work"
+  fi
+  rm -rf "$WORK"; mkdir -p "$WORK"; chmod 700 "$WORK"
+}
 
 # --- seed ----------------------------------------------------------------------------------------
 
@@ -188,7 +215,7 @@ E
 push_seed(){
   local tmp
   if [ "$KIND" = clara ]; then
-    rm -rf "$WORK"; mkdir -p "$WORK"; ( cd "$WORK" && git init -q -b main && write_seed && seed_commit )
+    fresh_work; ( cd "$WORK" && git init -q -b main && touch .git/mw-example && write_seed && seed_commit )
     return
   fi
   tmp=$(mktemp -d)
@@ -225,7 +252,7 @@ ensure_ticket(){
   local n
   case $KIND in
     github)
-      n=$(gh issue list --repo "$REPO" --state all --search "\"$TICKET_TITLE\" in:title" --json number --jq '.[0].number // empty')
+      n=$(gh issue list --repo "$REPO" --state all --author "@me" --search "\"$TICKET_TITLE\" in:title" --json number,body | own_ticket number body)
       if [ -n "$n" ]; then
         gh issue edit "$n" --repo "$REPO" --title "$TICKET_TITLE" --body "$TICKET_BODY" >/dev/null
         gh issue reopen "$n" --repo "$REPO" >/dev/null 2>&1 || true
@@ -234,7 +261,7 @@ ensure_ticket(){
       fi
       echo "$n";;
     gitlab)
-      n=$(glapi "projects/$ENC/issues?state=all&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | jfield iid | awk '{print $1}')
+      n=$(glapi "projects/$ENC/issues?state=all&scope=created_by_me&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | own_ticket iid description)
       if [ -n "$n" ]; then
         glapi -X PUT "projects/$ENC/issues/$n" -f "title=$TICKET_TITLE" -f "description=$TICKET_BODY" -f state_event=reopen >/dev/null
       else
@@ -249,8 +276,8 @@ ensure_ticket(){
 ticket_ref(){
   local n
   case $KIND in
-    github) gh issue list --repo "$REPO" --state all --search "\"$TICKET_TITLE\" in:title" --json number --jq '.[0].number // empty';;
-    gitlab) n=$(glapi "projects/$ENC/issues?state=all&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | jfield iid | awk '{print $1}')
+    github) gh issue list --repo "$REPO" --state all --author "@me" --search "\"$TICKET_TITLE\" in:title" --json number,body | own_ticket number body;;
+    gitlab) n=$(glapi "projects/$ENC/issues?state=all&scope=created_by_me&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | own_ticket iid description)
             [ -z "$n" ] || echo "gitlab:$GLHOST/$REPO#$n";;
     clara) echo "clara:CLARA-1";;
   esac
@@ -320,14 +347,14 @@ case $STEP in
     fi
     push_seed
     say "ticket $(ensure_ticket)"
-    [ "$KIND" = clara ] || rm -rf "$WORK"
+    [ "$KIND" = clara ] || { fresh_work; rmdir "$WORK"; }
     [ "$KIND" = clara ] || say "protect main again if you lifted it"
     say "done; next: $0 run --host $KIND"
     ;;
 
   run)
     REF=$(ticket_ref); [ -n "$REF" ] || die "no ticket found; use create or reset"
-    if [ "$KIND" != clara ]; then rm -rf "$WORK"; gitx clone -q "$REMOTE" "$WORK"; fi
+    if [ "$KIND" != clara ]; then fresh_work; gitx clone -q "$REMOTE" "$WORK"; touch "$WORK/.git/mw-example"; fi
     [ -d "$WORK/.git" ] || die "no repository in $WORK; use create"
     cd "$WORK"
     say "doctor"
@@ -339,21 +366,21 @@ case $STEP in
     ;;
 
   approve-plan)
-    [ -d "$WORK/.git" ] || die "no repository in $WORK; run first"
+    check_work
     cd "$WORK"
     mergewarden --lang en --role human approve-plan
     say "now: $0 continue --host $KIND"
     ;;
 
   continue)
-    [ -d "$WORK/.git" ] || die "no repository in $WORK; run first"
+    check_work
     cd "$WORK"
     agent "$(ticket_ref)"
     ;;
 
   merge)
     [ "$KIND" != clara ] || die "Clara has no request to merge; end the run with finish"
-    [ -d "$WORK/.git" ] || die "no clone in $WORK; run first"
+    check_work
     [ -n "${MERGEWARDEN_MERGE_TOKEN:-}" ] || die "MERGEWARDEN_MERGE_TOKEN is not set"
     cd "$WORK"
     mergewarden --lang en --role human confirm-merge-ready
