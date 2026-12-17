@@ -285,7 +285,7 @@ ensure_ticket(){
       else
         n=$(gh issue create --repo "$REPO" --title "$TICKET_TITLE" --body "$TICKET_BODY" | sed 's|.*/||')
       fi
-      echo "$n";;
+      echo "github:$REPO#$n";;
     gitlab)
       n=$(glapi "projects/$ENC/issues?state=all&scope=created_by_me&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | own_ticket iid description title)
       if [ -n "$n" ]; then
@@ -302,7 +302,8 @@ ensure_ticket(){
 ticket_ref(){
   local n
   case $KIND in
-    github) gh issue list --repo "$REPO" --state all --author "@me" --limit 100 --json number,body | own_ticket number body;;
+    github) n=$(gh issue list --repo "$REPO" --state all --author "@me" --limit 100 --json number,body | own_ticket number body)
+            [ -z "$n" ] || echo "github:$REPO#$n";;
     gitlab) n=$(glapi "projects/$ENC/issues?state=all&scope=created_by_me&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | own_ticket iid description)
             [ -z "$n" ] || echo "gitlab:$GLHOST/$REPO#$n";;
     clara) echo "clara:CLARA-1";;
@@ -460,10 +461,6 @@ case $STEP in
     mergewarden --lang en --role human doctor || echo "(doctor reported findings; read them before you go on)"
     say "start $REF"
     mergewarden --lang en --role developer start "$REF"
-    if [ "$KIND" != clara ]; then
-      # mergewarden takes the ticket text from the run directory; this script is the one that supplies it
-      printf '# %s\n\n%s' "$TICKET_TITLE" "$TICKET_BODY" > "$(ls -d .mergewarden/runs/*/ | head -1)ticket.md"
-    fi
     say "agent (budget $BUDGET USD, $MINUTES minutes); it stops at the plan gate"
     agent "$REF"
     ;;
