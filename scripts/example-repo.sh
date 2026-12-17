@@ -20,6 +20,11 @@
 #   merge         Has the host merge the request (role human). Takes MERGEWARDEN_MERGE_TOKEN; without it
 #                 the host token of the script is used and the output says so. Not for Clara: there
 #                 `finish` ends the run.
+#   clean         Clears everything a run left behind, so the next run starts from the beginning: open
+#                 requests are closed, mergewarden/* branches are deleted, the work directory is removed.
+#                 With --delete-repo the repository itself is deleted as well (GitHub needs the scope
+#                 delete_repo: `gh auth refresh -s delete_repo`; GitLab may only mark the project for
+#                 deletion). The next `all` creates or resets what is missing. Asks for --yes.
 #   all           The whole example without a manual step: create or reset (with the branch protection
 #                 lifted and set again), run, plan approval, continue, merge, and a note on the request
 #                 that says who gave the approvals. Needs --yes and --auto-approve.
@@ -36,6 +41,7 @@
 #   --auto-approve    `all` records the plan approval and the merge decision itself, as the person running
 #                     the script (role human). Without it `all` refuses. The example then shows what the
 #                     gates do, not a person's judgement; the note on the request says so.
+#   --delete-repo     `clean` deletes the repository too
 #   --no-merge        `all` stops at the open request
 #
 # Differences between the hosts
@@ -63,13 +69,14 @@ MINUTES=${MW_MINUTES:-60}
 YES=no
 AUTO=no
 NOMERGE=no
+DELREPO=no
 TICKET_TITLE="Discount on the cart total"
 TICKET_BODY=$'Orders from 100 get a discount of 10 percent.\n\n## Acceptance criteria\n\n- A total of 100 or more is reduced by 10 percent.\n- A total below 100 stays unchanged.\n'
 
 die(){ echo "error: $*" >&2; exit 1; }
 say(){ echo "==> $*"; }
 
-STEP=${1:-}; [ -n "$STEP" ] || { sed -n '2,56p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+STEP=${1:-}; [ -n "$STEP" ] || { sed -n '2,62p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 shift
 ARGS=("$@")
 while [ $# -gt 0 ]; do
@@ -84,6 +91,7 @@ while [ $# -gt 0 ]; do
     --yes) YES=yes; shift;;
     --auto-approve) AUTO=yes; shift;;
     --no-merge) NOMERGE=yes; shift;;
+    --delete-repo) DELREPO=yes; shift;;
     *) die "unknown option: $1";;
   esac
 done
@@ -432,6 +440,24 @@ case $STEP in
     mergewarden --lang en --role human merge
     ;;
 
+  clean)
+    [ "$YES" = yes ] || die "clean closes requests and removes branches and the work directory; add --yes"
+    if [ "$KIND" != clara ] && repo_exists; then
+      say "closing open requests"; close_requests
+      say "deleting mergewarden/* branches"; delete_branches
+      if [ "$DELREPO" = yes ]; then
+        say "deleting the repository"
+        case $KIND in
+          github) gh repo delete "$REPO" --yes || die "deleting failed; grant the scope with: gh auth refresh -s delete_repo";;
+          gitlab) glapi -X DELETE "projects/$ENC" >/dev/null;;
+        esac
+      fi
+    fi
+    say "removing the work directory"
+    if [ -e "$WORK" ]; then fresh_work; rmdir "$WORK"; fi
+    say "clean; the next run can start from the beginning: $0 all --yes --auto-approve"
+    ;;
+
   all)
     [ "$YES" = yes ] && [ "$AUTO" = yes ] || die "all rebuilds the example and gives the approvals as you; add --yes --auto-approve"
     self(){ "$0" "$@" ${ARGS[@]+"${ARGS[@]}"}; }
@@ -449,5 +475,5 @@ case $STEP in
     say "all done"
     ;;
 
-  *) die "unknown step: $STEP (create, reset, run, approve-plan, continue, merge, all)";;
+  *) die "unknown step: $STEP (create, reset, run, approve-plan, continue, merge, clean, all)";;
 esac
