@@ -58,6 +58,7 @@
 # throw-away askpass helper; it is never written to a file or a command line. The agent itself gets no
 # token; mergewarden agent keeps it in the broker.
 set -euo pipefail
+SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 
 KIND=${MW_HOST:-github}
 REPO=${MW_EXAMPLE_REPO:-}
@@ -71,7 +72,7 @@ AUTO=no
 NOMERGE=no
 DELREPO=no
 TICKET_TITLE="Discount on the cart total"
-TICKET_BODY=$'Orders from 100 get a discount of 10 percent.\n\n## Acceptance criteria\n\n- A total of 100 or more is reduced by 10 percent.\n- A total below 100 stays unchanged.\n'
+TICKET_BODY=$'Orders from 100 get a discount of 10 percent.\n\n## Umfang\n\n- cart.py\n- test_cart.py\n- README.md\n\n## Abnahmekriterien\n\n- A total of 100 or more is reduced by 10 percent.\n- A total below 100 stays unchanged.\n'
 
 die(){ echo "error: $*" >&2; exit 1; }
 say(){ echo "==> $*"; }
@@ -138,11 +139,16 @@ jfield(){ python3 -I -c 'import json,sys;d=json.load(sys.stdin);print(" ".join(s
 # exactly our text. A ticket of a stranger with the same title never gets to the agent. Reads JSON on stdin;
 # $1 names the number field, $2 the text field.
 own_ticket(){
-  MW_BODY=$TICKET_BODY python3 -I -c 'import json,os,sys
+  MW_BODY=$TICKET_BODY MW_TITLE=$TICKET_TITLE python3 -I -c 'import json,os,sys
 n,b=sys.argv[1:3]
+by_title=len(sys.argv)>3          # a third argument names the title field: match by title, to update an old text
 for x in json.load(sys.stdin):
-    if (x.get(b) or "").strip()==os.environ["MW_BODY"].strip():
-        print(x[n]); break' "$1" "$2"
+    if by_title:
+        ok=(x.get(sys.argv[3]) or "").strip()==os.environ["MW_TITLE"]
+    else:
+        ok=(x.get(b) or "").strip()==os.environ["MW_BODY"].strip()
+    if ok:
+        print(x[n]); break' "$@"
 }
 
 # The work directory has to be ours, and (not for Clara) has to come from the example repository.
@@ -240,8 +246,9 @@ push_seed(){
     return
   fi
   tmp=$(mktemp -d)
-  ( cd "$tmp" && git init -q -b main && write_seed && seed_commit \
-      && git remote add origin "$REMOTE" && gitx push -q --force origin main )
+  # the remote is set before init, so that init can create the labels at the host
+  ( cd "$tmp" && git init -q -b main && git remote add origin "$REMOTE" && write_seed \
+      && seed_commit && gitx push -q --force origin main )
   rm -rf "$tmp"
 }
 
@@ -273,7 +280,7 @@ ensure_ticket(){
   local n
   case $KIND in
     github)
-      n=$(gh issue list --repo "$REPO" --state all --author "@me" --search "\"$TICKET_TITLE\" in:title" --json number,body | own_ticket number body)
+      n=$(gh issue list --repo "$REPO" --state all --author "@me" --limit 100 --json number,body,title | own_ticket number body title)
       if [ -n "$n" ]; then
         gh issue edit "$n" --repo "$REPO" --title "$TICKET_TITLE" --body "$TICKET_BODY" >/dev/null
         gh issue reopen "$n" --repo "$REPO" >/dev/null 2>&1 || true
@@ -282,7 +289,7 @@ ensure_ticket(){
       fi
       echo "$n";;
     gitlab)
-      n=$(glapi "projects/$ENC/issues?state=all&scope=created_by_me&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | own_ticket iid description)
+      n=$(glapi "projects/$ENC/issues?state=all&scope=created_by_me&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | own_ticket iid description title)
       if [ -n "$n" ]; then
         glapi -X PUT "projects/$ENC/issues/$n" -f "title=$TICKET_TITLE" -f "description=$TICKET_BODY" -f state_event=reopen >/dev/null
       else
@@ -297,7 +304,7 @@ ensure_ticket(){
 ticket_ref(){
   local n
   case $KIND in
-    github) gh issue list --repo "$REPO" --state all --author "@me" --search "\"$TICKET_TITLE\" in:title" --json number,body | own_ticket number body;;
+    github) gh issue list --repo "$REPO" --state all --author "@me" --limit 100 --json number,body | own_ticket number body;;
     gitlab) n=$(glapi "projects/$ENC/issues?state=all&scope=created_by_me&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | own_ticket iid description)
             [ -z "$n" ] || echo "gitlab:$GLHOST/$REPO#$n";;
     clara) echo "clara:CLARA-1";;
@@ -331,7 +338,7 @@ delete_branches(){
 # Branch protection of main: a request is required, nobody pushes to main directly.
 protect(){
   case $KIND in
-    github) printf '%s' '{"required_status_checks":null,"enforce_admins":false,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null,"allow_force_pushes":false}' \
+    github) printf '%s' '{"required_status_checks":null,"enforce_admins":false,"required_pull_request_reviews":{"required_approving_review_count":0,"dismiss_stale_reviews":true},"restrictions":null,"allow_force_pushes":false}' \
               | gh api -X PUT "repos/$REPO/branches/main/protection" --input - >/dev/null;;
     gitlab) unprotect
             glapi -X POST "projects/$ENC/protected_branches" -f name=main -f push_access_level=0 \
@@ -355,6 +362,62 @@ note_approvals(){
     gitlab) n=$(glapi "projects/$ENC/merge_requests?state=all&per_page=1" | jfield iid)
             [ -z "$n" ] || glapi -X POST "projects/$ENC/merge_requests/$n/notes" -f "body=$text" >/dev/null;;
   esac
+}
+
+# Phase of the run in $WORK: planning, implementation, merge-request, done, or empty.
+run_phase(){
+  mergewarden --lang en --role human status 2>/dev/null | head -1 \
+    | sed -n 's/.*| phase \([A-Za-z ]*\) |.*/\1/p' | tr 'A-Z ' 'a-z-'
+}
+
+# Runs one agent role; its exit code is not the verdict, the phase of the run is.
+# open-mr needs the broker, so it runs as the command of `mergewarden agent`; the agent model is not involved.
+open_mr(){
+  mergewarden --lang en agent "$1" --role developer --non-interactive --time-limit 5 \
+    -- mergewarden --lang en --role developer open-mr >/dev/null 2>&1 || true
+}
+
+agent_role(){
+  local role=$1 ref=$2 budget=$3
+  mergewarden --lang en agent "$ref" --role "$role" --non-interactive \
+    --time-limit "$MINUTES" --harness claude-code --budget "$budget" >/dev/null || true
+}
+
+# Drives the run through its phases without a person (only with --auto-approve): the stages that
+# need a person are done as the role human, as the script's caller. Stops after 14 rounds; a rework cycle (finding, fix, new acceptance) takes a few.
+drive(){
+  local ref=$1 phase last="" same=0 round
+  cd "$WORK"
+  for round in $(seq 1 14); do
+    phase=$(run_phase)
+    say "round $round: phase ${phase:-unknown}"
+    if [ "$phase" = "$last" ]; then same=$((same+1)); else same=0; fi
+    [ "$same" -lt 7 ] || die "the run stays in $phase; read: mergewarden --role human status"
+    last=$phase
+    case $phase in
+      planning)
+        if ls .mergewarden/runs/*/plan.md >/dev/null 2>&1; then
+          mergewarden --lang en --role human approve-plan
+        else
+          agent_role developer "$ref" "$BUDGET"
+        fi;;
+      implementation)
+        # open-mr under the broker (no model): it succeeds once tests, review and acceptance fit the diff
+        open_mr "$ref"
+        [ "$(run_phase)" = implementation ] || continue
+        # otherwise the developer implements or fixes, then review and acceptance judge the new diff
+        agent_role developer "$ref" "$BUDGET"
+        mergewarden --lang en --role developer review >/dev/null || true
+        agent_role reviewer "$ref" 2;;
+      merge-request)
+        sleep 20   # the pipeline of the request may still run
+        mergewarden --lang en --role human confirm-merge-ready || true
+        mergewarden --lang en --role human finish;;
+      done) return 0;;
+      *) die "unknown phase: ${phase:-none}";;
+    esac
+  done
+  die "the run did not reach done in 14 rounds"
 }
 
 agent(){
@@ -411,6 +474,10 @@ case $STEP in
     mergewarden --lang en --role human doctor || echo "(doctor reported findings; read them before you go on)"
     say "start $REF"
     mergewarden --lang en --role developer start "$REF"
+    if [ "$KIND" != clara ]; then
+      # mergewarden takes the ticket text from the run directory; this script is the one that supplies it
+      printf '# %s\n\n%s' "$TICKET_TITLE" "$TICKET_BODY" > "$(ls -d .mergewarden/runs/*/ | head -1)ticket.md"
+    fi
     say "agent (budget $BUDGET USD, $MINUTES minutes); it stops at the plan gate"
     agent "$REF"
     ;;
@@ -425,7 +492,7 @@ case $STEP in
   continue)
     check_work
     cd "$WORK"
-    agent "$(ticket_ref)"
+    if [ "$AUTO" = yes ]; then drive "$(ticket_ref)"; else agent "$(ticket_ref)"; fi
     ;;
 
   merge)
@@ -436,7 +503,7 @@ case $STEP in
       export MERGEWARDEN_MERGE_TOKEN=$PUSH_TOKEN
     fi
     cd "$WORK"
-    mergewarden --lang en --role human confirm-merge-ready
+    [ "$(run_phase)" = done ] || { mergewarden --lang en --role human confirm-merge-ready || true; mergewarden --lang en --role human finish; }
     mergewarden --lang en --role human merge
     ;;
 
@@ -458,18 +525,16 @@ case $STEP in
     say "clean; the next run can start from the beginning: $0 all --yes --auto-approve"
     ;;
 
+  note)
+    note_approvals
+    ;;
+
   all)
     [ "$YES" = yes ] && [ "$AUTO" = yes ] || die "all rebuilds the example and gives the approvals as you; add --yes --auto-approve"
-    self(){ "$0" "$@" ${ARGS[@]+"${ARGS[@]}"}; }
+    self(){ "$SELF" "$@" ${ARGS[@]+"${ARGS[@]}"}; }
     if repo_exists; then self reset; else self create; fi
-    code=0; self run || code=$?
-    n=0
-    while [ "$code" -eq 3 ] && [ "$n" -lt 5 ]; do
-      self approve-plan || die "the plan approval failed; stop here and read the status"
-      code=0; self continue || code=$?
-      n=$((n+1))
-    done
-    [ "$code" -eq 0 ] || die "the run did not reach the request (exit code $code)"
+    self run || true
+    drive "$(cd "$WORK" && ticket_ref)" || die "the run stopped before the end"
     if [ "$KIND" != clara ] && [ "$NOMERGE" = no ]; then self merge; fi
     note_approvals
     say "all done"
