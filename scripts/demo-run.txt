@@ -1,0 +1,62 @@
+$ mergewarden --role developer start clara:CLARA-1
+started run
+ticket clara:CLARA-1 | phase Planning | reworks 0/3
+created the branch mergewarden/clara-clara-1; the run record is committed there
+warning: run record committed (0efe3db541ea), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
+
+$ mergewarden --role developer check-plan
+Check passed: 2 criteria, 4 steps, phase Planning. This check approves nothing; a human approves the plan with approve-plan.
+Steps without a criterion (a note only): S1.
+
+$ mergewarden --role developer approve-plan
+error: approve the plan requires a human decision
+
+$ mergewarden --role human approve-plan
+plan approved: phase Planning -> Implementation
+ticket clara:CLARA-1 | phase Implementation | reworks 0/3
+warning: run record committed (fc5ee5135f80), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
+
+$ mergewarden --role developer test
+test run failed: 1 of 1 parts failed
+  unit: failed (exit code 1)
+
+$ mergewarden --role developer test
+test run failed: 1 of 1 parts failed
+  unit: failed (exit code 1)
+
+$ mergewarden --role developer test
+test run passed: 1 parts
+  unit: passed (exit code 0)
+
+$ mergewarden --role developer review
+review round 1 for change 5bb0a0adf650: 1 findings
+- TEST-INTEGRITY-02 at test_cart.py: the test is skipped or disabled: @unittest.skip("flaky"); reproduce with `mergewarden review`
+
+# the skip is removed and the outdated expectation corrected
+$ mergewarden --role developer test
+test run passed: 1 parts
+  unit: passed (exit code 0)
+
+$ mergewarden --role developer review
+review round 2 for change 47101cb12f43: 0 findings
+
+$ mergewarden --role developer finish
+error: cannot finish in phase Implementation; expected Merge request
+
+$ mergewarden --role developer status
+ticket clara:CLARA-1 | phase Implementation | reworks 0/3
+
+$ mergewarden --role developer timeline
+00:56:04 developer start: accepted, phase Planning
+00:56:05 developer approve plan: rejected: approve plan requires a human decision
+00:56:05 human approve plan: note: PLAN-04: the plan has steps without a criterion: S1
+00:56:05 human approve plan: accepted, phase Implementation
+00:56:05 developer run tests: tests failed (1)
+00:56:05 developer run tests: tests failed (1)
+00:56:06 developer run tests: tests passed (0)
+00:56:06 developer review: review, 1 findings
+00:56:06 developer run tests: tests passed (0)
+00:56:07 developer review: review, 0 findings
+00:56:07 developer finish: rejected: cannot finish in phase implementation; expected merge-request
+00:56:07 developer status: accepted, phase Implementation
+

@@ -53,12 +53,13 @@ field). The programs run locally or in the user's own CI, with GitHub or GitLab 
 - No hosted service: two programs (command line and MCP server) to download.
 - License FSL-1.1-ALv2: not open source in the sense of the Open Source Definition, source code not included.
 - Terms follow the glossary (`docs/glossary.md`).
-- Decided on 2026-12-17: the pages are redesigned. DESIGN.md records the look before the redesign.
+- Decided on 2026-12-17: the pages are redesigned. DESIGN.md records the new look.
 
 ## Brand Commitments
 
 - Names: MergeWarden, mergewarden-monitor, domain mergewarden.de. The license does not cover the name "MergeWarden".
 - Voice: plain and evidenced. Every claim has its proof, limits are stated openly, no sales language.
+- Look (chosen 2026-12-17): the category standard for developer tool sites, executed fully; quality bar: linear.app.
 
 ## Evidence on Hand
 

@@ -53,13 +53,14 @@ Technik). Die Programme laufen lokal oder in der eigenen CI, mit GitHub oder Git
 - Kein gehosteter Dienst: Zwei Programme (Kommandozeile und MCP-Server) zum Herunterladen.
 - Lizenz FSL-1.1-ALv2: keine Open-Source-Lizenz im Sinne der Open Source Definition, Quellcode nicht enthalten.
 - Begriffe folgen dem Glossar (`docs/glossary.de.md`).
-- Entschieden am 2026-12-17: Die Seiten werden neu gestaltet. DESIGN.md hält den Stand davor fest.
+- Entschieden am 2026-12-17: Die Seiten werden neu gestaltet. DESIGN.md hält das neue Aussehen fest.
 
 ## Marke
 
 - Namen: MergeWarden, mergewarden-monitor, Domain mergewarden.de. Der Name „MergeWarden“ ist von der Lizenz nicht
   erfasst.
 - Ton: nüchtern und belegt. Jede Behauptung hat einen Beleg, Grenzen stehen offen da, keine Werbesprache.
+- Aussehen (gewählt am 2026-12-17): der Standard für Seiten von Entwicklerwerkzeugen, konsequent ausgeführt; Messlatte: linear.app.
 
 ## Vorhandene Belege
 
