@@ -1,0 +1,364 @@
+#!/usr/bin/env bash
+# Builds and re-runs the public example repository shown on mergewarden.de, for GitHub, GitLab or Clara.
+#
+# The example repository holds a tiny shop (cart.py) and one ticket: orders from 100 get a discount of
+# 10 percent. A real agent works the ticket through mergewarden, a person approves, and the result is
+# a real pull request or merge request. The script makes every step repeatable, for example after a
+# new mergewarden release.
+#
+# Usage: scripts/example-repo.sh <step> [options]
+#
+# Steps
+#   create        Creates the repository (public) and the seed state when it does not exist yet.
+#   reset         Sets an existing repository back to the seed state: main is force-pushed, open pull
+#                 or merge requests are closed, mergewarden/* branches are deleted, the ticket is
+#                 reopened. Destructive; asks for --yes.
+#   run           Clones the repository into the work directory, checks it with doctor, starts the
+#                 run and lets the agent work until a gate or the end.
+#   approve-plan  Records the plan approval as the person (role human). Run it after `run` paused.
+#   continue      Lets the agent continue after an approval.
+#   merge         Has the host merge the request (role human, needs MERGEWARDEN_MERGE_TOKEN).
+#                 Not for Clara: there `finish` ends the run.
+#
+# Options (or the variable in brackets)
+#   --host <kind>     github, gitlab or clara                         [MW_HOST, default github]
+#   --repo <path>     owner/name (GitHub) or group/project (GitLab)   [MW_EXAMPLE_REPO]
+#   --gitlab-host <h> Host name of the GitLab instance                [MW_GITLAB_HOST, default gitlab.com]
+#   --bin <dir>       Directory with the mergewarden binary to use    [MW_BIN, default: PATH]
+#   --work <dir>      Work directory for the clone                    [MW_EXAMPLE_WORK]
+#   --budget <usd>    Most the agent call may cost                    [MW_BUDGET, default 5]
+#   --minutes <n>     Time limit of the agent in minutes              [MW_MINUTES, default 60]
+#   --yes             Confirms `reset`
+#
+# Differences between the hosts
+#   github  gh creates repository and issue; the ticket reference is the issue number; CI is a GitHub
+#           Actions workflow. Token: GITHUB_TOKEN, else `gh auth token`.
+#   gitlab  glab creates the project; issue and merge requests go through its API; the ticket reference is
+#           gitlab:<host>/<project>#<number>; CI is .gitlab-ci.yml. Token: GITLAB_TOKEN, else
+#           `glab config get token`.
+#   clara   No host: the repository is a local git repository with the ticket CLARA-1 as a file under
+#           .clara/tickets/. There is no pull request to open, so the run ends with `finish`, and the
+#           pull-request part of the flow is not exercised. --repo is not used; --work is the repository.
+#
+# The token reaches mergewarden and the host client through the environment, and git through a
+# throw-away askpass helper; it is never written to a file or a command line. The agent itself gets no
+# token; mergewarden agent keeps it in the broker.
+set -euo pipefail
+
+KIND=${MW_HOST:-github}
+REPO=${MW_EXAMPLE_REPO:-}
+GLHOST=${MW_GITLAB_HOST:-gitlab.com}
+WORK=${MW_EXAMPLE_WORK:-${TMPDIR:-/tmp}/mergewarden-example}
+BIN=${MW_BIN:-}
+BUDGET=${MW_BUDGET:-5}
+MINUTES=${MW_MINUTES:-60}
+YES=no
+TICKET_TITLE="Discount on the cart total"
+TICKET_BODY=$'Orders from 100 get a discount of 10 percent.\n\n## Acceptance criteria\n\n- A total of 100 or more is reduced by 10 percent.\n- A total below 100 stays unchanged.\n'
+
+die(){ echo "error: $*" >&2; exit 1; }
+say(){ echo "==> $*"; }
+
+STEP=${1:-}; [ -n "$STEP" ] || { sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+shift
+while [ $# -gt 0 ]; do
+  case $1 in
+    --host) KIND=$2; shift 2;;
+    --repo) REPO=$2; shift 2;;
+    --gitlab-host) GLHOST=$2; shift 2;;
+    --bin) BIN=$2; shift 2;;
+    --work) WORK=$2; shift 2;;
+    --budget) BUDGET=$2; shift 2;;
+    --minutes) MINUTES=$2; shift 2;;
+    --yes) YES=yes; shift;;
+    *) die "unknown option: $1";;
+  esac
+done
+
+case $KIND in
+  github) : "${REPO:=HenryJobst/mergewarden-example}"; CLI=gh;;
+  gitlab) [ -n "$REPO" ] || die "--repo <group/project> is required for gitlab"; CLI=glab;;
+  clara) CLI=;;
+  *) die "unknown host: $KIND (github, gitlab, clara)";;
+esac
+
+[ -z "$BIN" ] || PATH="$(cd "$BIN" && pwd):$PATH"
+command -v mergewarden >/dev/null || die "mergewarden not found; pass --bin <dir>"
+command -v git >/dev/null || die "git not found"
+[ -z "$CLI" ] || command -v "$CLI" >/dev/null || die "$CLI not found"
+
+case $KIND in
+  github)
+    export GITHUB_TOKEN=${GITHUB_TOKEN:-$(gh auth token)}
+    PUSH_USER=x-access-token; PUSH_TOKEN=$GITHUB_TOKEN
+    REMOTE="https://github.com/$REPO.git";;
+  gitlab)
+    export GITLAB_TOKEN=${GITLAB_TOKEN:-$(glab config get token --host "$GLHOST")}
+    PUSH_USER=oauth2; PUSH_TOKEN=$GITLAB_TOKEN
+    REMOTE="https://$GLHOST/$REPO.git"
+    ENC=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1],safe=""))' "$REPO");;
+esac
+say "mergewarden $(mergewarden --version | awk '{print $2}'), $KIND ${REPO:+$REPO}"
+
+# git over https with the token from the environment, not from a command line or a file of the repository
+ASKPASS=$(mktemp); trap 'rm -f "$ASKPASS"' EXIT
+printf '#!/bin/sh\ncase "$1" in Username*) echo "$MW_PUSH_USER";; *) echo "$MW_PUSH_TOKEN";; esac\n' > "$ASKPASS"
+chmod 700 "$ASKPASS"
+gitx(){
+  MW_PUSH_USER=${PUSH_USER:-} MW_PUSH_TOKEN=${PUSH_TOKEN:-} GIT_ASKPASS=$ASKPASS GIT_TERMINAL_PROMPT=0 \
+    git -c credential.helper= "$@"
+}
+
+# GitLab API through glab (the token stays in glab's environment)
+glapi(){ glab api --hostname "$GLHOST" "$@"; }
+jfield(){ python3 -I -c 'import json,sys;d=json.load(sys.stdin);print(" ".join(str(x.get(sys.argv[1],"")) for x in d))' "$1"; }
+
+# --- seed ----------------------------------------------------------------------------------------
+
+# Writes the seed files into the current directory (a fresh git repository).
+write_seed(){
+  printf 'def total(prices):\n    return sum(prices)\n' > cart.py
+  printf 'import unittest\nfrom cart import total\n\nclass CartTest(unittest.TestCase):\n    def test_sum(self):\n        self.assertEqual(total([60, 60]), 120)\n\n\nif __name__ == "__main__":\n    unittest.main()\n' > test_cart.py
+  printf '__pycache__/\n.mergewarden/runs/\n' > .gitignore
+  cat > README.md <<'E'
+# mergewarden example
+
+A tiny shop (`cart.py`) and one ticket: orders from 100 get a discount of 10 percent.
+
+An agent works the ticket through [mergewarden](https://mergewarden.de). The request shows what that
+looks like: a plan a person approved, acceptance criteria with tests, review rounds, and a merge that
+only a person can release. The repository is rebuilt for every release of mergewarden, so the history
+changes; the request you see belongs to the release named in its description.
+
+Run the tests: `python3 -m unittest -q`
+E
+  case $KIND in
+    github)
+      mkdir -p .github/workflows
+      cat > .github/workflows/test.yml <<'E'
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -q
+E
+      ;;
+    gitlab)
+      cat > .gitlab-ci.yml <<'E'
+unit:
+  image: python:3-slim
+  script:
+    - python3 -m unittest -q
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+E
+      ;;
+    clara)
+      mkdir -p .clara/tickets
+      echo '{ "version": 1 }' > .clara/config.json
+      printf -- '---\nversion: 1\nid: CLARA-1\ntitle: %s\nstatus: todo\n---\n%s' "$TICKET_TITLE" "$TICKET_BODY" > .clara/tickets/CLARA-1.md
+      ;;
+  esac
+}
+
+# Commits the seed and the mergewarden setup; the caller has set user.name and user.email.
+seed_commit(){
+  git add -A
+  git commit -q -m "shop: cart"
+  mergewarden --lang en --role human init >/dev/null
+  python3 -I - <<'E'
+import json
+p = ".mergewarden/config.json"
+c = json.load(open(p))
+c["tests"] = [{"name": "unit", "paths": ["**"], "command": ["python3", "-m", "unittest", "-q"]}]
+open(p, "w").write(json.dumps(c, indent=2) + "\n")
+E
+  git add -A
+  git commit -q -m "mergewarden: set up the project"
+}
+
+# Builds the seed in a temporary directory and force-pushes it to main (clara: builds the repository in $WORK).
+push_seed(){
+  local tmp
+  if [ "$KIND" = clara ]; then
+    rm -rf "$WORK"; mkdir -p "$WORK"; ( cd "$WORK" && git init -q -b main && write_seed && seed_commit )
+    return
+  fi
+  tmp=$(mktemp -d)
+  ( cd "$tmp" && git init -q -b main && write_seed && seed_commit \
+      && git remote add origin "$REMOTE" && gitx push -q --force origin main )
+  rm -rf "$tmp"
+}
+
+# --- host operations -----------------------------------------------------------------------------
+
+repo_exists(){
+  case $KIND in
+    github) gh repo view "$REPO" >/dev/null 2>&1;;
+    gitlab) glapi "projects/$ENC" >/dev/null 2>&1;;
+    clara) [ -d "$WORK/.git" ];;
+  esac
+}
+
+repo_create(){
+  case $KIND in
+    github) gh repo create "$REPO" --public \
+              --description "Example project for mergewarden: one issue, one real pull request" >/dev/null;;
+    gitlab) local ns=${REPO%/*} name=${REPO##*/} nsid
+            nsid=$(glapi "namespaces?search=$ns" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print(next(x["id"] for x in d if x["full_path"]==sys.argv[1]))' "$ns")
+            glapi -X POST projects -f "name=$name" -f "path=$name" -f "namespace_id=$nsid" \
+              -f visibility=public -f default_branch=main \
+              -f "description=Example project for mergewarden: one issue, one real merge request" >/dev/null;;
+    clara) :;;
+  esac
+}
+
+# Creates or reopens the one ticket; prints the ticket reference that mergewarden takes.
+ensure_ticket(){
+  local n
+  case $KIND in
+    github)
+      n=$(gh issue list --repo "$REPO" --state all --search "\"$TICKET_TITLE\" in:title" --json number --jq '.[0].number // empty')
+      if [ -n "$n" ]; then
+        gh issue edit "$n" --repo "$REPO" --title "$TICKET_TITLE" --body "$TICKET_BODY" >/dev/null
+        gh issue reopen "$n" --repo "$REPO" >/dev/null 2>&1 || true
+      else
+        n=$(gh issue create --repo "$REPO" --title "$TICKET_TITLE" --body "$TICKET_BODY" | sed 's|.*/||')
+      fi
+      echo "$n";;
+    gitlab)
+      n=$(glapi "projects/$ENC/issues?state=all&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | jfield iid | awk '{print $1}')
+      if [ -n "$n" ]; then
+        glapi -X PUT "projects/$ENC/issues/$n" -f "title=$TICKET_TITLE" -f "description=$TICKET_BODY" -f state_event=reopen >/dev/null
+      else
+        n=$(glapi -X POST "projects/$ENC/issues" -f "title=$TICKET_TITLE" -f "description=$TICKET_BODY" | jfield iid)
+      fi
+      echo "gitlab:$GLHOST/$REPO#$n";;
+    clara) echo "clara:CLARA-1";;
+  esac
+}
+
+# The ticket reference of an existing ticket, without changing it.
+ticket_ref(){
+  local n
+  case $KIND in
+    github) gh issue list --repo "$REPO" --state all --search "\"$TICKET_TITLE\" in:title" --json number --jq '.[0].number // empty';;
+    gitlab) n=$(glapi "projects/$ENC/issues?state=all&search=$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1]))' "$TICKET_TITLE")" | jfield iid | awk '{print $1}')
+            [ -z "$n" ] || echo "gitlab:$GLHOST/$REPO#$n";;
+    clara) echo "clara:CLARA-1";;
+  esac
+}
+
+close_requests(){
+  local n
+  case $KIND in
+    github) for n in $(gh pr list --repo "$REPO" --state open --json number --jq '.[].number'); do
+              gh pr close "$n" --repo "$REPO" --comment "Closed: the example is rebuilt for a new release." >/dev/null
+            done;;
+    gitlab) for n in $(glapi "projects/$ENC/merge_requests?state=opened" | jfield iid); do
+              glapi -X PUT "projects/$ENC/merge_requests/$n" -f state_event=close >/dev/null
+            done;;
+  esac
+}
+
+delete_branches(){
+  local b
+  case $KIND in
+    github) for b in $(gh api "repos/$REPO/branches" --paginate --jq '.[].name' | grep '^mergewarden/' || true); do
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$b" >/dev/null
+            done;;
+    gitlab) for b in $(glapi "projects/$ENC/repository/branches?per_page=100&search=mergewarden" | jfield name | tr ' ' '\n' | grep '^mergewarden/' || true); do
+              glapi -X DELETE "projects/$ENC/repository/branches/$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1],safe=""))' "$b")" >/dev/null
+            done;;
+  esac
+}
+
+agent(){
+  local ref=$1 code
+  set +e
+  mergewarden --lang en agent "$ref" --role developer --non-interactive \
+    --time-limit "$MINUTES" --harness claude-code --budget "$BUDGET"
+  code=$?
+  set -e
+  case $code in
+    0) if [ "$KIND" = clara ]; then say "run ended; close it with: mergewarden --role developer finish"
+       else say "request reached; review it, then: $0 merge --host $KIND"; fi;;
+    3) say "paused at a gate. Read the plan under $WORK/.mergewarden/runs/*/plan.md, then: $0 approve-plan --host $KIND";;
+    4) say "limit used up";;
+    *) say "agent failed (exit code $code)";;
+  esac
+  return $code
+}
+
+# --- steps ---------------------------------------------------------------------------------------
+
+case $STEP in
+  create)
+    ! repo_exists || die "the repository exists; use reset"
+    say "creating the repository"
+    repo_create
+    push_seed
+    say "ticket $(ensure_ticket)"
+    [ "$KIND" = clara ] || say "protect main (a request is required)"
+    say "done; next: $0 run --host $KIND"
+    ;;
+
+  reset)
+    [ "$YES" = yes ] || die "reset force-pushes main and closes requests; add --yes"
+    repo_exists || die "the repository does not exist; use create"
+    if [ "$KIND" != clara ]; then
+      say "closing open requests"; close_requests
+      say "deleting mergewarden/* branches"; delete_branches
+      say "force-pushing the seed to main (needs a main that allows it; lift the protection for this step)"
+    fi
+    push_seed
+    say "ticket $(ensure_ticket)"
+    [ "$KIND" = clara ] || rm -rf "$WORK"
+    [ "$KIND" = clara ] || say "protect main again if you lifted it"
+    say "done; next: $0 run --host $KIND"
+    ;;
+
+  run)
+    REF=$(ticket_ref); [ -n "$REF" ] || die "no ticket found; use create or reset"
+    if [ "$KIND" != clara ]; then rm -rf "$WORK"; gitx clone -q "$REMOTE" "$WORK"; fi
+    [ -d "$WORK/.git" ] || die "no repository in $WORK; use create"
+    cd "$WORK"
+    say "doctor"
+    mergewarden --lang en --role human doctor || echo "(doctor reported findings; read them before you go on)"
+    say "start $REF"
+    mergewarden --lang en --role developer start "$REF"
+    say "agent (budget $BUDGET USD, $MINUTES minutes); it stops at the plan gate"
+    agent "$REF"
+    ;;
+
+  approve-plan)
+    [ -d "$WORK/.git" ] || die "no repository in $WORK; run first"
+    cd "$WORK"
+    mergewarden --lang en --role human approve-plan
+    say "now: $0 continue --host $KIND"
+    ;;
+
+  continue)
+    [ -d "$WORK/.git" ] || die "no repository in $WORK; run first"
+    cd "$WORK"
+    agent "$(ticket_ref)"
+    ;;
+
+  merge)
+    [ "$KIND" != clara ] || die "Clara has no request to merge; end the run with finish"
+    [ -d "$WORK/.git" ] || die "no clone in $WORK; run first"
+    [ -n "${MERGEWARDEN_MERGE_TOKEN:-}" ] || die "MERGEWARDEN_MERGE_TOKEN is not set"
+    cd "$WORK"
+    mergewarden --lang en --role human confirm-merge-ready
+    mergewarden --lang en --role human merge
+    ;;
+
+  *) die "unknown step: $STEP (create, reset, run, approve-plan, continue, merge)";;
+esac

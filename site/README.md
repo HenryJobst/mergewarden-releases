@@ -13,6 +13,13 @@ Die Schrift Inter liegt unter `fonts/` (SIL Open Font License, siehe `fonts/LICE
 Startseite stammen aus `scripts/demo-run.sh`; Aufruf und Ergebnis stehen im Kopf des Skripts und in
 `scripts/demo-run.txt`. Ändert sich eine Ausgabe, wird sie in beiden Sprachfassungen nachgezogen.
 
+## Beispielprojekt
+
+`scripts/example-repo.sh` baut das öffentliche Beispiel-Repository und führt darin einen Lauf mit echtem Agenten aus, für
+GitHub, GitLab oder Clara (`--host`). Die Schritte `create`, `reset`, `run`, `approve-plan`, `continue` und `merge` machen
+das wiederholbar, etwa nach einem neuen Release; Aufruf und Optionen stehen im Kopf des Skripts. Freigaben setzt das Skript
+nie selbst. Das Skript ist gegen GitHub und GitLab noch nicht gelaufen.
+
 ## Monitor
 
 `monitor/` (Englisch) und `de/monitor/` (Deutsch) beschreiben mergewarden-monitor, dessen Programme im Repository
