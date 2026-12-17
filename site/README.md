@@ -7,6 +7,12 @@ Statische Seite für mergewarden.de, abgeleitet von der Vorlage `workbench-websi
 
 Ausgeliefert über GitHub Pages unter `mergewarden.de`. Der Workflow `pages` deployt bei jedem Push auf `site/**`.
 
+## Startseite
+
+Die Schrift Inter liegt unter `fonts/` (SIL Open Font License, siehe `fonts/LICENSE-Inter.txt`). Die Terminalausgaben der
+Startseite stammen aus `scripts/demo-run.sh`; Aufruf und Ergebnis stehen im Kopf des Skripts und in
+`scripts/demo-run.txt`. Ändert sich eine Ausgabe, wird sie in beiden Sprachfassungen nachgezogen.
+
 ## Monitor
 
 `monitor/` (Englisch) und `de/monitor/` (Deutsch) beschreiben mergewarden-monitor, dessen Programme im Repository

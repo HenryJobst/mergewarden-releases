@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T00:59:42+00:00",
+  "title": "Design System: MergeWarden website",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 0.0)",
+          "oklch(27.0% 0.000 0.0)",
+          "oklch(38.0% 0.000 0.0)",
+          "oklch(49.0% 0.000 0.0)",
+          "oklch(61.0% 0.000 0.0)",
+          "oklch(72.0% 0.000 0.0)",
+          "oklch(84.0% 0.000 0.0)",
+          "oklch(95.0% 0.000 0.0)"
+        ]
+      },
+      "slate-ink": {
+        "role": "neutral",
+        "displayName": "Slate ink",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "oklch(15.0% 0.019 264.7)",
+          "oklch(27.0% 0.032 264.7)",
+          "oklch(38.0% 0.032 264.7)",
+          "oklch(49.0% 0.032 264.7)",
+          "oklch(61.0% 0.032 264.7)",
+          "oklch(72.0% 0.032 264.7)",
+          "oklch(84.0% 0.032 264.7)",
+          "oklch(95.0% 0.019 264.7)"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate muted",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 256.8)",
+          "oklch(27.0% 0.026 256.8)",
+          "oklch(38.0% 0.026 256.8)",
+          "oklch(49.0% 0.026 256.8)",
+          "oklch(61.0% 0.026 256.8)",
+          "oklch(72.0% 0.026 256.8)",
+          "oklch(84.0% 0.026 256.8)",
+          "oklch(95.0% 0.016 256.8)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e5e7eb",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 264.5)",
+          "oklch(27.0% 0.006 264.5)",
+          "oklch(38.0% 0.006 264.5)",
+          "oklch(49.0% 0.006 264.5)",
+          "oklch(61.0% 0.006 264.5)",
+          "oklch(72.0% 0.006 264.5)",
+          "oklch(84.0% 0.006 264.5)",
+          "oklch(95.0% 0.003 264.5)"
+        ]
+      },
+      "paper-soft": {
+        "role": "neutral",
+        "displayName": "Soft paper",
+        "canonical": "#f9fafb",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 247.8)",
+          "oklch(27.0% 0.002 247.8)",
+          "oklch(38.0% 0.002 247.8)",
+          "oklch(49.0% 0.002 247.8)",
+          "oklch(61.0% 0.002 247.8)",
+          "oklch(72.0% 0.002 247.8)",
+          "oklch(84.0% 0.002 247.8)",
+          "oklch(95.0% 0.001 247.8)"
+        ]
+      },
+      "action-blue": {
+        "role": "primary",
+        "displayName": "Action blue",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "oklch(15.0% 0.129 262.9)",
+          "oklch(27.0% 0.215 262.9)",
+          "oklch(38.0% 0.215 262.9)",
+          "oklch(49.0% 0.215 262.9)",
+          "oklch(61.0% 0.215 262.9)",
+          "oklch(72.0% 0.215 262.9)",
+          "oklch(84.0% 0.215 262.9)",
+          "oklch(95.0% 0.129 262.9)"
+        ]
+      },
+      "action-blue-hover": {
+        "role": "primary",
+        "displayName": "Action blue hover",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "oklch(15.0% 0.130 264.4)",
+          "oklch(27.0% 0.217 264.4)",
+          "oklch(38.0% 0.217 264.4)",
+          "oklch(49.0% 0.217 264.4)",
+          "oklch(61.0% 0.217 264.4)",
+          "oklch(72.0% 0.217 264.4)",
+          "oklch(84.0% 0.217 264.4)",
+          "oklch(95.0% 0.130 264.4)"
+        ]
+      },
+      "link-blue": {
+        "role": "primary",
+        "displayName": "Link blue",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "oklch(15.0% 0.130 264.4)",
+          "oklch(27.0% 0.217 264.4)",
+          "oklch(38.0% 0.217 264.4)",
+          "oklch(49.0% 0.217 264.4)",
+          "oklch(61.0% 0.217 264.4)",
+          "oklch(72.0% 0.217 264.4)",
+          "oklch(84.0% 0.217 264.4)",
+          "oklch(95.0% 0.130 264.4)"
+        ]
+      },
+      "on-blue": {
+        "role": "neutral",
+        "displayName": "On blue",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 0.0)",
+          "oklch(27.0% 0.000 0.0)",
+          "oklch(38.0% 0.000 0.0)",
+          "oklch(49.0% 0.000 0.0)",
+          "oklch(61.0% 0.000 0.0)",
+          "oklch(72.0% 0.000 0.0)",
+          "oklch(84.0% 0.000 0.0)",
+          "oklch(95.0% 0.000 0.0)"
+        ]
+      },
+      "terminal": {
+        "role": "terminal",
+        "displayName": "Terminal",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "oklch(15.0% 0.019 264.7)",
+          "oklch(27.0% 0.032 264.7)",
+          "oklch(38.0% 0.032 264.7)",
+          "oklch(49.0% 0.032 264.7)",
+          "oklch(61.0% 0.032 264.7)",
+          "oklch(72.0% 0.032 264.7)",
+          "oklch(84.0% 0.032 264.7)",
+          "oklch(95.0% 0.019 264.7)"
+        ]
+      },
+      "terminal-text": {
+        "role": "terminal",
+        "displayName": "Terminal text",
+        "canonical": "#e5e7eb",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 264.5)",
+          "oklch(27.0% 0.006 264.5)",
+          "oklch(38.0% 0.006 264.5)",
+          "oklch(49.0% 0.006 264.5)",
+          "oklch(61.0% 0.006 264.5)",
+          "oklch(72.0% 0.006 264.5)",
+          "oklch(84.0% 0.006 264.5)",
+          "oklch(95.0% 0.003 264.5)"
+        ]
+      },
+      "terminal-dim": {
+        "role": "terminal",
+        "displayName": "Terminal dim",
+        "canonical": "#9ca3af",
+        "tonalRamp": [
+          "oklch(15.0% 0.012 261.3)",
+          "oklch(27.0% 0.019 261.3)",
+          "oklch(38.0% 0.019 261.3)",
+          "oklch(49.0% 0.019 261.3)",
+          "oklch(61.0% 0.019 261.3)",
+          "oklch(72.0% 0.019 261.3)",
+          "oklch(84.0% 0.019 261.3)",
+          "oklch(95.0% 0.012 261.3)"
+        ]
+      },
+      "terminal-command": {
+        "role": "terminal",
+        "displayName": "Terminal command",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 0.0)",
+          "oklch(27.0% 0.000 0.0)",
+          "oklch(38.0% 0.000 0.0)",
+          "oklch(49.0% 0.000 0.0)",
+          "oklch(61.0% 0.000 0.0)",
+          "oklch(72.0% 0.000 0.0)",
+          "oklch(84.0% 0.000 0.0)",
+          "oklch(95.0% 0.000 0.0)"
+        ]
+      },
+      "terminal-refused": {
+        "role": "terminal",
+        "displayName": "Terminal refused",
+        "canonical": "#fca5a5",
+        "tonalRamp": [
+          "oklch(15.0% 0.062 19.6)",
+          "oklch(27.0% 0.103 19.6)",
+          "oklch(38.0% 0.103 19.6)",
+          "oklch(49.0% 0.103 19.6)",
+          "oklch(61.0% 0.103 19.6)",
+          "oklch(72.0% 0.103 19.6)",
+          "oklch(84.0% 0.103 19.6)",
+          "oklch(95.0% 0.062 19.6)"
+        ]
+      },
+      "terminal-passed": {
+        "role": "terminal",
+        "displayName": "Terminal passed",
+        "canonical": "#86efac",
+        "tonalRamp": [
+          "oklch(15.0% 0.082 154.4)",
+          "oklch(27.0% 0.136 154.4)",
+          "oklch(38.0% 0.136 154.4)",
+          "oklch(49.0% 0.136 154.4)",
+          "oklch(61.0% 0.136 154.4)",
+          "oklch(72.0% 0.136 154.4)",
+          "oklch(84.0% 0.136 154.4)",
+          "oklch(95.0% 0.082 154.4)"
+        ]
+      },
+      "paper-dark": {
+        "role": "neutral",
+        "displayName": "Paper (dark)",
+        "canonical": "#0b0f17",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 263.9)",
+          "oklch(27.0% 0.018 263.9)",
+          "oklch(38.0% 0.018 263.9)",
+          "oklch(49.0% 0.018 263.9)",
+          "oklch(61.0% 0.018 263.9)",
+          "oklch(72.0% 0.018 263.9)",
+          "oklch(84.0% 0.018 263.9)",
+          "oklch(95.0% 0.011 263.9)"
+        ]
+      },
+      "slate-ink-dark": {
+        "role": "neutral",
+        "displayName": "Slate ink (dark)",
+        "canonical": "#f3f4f6",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 264.5)",
+          "oklch(27.0% 0.003 264.5)",
+          "oklch(38.0% 0.003 264.5)",
+          "oklch(49.0% 0.003 264.5)",
+          "oklch(61.0% 0.003 264.5)",
+          "oklch(72.0% 0.003 264.5)",
+          "oklch(84.0% 0.003 264.5)",
+          "oklch(95.0% 0.002 264.5)"
+        ]
+      },
+      "slate-muted-dark": {
+        "role": "neutral",
+        "displayName": "Slate muted (dark)",
+        "canonical": "#a7b0be",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 259.2)",
+          "oklch(27.0% 0.022 259.2)",
+          "oklch(38.0% 0.022 259.2)",
+          "oklch(49.0% 0.022 259.2)",
+          "oklch(61.0% 0.022 259.2)",
+          "oklch(72.0% 0.022 259.2)",
+          "oklch(84.0% 0.022 259.2)",
+          "oklch(95.0% 0.013 259.2)"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#232b38",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 260.0)",
+          "oklch(27.0% 0.026 260.0)",
+          "oklch(38.0% 0.026 260.0)",
+          "oklch(49.0% 0.026 260.0)",
+          "oklch(61.0% 0.026 260.0)",
+          "oklch(72.0% 0.026 260.0)",
+          "oklch(84.0% 0.026 260.0)",
+          "oklch(95.0% 0.016 260.0)"
+        ]
+      },
+      "paper-soft-dark": {
+        "role": "neutral",
+        "displayName": "Soft paper (dark)",
+        "canonical": "#111722",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 262.3)",
+          "oklch(27.0% 0.024 262.3)",
+          "oklch(38.0% 0.024 262.3)",
+          "oklch(49.0% 0.024 262.3)",
+          "oklch(61.0% 0.024 262.3)",
+          "oklch(72.0% 0.024 262.3)",
+          "oklch(84.0% 0.024 262.3)",
+          "oklch(95.0% 0.014 262.3)"
+        ]
+      },
+      "link-blue-dark": {
+        "role": "primary",
+        "displayName": "Link blue (dark)",
+        "canonical": "#93c5fd",
+        "tonalRamp": [
+          "oklch(15.0% 0.057 251.8)",
+          "oklch(27.0% 0.096 251.8)",
+          "oklch(38.0% 0.096 251.8)",
+          "oklch(49.0% 0.096 251.8)",
+          "oklch(61.0% 0.096 251.8)",
+          "oklch(72.0% 0.096 251.8)",
+          "oklch(84.0% 0.096 251.8)",
+          "oklch(95.0% 0.057 251.8)"
+        ]
+      },
+      "terminal-dark": {
+        "role": "terminal",
+        "displayName": "Terminal (dark)",
+        "canonical": "#151c2b",
+        "tonalRamp": [
+          "oklch(15.0% 0.019 264.8)",
+          "oklch(27.0% 0.031 264.8)",
+          "oklch(38.0% 0.031 264.8)",
+          "oklch(49.0% 0.031 264.8)",
+          "oklch(61.0% 0.031 264.8)",
+          "oklch(72.0% 0.031 264.8)",
+          "oklch(84.0% 0.031 264.8)",
+          "oklch(95.0% 0.019 264.8)"
+        ]
+      },
+      "terminal-line-dark": {
+        "role": "terminal",
+        "displayName": "Terminal line (dark)",
+        "canonical": "#34415a",
+        "tonalRamp": [
+          "oklch(15.0% 0.028 263.1)",
+          "oklch(27.0% 0.046 263.1)",
+          "oklch(38.0% 0.046 263.1)",
+          "oklch(49.0% 0.046 263.1)",
+          "oklch(61.0% 0.046 263.1)",
+          "oklch(72.0% 0.046 263.1)",
+          "oklch(84.0% 0.046 263.1)",
+          "oklch(95.0% 0.028 263.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The single page headline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step and subsection headings."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Sentences under the headline."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Opening paragraph of a section."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "detail": {
+        "displayName": "Detail",
+        "purpose": "Cards, tables, buttons, navigation."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Panel captions and column heads."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Terminal panels."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "button-fill",
+        "value": "0.15s ease-out",
+        "purpose": "Button background on hover."
+      },
+      {
+        "name": "hero-row",
+        "value": "0.4s cubic-bezier(.2,.8,.2,1), 0.08s stagger",
+        "purpose": "One-time entrance of the hero terminal rows; off with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "820px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action.",
+      "html": "<a class=\"ds-btn ds-primary\" href=\"#\">See a refused run</a>",
+      "css": ".ds-btn{display:inline-block;padding:0.7rem 1.25rem;border-radius:8px;border:1px solid #e5e7eb;font-family:Inter,-apple-system,Helvetica,Arial,sans-serif;font-weight:600;font-size:0.95rem;text-decoration:none;color:#111827;transition:background-color .15s ease-out}.ds-btn:focus-visible{outline:2px solid #2563eb;outline-offset:3px}.ds-primary{background:#2563eb;border-color:#2563eb;color:#fff}.ds-primary:hover,.ds-primary:active{background:#1d4ed8}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The second action.",
+      "html": "<a class=\"ds-btn ds-secondary\" href=\"#\">Download</a>",
+      "css": ".ds-btn{display:inline-block;padding:0.7rem 1.25rem;border-radius:8px;border:1px solid #e5e7eb;font-family:Inter,-apple-system,Helvetica,Arial,sans-serif;font-weight:600;font-size:0.95rem;text-decoration:none;color:#111827;transition:background-color .15s ease-out}.ds-btn:focus-visible{outline:2px solid #2563eb;outline-offset:3px}.ds-secondary:hover,.ds-secondary:active{background:#f9fafb}"
+    },
+    {
+      "name": "Terminal panel",
+      "kind": "custom",
+      "refersTo": "terminal-panel",
+      "description": "Real program output as proof.",
+      "html": "<figure class=\"ds-term\"><pre><b>$ mergewarden --role developer approve-plan</b>\n<span class=\"ds-bad\">error: approve the plan requires a human decision</span>\n<b>$ mergewarden --role human approve-plan</b>\n<span class=\"ds-ok\">plan approved: phase Planning -&gt; Implementation</span></pre></figure>",
+      "css": ".ds-term{margin:0}.ds-term pre{margin:0;background:#111827;color:#e5e7eb;border:1px solid #111827;border-radius:8px;padding:1.1rem 1.25rem;font:0.82rem/1.7 'SF Mono','JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.ds-term b{color:#fff;font-weight:600}.ds-bad{color:#fca5a5}.ds-ok{color:#86efac}"
+    },
+    {
+      "name": "Fact card",
+      "kind": "card",
+      "refersTo": "fact-card",
+      "description": "One of three facts under the hero.",
+      "html": "<div class=\"ds-fact\"><strong>Rules from the base branch</strong>Configuration and rules come from the base branch.</div>",
+      "css": ".ds-fact{border:1px solid #e5e7eb;border-radius:8px;padding:1.25rem;font-family:Inter,-apple-system,Helvetica,Arial,sans-serif;font-size:0.95rem;line-height:1.6;color:#4b5563}.ds-fact strong{display:block;color:#111827;margin-bottom:0.25rem;font-size:1rem}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Sticky bar with the name and text links.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-brand\" href=\"#\">MergeWarden</a><span><a href=\"#\">How it works</a><a href=\"#\">Limits</a><a href=\"#\">Download</a></span></nav>",
+      "css": ".ds-nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.25rem 1.5rem;min-height:4rem;background:#fff;border-bottom:1px solid #e5e7eb;font-family:Inter,-apple-system,Helvetica,Arial,sans-serif}.ds-nav span{display:flex;flex-wrap:wrap;column-gap:1.5rem}.ds-nav a{text-decoration:none;color:#4b5563;font-size:0.95rem}.ds-nav a:hover{color:#111827}.ds-nav a:focus-visible{outline:2px solid #2563eb;outline-offset:3px}.ds-nav .ds-brand{color:#111827;font-weight:700;font-size:1.05rem}"
+    },
+    {
+      "name": "Question",
+      "kind": "custom",
+      "description": "A details element between hairlines.",
+      "html": "<details class=\"ds-q\"><summary>Does it replace review by people?</summary><p>No. Only a person approves plan, code and exceptions.</p></details>",
+      "css": ".ds-q{border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;font-family:Inter,-apple-system,Helvetica,Arial,sans-serif;color:#111827}.ds-q summary{cursor:pointer;padding:1rem 2rem 1rem 0;font-weight:600;list-style:none;position:relative}.ds-q summary::-webkit-details-marker{display:none}.ds-q summary::after{content:'';position:absolute;right:0.4rem;top:1.45rem;width:0.45rem;height:0.45rem;border:solid #4b5563;border-width:0 2px 2px 0;transform:rotate(45deg)}.ds-q[open] summary::after{transform:rotate(225deg);top:1.65rem}.ds-q summary:focus-visible{outline:2px solid #2563eb;outline-offset:3px}.ds-q p{color:#4b5563}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Das Übliche",
+    "overview": "The site is what developers expect from a good tool site, carried out completely: a headline with two actions, real terminal output beside it, hairline-bordered facts, then the explanation section by section. The quality bar is linear.app. No metaphor sits on top of it.\n\nThe proof is the material. Commands that were refused, tests that failed and the timeline that records both appear as dark terminal panels with real output. Everything around them stays quiet: white, slate ink and one blue.",
+    "keyCharacteristics": [
+      "White paper and slate ink, with a dark scheme that follows the system setting",
+      "One blue for actions, links and focus",
+      "Inter for text, served from the site itself; monospace for commands and output",
+      "Dark terminal panels as the only filled surfaces",
+      "Flat: hairline borders and 8px radii, no shadows"
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "On the page itself, blue is the only hue, and it marks what can be acted on or has focus. Hierarchy comes from size, weight and muted ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Outcome Rule",
+        "body": "Red and green belong to terminal output, where the line's own words (\"error:\", \"failed\", \"passed\") already say the outcome. They never decorate headings, cards or buttons.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sentence Rule",
+        "body": "Headings are sentences or plain phrases in normal case, balanced over their lines. A section starts with its heading, with nothing set above it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Verbatim Rule",
+        "body": "Monospace marks what a program reads or prints: commands, output, role names. Running text is never monospace.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "Separation is a 1px hairline or space. No shadows, gradients or blur.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** give every new surface color a value for both schemes and switch with `prefers-color-scheme`.",
+      "**Do** show proof as real program output in a terminal panel, and say in a caption how it was produced.",
+      "**Do** make every change in the English and the German page.",
+      "**Do** keep fonts and other assets on the site's own server.",
+      "**Do** keep the `download` and `effort` markers, whose content the release pipeline writes."
+    ],
+    "donts": [
+      "**Don't** add a second accent color to the page; red and green stay inside terminal panels.",
+      "**Don't** add shadows, gradients or blur.",
+      "**Don't** invent output, testimonials or figures to fill a panel or card.",
+      "**Don't** add third-party requests, frameworks or a build step.",
+      "**Don't** put a metaphor or themed decoration over the category standard."
+    ]
+  }
+}
