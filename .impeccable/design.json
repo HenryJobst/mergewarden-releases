@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T00:26:17+00:00",
+  "title": "Design System: MergeWarden website",
+  "extensions": {
+    "shadows": [],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled ink button for the main action.",
+      "html": "<a class=\"ds-btn ds-p\" href=\"#\">Download the programs</a>",
+      "css": ".ds-btn{display:inline-block;padding:0.6rem 1.1rem;border:1px solid #111111;border-radius:4px;font:0.95rem -apple-system,Helvetica,Arial,sans-serif;text-decoration:none}.ds-btn:focus-visible{outline:2px solid #111111;outline-offset:2px}.ds-p{background:#111111;color:#ffffff}.ds-p:hover{background:#333333}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined button for the further reading.",
+      "html": "<a class=\"ds-btn ds-s\" href=\"#\">How it works</a>",
+      "css": ".ds-btn{display:inline-block;padding:0.6rem 1.1rem;border:1px solid #111111;border-radius:4px;font:0.95rem -apple-system,Helvetica,Arial,sans-serif;text-decoration:none}.ds-btn:focus-visible{outline:2px solid #111111;outline-offset:2px}.ds-s{background:transparent;color:#111111}.ds-s:hover{background:#f3f3f3}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Roles and attack cases.",
+      "html": "<div class=\"ds-card\"><h3>analyst</h3><p>Reads.</p></div>",
+      "css": ".ds-card{border:1px solid #e4e4e4;border-radius:6px;padding:1.25rem;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#111111}.ds-card h3{font-size:0.98rem;margin:0 0 0.6rem}.ds-card p{font-size:0.9rem;color:#666666;margin:0}"
+    },
+    {
+      "name": "Numbered step",
+      "kind": "custom",
+      "description": "One step of the record.",
+      "html": "<div class=\"ds-step\"><div class=\"ds-num\">01</div><div><h3>Analysis and plan</h3><p>A person approves the plan before code is written.</p></div></div>",
+      "css": ".ds-step{display:flex;gap:1.25rem;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#111111}.ds-num{font:0.85rem 'SF Mono','JetBrains Mono',Consolas,monospace;color:#666666;flex:0 0 2.25rem}.ds-step h3{font-size:1.05rem;margin:0 0 0.35rem}.ds-step p{font-size:0.95rem;color:#666666;margin:0}"
+    },
+    {
+      "name": "Section label",
+      "kind": "custom",
+      "description": "Monospace mark above a section heading.",
+      "html": "<p class=\"ds-label\">Roles and approvals</p>",
+      "css": ".ds-label{font:0.8rem 'SF Mono','JetBrains Mono',Consolas,monospace;color:#666666;text-transform:uppercase;letter-spacing:0.08em;margin:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The inspection record",
+    "overview": "The site reads like a well-kept inspection record. Steps are numbered, sections are labelled in monospace and separated by hairlines, and nothing is added for decoration. Type, spacing and order carry the argument, so a reader can check one claim after the other.",
+    "keyCharacteristics": [
+      "Black ink on white paper, inverted in the dark scheme",
+      "One narrow text column (760px)",
+      "System sans for text, monospace for labels and numbers",
+      "Flat: borders, no shadows",
+      "Color only marks the current step in the animated run"
+    ],
+    "rules": [
+      {
+        "name": "The Ink Only Rule",
+        "body": "Pages use ink, muted ink, hairline and paper. Hierarchy comes from size, weight and muted ink, never from a new hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Trace Rule",
+        "body": "Blue belongs to the animated run, where it marks the node and path being shown. It appears nowhere else.",
+        "section": "colors"
+      },
+      {
+        "name": "The Label Rule",
+        "body": "Monospace marks record-like things: section labels, step numbers, evidence lines, tags and code. Running text is never monospace.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "Separation is a 1px hairline or space. No shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** define both schemes for every new color token and switch with `prefers-color-scheme`.",
+      "**Do** keep running text within the 760px column and lead paragraphs within 34rem.",
+      "**Do** make every change in the English and the German page.",
+      "**Do** override hard-coded SVG colors for the dark scheme, as `.arch-svg` does."
+    ],
+    "donts": [
+      "**Don't** add shadows, gradients or a second accent color.",
+      "**Don't** load web fonts, frameworks or a build step; the site has none.",
+      "**Don't** use color alone to tell states apart; the run diagram uses dashed borders and fills."
+    ]
+  }
+}
