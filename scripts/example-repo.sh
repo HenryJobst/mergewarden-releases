@@ -17,8 +17,12 @@
 #                 run and lets the agent work until a gate or the end.
 #   approve-plan  Records the plan approval as the person (role human). Run it after `run` paused.
 #   continue      Lets the agent continue after an approval.
-#   merge         Has the host merge the request (role human, needs MERGEWARDEN_MERGE_TOKEN).
-#                 Not for Clara: there `finish` ends the run.
+#   merge         Has the host merge the request (role human). Takes MERGEWARDEN_MERGE_TOKEN; without it
+#                 the host token of the script is used and the output says so. Not for Clara: there
+#                 `finish` ends the run.
+#   all           The whole example without a manual step: create or reset (with the branch protection
+#                 lifted and set again), run, plan approval, continue, merge, and a note on the request
+#                 that says who gave the approvals. Needs --yes and --auto-approve.
 #
 # Options (or the variable in brackets)
 #   --host <kind>     github, gitlab or clara                         [MW_HOST, default github]
@@ -28,7 +32,11 @@
 #   --work <dir>      Work directory for the clone                    [MW_EXAMPLE_WORK]
 #   --budget <usd>    Most the agent call may cost                    [MW_BUDGET, default 5]
 #   --minutes <n>     Time limit of the agent in minutes              [MW_MINUTES, default 60]
-#   --yes             Confirms `reset`
+#   --yes             Confirms `reset` and `all`
+#   --auto-approve    `all` records the plan approval and the merge decision itself, as the person running
+#                     the script (role human). Without it `all` refuses. The example then shows what the
+#                     gates do, not a person's judgement; the note on the request says so.
+#   --no-merge        `all` stops at the open request
 #
 # Differences between the hosts
 #   github  gh creates repository and issue; the ticket reference is the issue number; CI is a GitHub
@@ -53,14 +61,17 @@ BIN=${MW_BIN:-}
 BUDGET=${MW_BUDGET:-5}
 MINUTES=${MW_MINUTES:-60}
 YES=no
+AUTO=no
+NOMERGE=no
 TICKET_TITLE="Discount on the cart total"
 TICKET_BODY=$'Orders from 100 get a discount of 10 percent.\n\n## Acceptance criteria\n\n- A total of 100 or more is reduced by 10 percent.\n- A total below 100 stays unchanged.\n'
 
 die(){ echo "error: $*" >&2; exit 1; }
 say(){ echo "==> $*"; }
 
-STEP=${1:-}; [ -n "$STEP" ] || { sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+STEP=${1:-}; [ -n "$STEP" ] || { sed -n '2,56p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 shift
+ARGS=("$@")
 while [ $# -gt 0 ]; do
   case $1 in
     --host) KIND=$2; shift 2;;
@@ -71,6 +82,8 @@ while [ $# -gt 0 ]; do
     --budget) BUDGET=$2; shift 2;;
     --minutes) MINUTES=$2; shift 2;;
     --yes) YES=yes; shift;;
+    --auto-approve) AUTO=yes; shift;;
+    --no-merge) NOMERGE=yes; shift;;
     *) die "unknown option: $1";;
   esac
 done
@@ -153,8 +166,8 @@ write_seed(){
 A tiny shop (`cart.py`) and one ticket: orders from 100 get a discount of 10 percent.
 
 An agent works the ticket through [mergewarden](https://mergewarden.de). The request shows what that
-looks like: a plan a person approved, acceptance criteria with tests, review rounds, and a merge that
-only a person can release. The repository is rebuilt for every release of mergewarden, so the history
+looks like: a plan that needs a person's approval, acceptance criteria with tests, review rounds, and a merge that
+only the role human can release. The note on the request says who gave the approvals in this example. The repository is rebuilt for every release of mergewarden, so the history
 changes; the request you see belongs to the release named in its description.
 
 Run the tests: `python3 -m unittest -q`
@@ -307,6 +320,35 @@ delete_branches(){
   esac
 }
 
+# Branch protection of main: a request is required, nobody pushes to main directly.
+protect(){
+  case $KIND in
+    github) printf '%s' '{"required_status_checks":null,"enforce_admins":false,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null,"allow_force_pushes":false}' \
+              | gh api -X PUT "repos/$REPO/branches/main/protection" --input - >/dev/null;;
+    gitlab) unprotect
+            glapi -X POST "projects/$ENC/protected_branches" -f name=main -f push_access_level=0 \
+              -f merge_access_level=30 -f allow_force_push=false >/dev/null;;
+  esac
+}
+unprotect(){
+  case $KIND in
+    github) gh api -X DELETE "repos/$REPO/branches/main/protection" >/dev/null 2>&1 || true;;
+    gitlab) glapi -X DELETE "projects/$ENC/protected_branches/main" >/dev/null 2>&1 || true;;
+  esac
+}
+
+# Says on the request who gave the approvals, so the example does not claim more than it shows.
+note_approvals(){
+  local text n
+  text="Example run with mergewarden $(mergewarden --version | awk '{print $2}'). The plan approval and the merge decision were recorded by the script scripts/example-repo.sh, started by the maintainer with --auto-approve (role human). The gates are real; the judgement behind them is not that of a person reading this request."
+  case $KIND in
+    github) n=$(gh pr list --repo "$REPO" --state all --limit 1 --json number --jq '.[0].number // empty')
+            [ -z "$n" ] || gh pr comment "$n" --repo "$REPO" --body "$text" >/dev/null;;
+    gitlab) n=$(glapi "projects/$ENC/merge_requests?state=all&per_page=1" | jfield iid)
+            [ -z "$n" ] || glapi -X POST "projects/$ENC/merge_requests/$n/notes" -f "body=$text" >/dev/null;;
+  esac
+}
+
 agent(){
   local ref=$1 code
   set +e
@@ -333,7 +375,7 @@ case $STEP in
     repo_create
     push_seed
     say "ticket $(ensure_ticket)"
-    [ "$KIND" = clara ] || say "protect main (a request is required)"
+    say "protecting main"; protect
     say "done; next: $0 run --host $KIND"
     ;;
 
@@ -343,12 +385,12 @@ case $STEP in
     if [ "$KIND" != clara ]; then
       say "closing open requests"; close_requests
       say "deleting mergewarden/* branches"; delete_branches
-      say "force-pushing the seed to main (needs a main that allows it; lift the protection for this step)"
+      say "lifting the protection of main, force-pushing the seed"; unprotect
     fi
     push_seed
     say "ticket $(ensure_ticket)"
     [ "$KIND" = clara ] || { fresh_work; rmdir "$WORK"; }
-    [ "$KIND" = clara ] || say "protect main again if you lifted it"
+    say "protecting main"; protect
     say "done; next: $0 run --host $KIND"
     ;;
 
@@ -381,11 +423,31 @@ case $STEP in
   merge)
     [ "$KIND" != clara ] || die "Clara has no request to merge; end the run with finish"
     check_work
-    [ -n "${MERGEWARDEN_MERGE_TOKEN:-}" ] || die "MERGEWARDEN_MERGE_TOKEN is not set"
+    if [ -z "${MERGEWARDEN_MERGE_TOKEN:-}" ]; then
+      say "MERGEWARDEN_MERGE_TOKEN is not set; the host token of this script merges (acceptable for the example only)"
+      export MERGEWARDEN_MERGE_TOKEN=$PUSH_TOKEN
+    fi
     cd "$WORK"
     mergewarden --lang en --role human confirm-merge-ready
     mergewarden --lang en --role human merge
     ;;
 
-  *) die "unknown step: $STEP (create, reset, run, approve-plan, continue, merge)";;
+  all)
+    [ "$YES" = yes ] && [ "$AUTO" = yes ] || die "all rebuilds the example and gives the approvals as you; add --yes --auto-approve"
+    self(){ "$0" "$@" ${ARGS[@]+"${ARGS[@]}"}; }
+    if repo_exists; then self reset; else self create; fi
+    code=0; self run || code=$?
+    n=0
+    while [ "$code" -eq 3 ] && [ "$n" -lt 5 ]; do
+      self approve-plan || die "the plan approval failed; stop here and read the status"
+      code=0; self continue || code=$?
+      n=$((n+1))
+    done
+    [ "$code" -eq 0 ] || die "the run did not reach the request (exit code $code)"
+    if [ "$KIND" != clara ] && [ "$NOMERGE" = no ]; then self merge; fi
+    note_approvals
+    say "all done"
+    ;;
+
+  *) die "unknown step: $STEP (create, reset, run, approve-plan, continue, merge, all)";;
 esac
