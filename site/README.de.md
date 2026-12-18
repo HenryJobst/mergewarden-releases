@@ -23,6 +23,10 @@ hinterlassen hat, auf Wunsch auch das Repository) machen
 das wiederholbar, etwa nach einem neuen Release; Aufruf und Optionen stehen im Kopf des Skripts. `all` baut das ganze Beispiel ohne manuellen Schritt; das Skript durchläuft die Gates der Rolle human, die mergewarden
 wie jeden anderen Aufrufer behandelt. Die Schritte sind gegen GitHub gelaufen, gegen GitLab nicht.
 
+Die Startseite verlinkt Issue und Pull Request des Beispiels. `reset` schließt den alten Request, und ein neuer Lauf
+öffnet einen mit höherer Nummer, der Link wäre dann veraltet. Nach einem Release deshalb `clean --yes --delete-repo` und
+danach `all --yes` aufrufen: Das Issue ist wieder `#1`, der Pull Request `#2`. Danach beide Links der Startseite prüfen.
+
 ## Monitor
 
 `monitor/` (Englisch) und `de/monitor/` (Deutsch) beschreiben mergewarden-monitor, dessen Programme im Repository

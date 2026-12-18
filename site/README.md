@@ -22,6 +22,10 @@ behind, optionally the repository too) make it repeatable, for
 example after a new release; call and options are in the head of the script. `all` does the whole example without a manual step; the script passes the gates of the role human, which
 mergewarden treats like any other caller. The steps have run against GitHub, not against GitLab.
 
+The start page links the issue and the pull request of the example. `reset` closes the old request and a new run opens a
+new one with a higher number, so the link would go stale. After a release, run `clean --yes --delete-repo` and then
+`all --yes`: the issue is `#1` and the pull request `#2` again. Check both links on the start page afterwards.
+
 ## Monitor
 
 `monitor/` (English) and `de/monitor/` (German) describe mergewarden-monitor, whose programs are in the repository
