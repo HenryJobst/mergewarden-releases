@@ -178,7 +178,7 @@ write_seed(){
 A tiny shop (`cart.py`) and one ticket: orders from 100 get a discount of 10 percent.
 
 An agent works the ticket through [mergewarden](https://mergewarden.de). The request shows what that
-looks like: a plan that needs the approval of the role human, acceptance criteria with tests, review rounds, and a merge that
+looks like: a plan that needs the approval of the role human, acceptance criteria with tests, a review, and a merge that
 only the role human can release. The repository is rebuilt for every release of mergewarden, so the history
 changes; the request you see belongs to the release named in its description.
 
@@ -366,8 +366,20 @@ open_mr(){
 
 agent_role(){
   local role=$1 ref=$2 budget=$3
+  # The agent reports "failed" whenever the run did not leave its phase, which is normal inside the
+  # implementation phase; the phase is what counts, so the script prints that instead.
   mergewarden --lang en agent "$ref" --role "$role" --non-interactive \
-    --time-limit "$MINUTES" --harness claude-code --budget "$budget" >/dev/null || true
+    --time-limit "$MINUTES" --harness claude-code --budget "$budget" >/dev/null 2>&1 || true
+  say "agent $role done; phase: $(run_phase)"
+}
+
+# Proves the tests per criterion: the developer role (the reviewer may not run `mutate`) writes one mutant at a time (mutation.json), `mutate` has the tests
+# judge it in a copy of the tree. Without it `finish` notes "no caught mutant for CRITERION-n" in the run record.
+MUTATE_PROMPT='Additional task for this start, now that tests, review and acceptance are done and the code is final: for every criterion of the run, write one mutant into mutation.json in the run directory (the format is in `mergewarden mutate --help`; a small change to the code in the diff that the criterion describes, for example a comparison turned around or a constant changed). Run `mergewarden mutate` for it, with no command when the project configures its tests. Do the next criterion only after the result of the one before. A mutant that survives means the tests miss the criterion: report it and do not change code or tests.'
+mutate_role(){
+  mergewarden --lang en agent "$1" --role developer --non-interactive --time-limit "$MINUTES" \
+    --harness claude-code --budget 2 --prompt-append "$MUTATE_PROMPT" >/dev/null 2>&1 || true
+  say "agent developer (mutants) done; phase: $(run_phase)"
 }
 
 # Drives the run through its phases without a person: the gates that need the role human are passed as
@@ -395,7 +407,8 @@ drive(){
         # otherwise the developer implements or fixes, then review and acceptance judge the new diff
         agent_role developer "$ref" "$BUDGET"
         mergewarden --lang en --role developer review >/dev/null || true
-        agent_role reviewer "$ref" 2;;
+        agent_role reviewer "$ref" 2
+        mutate_role "$ref";;
       merge-request)
         sleep 20   # the pipeline of the request may still run
         mergewarden --lang en --role human confirm-merge-ready || true
@@ -453,7 +466,13 @@ case $STEP in
     ;;
 
   run)
-    REF=$(ticket_ref); [ -n "$REF" ] || die "no ticket found; use create or reset"
+    # the host lists a new issue only after a moment, so look a few times before giving up
+    REF=""
+    for _ in 1 2 3 4 5 6; do
+      REF=$(ticket_ref); [ -z "$REF" ] || break
+      sleep 5
+    done
+    [ -n "$REF" ] || die "no ticket found; use create or reset"
     if [ "$KIND" != clara ]; then fresh_work; gitx clone -q "$REMOTE" "$WORK"; touch "$WORK/.git/mw-example"; fi
     [ -d "$WORK/.git" ] || die "no repository in $WORK; use create"
     cd "$WORK"
@@ -487,7 +506,12 @@ case $STEP in
     fi
     cd "$WORK"
     [ "$(run_phase)" = done ] || { mergewarden --lang en --role human confirm-merge-ready || true; mergewarden --lang en --role human finish; }
-    mergewarden --lang en --role human merge
+    # the host may still be processing the push of the run record ("the head of the merge request changed")
+    for attempt in 1 2 3; do
+      mergewarden --lang en --role human merge && break
+      [ "$attempt" -lt 3 ] || die "the merge did not go through after 3 attempts"
+      say "merge not accepted yet; trying again in 20 seconds"; sleep 20
+    done
     ;;
 
   clean)
@@ -512,7 +536,8 @@ case $STEP in
     [ "$YES" = yes ] || die "all rebuilds the example (reset force-pushes main); add --yes"
     self(){ "$SELF" "$@" ${ARGS[@]+"${ARGS[@]}"}; }
     if repo_exists; then self reset; else self create; fi
-    self run || true
+    self run || true   # exit code 3 means paused at the plan gate, which drive passes
+    [ -d "$WORK/.git" ] || die "the run did not start; read the output above"
     drive "$(cd "$WORK" && ticket_ref)" || die "the run stopped before the end"
     if [ "$KIND" != clara ] && [ "$NOMERGE" = no ]; then self merge; fi
     say "all done"
