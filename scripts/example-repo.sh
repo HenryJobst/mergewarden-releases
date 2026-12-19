@@ -25,7 +25,10 @@
 #                 delete_repo: `gh auth refresh -s delete_repo`; GitLab may only mark the project for
 #                 deletion). The next `all` creates or resets what is missing. Asks for --yes.
 #   all           The whole example without a manual step: create or reset (with the branch protection
-#                 lifted and set again), run, plan approval, review and acceptance, finish and merge. The
+#                 lifted and set again), run, plan approval, review and acceptance, finish and merge. On
+#                 GitHub the repository is deleted and created again first: the numbers of issues and pull
+#                 requests do not start over after a reset, and the site links issue 1 and pull request 2.
+#                 (A GitLab project is only marked for deletion, so there `all` resets.) The
 #                 approvals are given as the role human by this script; mergewarden does not care whether a
 #                 script, an agent or a person calls it.
 #   continue      Lets the run go on; with --auto-approve it drives the run to the end like `all`.
@@ -535,6 +538,12 @@ case $STEP in
   all)
     [ "$YES" = yes ] || die "all rebuilds the example (reset force-pushes main); add --yes"
     self(){ "$SELF" "$@" ${ARGS[@]+"${ARGS[@]}"}; }
+    if repo_exists && [ "$KIND" = github ]; then
+      say "deleting the repository: the numbers of issues and pull requests would go on counting"
+      self clean --delete-repo
+      for _ in 1 2 3 4 5 6 7 8 9 10; do repo_exists || break; sleep 3; done
+      ! repo_exists || die "the repository is still there after deleting it"
+    fi
     if repo_exists; then self reset; else self create; fi
     self run || true   # exit code 3 means paused at the plan gate, which drive passes
     [ -d "$WORK/.git" ] || die "the run did not start; read the output above"
