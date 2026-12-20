@@ -2,14 +2,15 @@
 
 > **Deutsch** · [English](development-effort.md)
 
-Stand: 2026-12-04. Die Zahlen entstehen bei jedem Release aus dem Hauptrepository.
+Stand: 2026-12-20. Die Zahlen entstehen bei jedem Release aus dem Hauptrepository.
 
 | Kennzahl | Wert |
 | --- | --- |
 | AI-Kosten | rund 4677 USD |
-| Tests | 3381 |
+| Tests | 5726 |
+| Zeilen Rust-Code | rund 210k |
 | Zeilenabdeckung | 91.8 % |
-| Downloads der Release-Archive | 1 |
+| Downloads der Release-Archive | 19 |
 
 Die Summe besteht aus aufgezeichneten und geschätzten Beträgen; die Herleitung liegt im nicht öffentlichen Hauptrepository.
 
