@@ -61,7 +61,7 @@ Jedes Release unter [Releases](../../releases) enthält je Plattform (Linux x86_
 - der `LICENSE` und den Lizenzhinweisen der verwendeten Bibliotheken (`NOTICE`),
 - `README.de.md`, `AGENTS.de.md` (englisch: `README.md`, `AGENTS.md`) und der Dokumentation (`docs/`).
 
-Dazu kommt die Datei `SHA256SUMS` mit den Prüfsummen aller Archive.
+Dazu kommt die Datei `SHA256SUMS` mit den Prüfsummen aller Archive; `SHA256SUMS.minisig` ist ihre minisign-Signatur. Prüfen Sie erst die Signatur, dann die Prüfsumme des Archivs; der öffentliche Schlüssel und die Befehle stehen in [AGENTS.de.md](AGENTS.de.md#installieren).
 
 Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.de.md](AGENTS.de.md).
 
