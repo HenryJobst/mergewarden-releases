@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](AGENTS.md)
 
-> Stand: Version 0.1.1, 2026-12-04
+> Stand: Version 0.2.0, 2026-12-20
 
 ## Worum es geht
 
@@ -18,8 +18,11 @@ am Programm sind nicht Teil dieses Repositories.
    Releases laden. Die Archive heißen
    `mergewarden-<version>-<plattform>.tar.gz`; Plattformen sind `linux-x86_64`,
    `linux-aarch64` und `macos-aarch64`.
-2. Die Prüfsumme gegen `SHA256SUMS` im Release prüfen
-   (`sha256sum --check --ignore-missing SHA256SUMS`), bevor etwas ausgeführt wird.
+2. Erst die Signatur von `SHA256SUMS` prüfen, dann die Prüfsumme des Archivs, bevor etwas
+   ausgeführt wird. Der öffentliche Schlüssel von minisign lautet
+   `RWRnz6Jm5mu5cS8jeIZNnbgoW608gXDYXl1u9mXqdXFhsYJe6AiwYEAc`:
+   `minisign -Vm SHA256SUMS -P RWRnz6Jm5mu5cS8jeIZNnbgoW608gXDYXl1u9mXqdXFhsYJe6AiwYEAc` und
+   `sha256sum --check --ignore-missing SHA256SUMS`.
 3. `mergewarden` (Kommandozeile) und `mergewarden-mcp` (MCP-Server) in ein
    Verzeichnis legen, das im `PATH` steht.
 4. Prüfen: `mergewarden --lang de status` in einem Projektverzeichnis.

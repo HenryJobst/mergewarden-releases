@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](language.md)
 
-> Stand: Version 0.1.1, 2026-12-04
+> Stand: Version 0.2.0, 2026-12-20
 
 MergeWarden spricht Deutsch und Englisch. Das gilt für jede Ausgabe, die Hilfe,
 Fehlermeldungen und die Laufzeile. Kommando- und Optionsnamen bleiben englisch,
@@ -41,6 +41,12 @@ ticket local:42 | phase Planning | reworks 0/3
 Fehler erscheinen als ein Satz mit der Präfix-Markierung `Fehler:` bzw.
 `error:`. Erfolgreiche Übergänge nennen das Ereignis und danach den neuen
 Zustand.
+
+## Sprache des Agenten
+
+Die Sprache, in der ein Agent Plan, Befunde und Bericht schreibt, hängt nicht an `--lang`. Sie steht je
+Projekt in `prompts.output_language` (Vorgabe `en`) und bestimmt auch, ob der deutsche oder der englische
+Standardtext des Prompts gilt. Das Handbuch beschreibt die Einstellung im Abschnitt „Prompts je Rolle“.
 
 ## Hilfe
 

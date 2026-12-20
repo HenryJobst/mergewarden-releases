@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](how-it-works.md)
 
-> Stand: Version 0.1.1, 2026-12-04
+> Stand: Version 0.2.0, 2026-12-20
 
 ## Was MergeWarden ist
 
@@ -87,22 +87,32 @@ Diese Punkte sind bekannt:
 - **Keine Sandbox.** Der Agent läuft mit dem `HOME` des Aufrufers, mit dessen
   Dateien und Schlüsselbund. Die gefilterte Umgebung hält nur Tokens des Hosts
   fern. Wer mehr braucht, startet den Befehl in einem Container oder unter einem
-  eigenen Benutzer. Als Sandbox ist OpenSandbox geplant (siehe „Geplant“).
+  eigenen Benutzer. Geplant ist eine Sandbox mit VM-Isolation (siehe „Geplant“).
 - **Der Berechtigungsmodus ersetzt keinen Schutz vor Prompt-Injection.** Er
   verweigert, was nicht erlaubt ist; er schützt nicht davor, dass ein Text im
   Ticket oder im Code den Agenten zu etwas überredet, das erlaubt ist. Der Modus
   `bypassPermissions` wird nicht verwendet.
-- **Das Protokoll liegt lokal.** Wer das Laufverzeichnis beschreiben kann, kann
-  eine Zeile der Rolle `human` fälschen. Dagegen hält die Fachlogik die Entscheidung,
-  der Broker fixiert den Haltepunkt, und jede Bestätigung ist an den Fingerabdruck
-  des Diffs gebunden. Vollständig geschlossen ist das nicht.
-- **Die Konfiguration des Agenten-Werkzeugs ist nicht durch `init` geschützt.** Dessen
-  Einstellungen und Dateien wie `AGENTS.md` liegen im Repository; ein Agent, der sie
-  ändern darf, kann seine eigenen Regeln ändern. Heute schützt nur eine Pfadregel, die
-  `init` noch nicht schreibt, sodass eine Person sie von Hand einträgt.
+- **Das Protokoll liegt im Arbeitsbaum und ist dort beschreibbar.** Wer das Laufverzeichnis
+  beschreiben kann, kann eine Zeile der Rolle `human` fälschen. Dagegen hält die Fachlogik
+  die Entscheidung, der Broker fixiert den Haltepunkt, jede Bestätigung ist an den
+  Fingerabdruck des Diffs gebunden, und MergeWarden vergleicht die Laufakte mit dem Stand
+  am Host (ADR 261209-061215). Vollständig geschlossen ist das nicht.
+- **Der Schutz der Konfiguration des Agenten-Werkzeugs ist eine Grundlage, kein Siegel.**
+  `init` schreibt die Verbote für Claude Code und OpenCode und die Pfadregel `APPROVAL-06`
+  für die Dateien, die einem Agenten Werkzeuge oder Rechte geben (Einstellungen, `.mcp.json`,
+  `AGENTS.md`, `CODEOWNERS`). `Bash` bleibt erlaubt, und für ein Werkzeug, das `init` nicht
+  kennt, trägt eine Person die Pfadregel von Hand ein.
 - **Das Budget ist eine Grenze mit Überhang:** Claude Code bricht erst nach einem
   Zug ab und kostet dann mehr als angegeben.
 - **Ein Checkout führt genau einen aktiven Durchlauf.**
+- **Lokale Ergebnisse kann ein Agent beeinflussen.** Der lokale Lauf ist keine verlässliche
+  Prüfinstanz: Was Tests, Prüfschritte und Protokoll melden, liegt im Arbeitsbaum des Agenten.
+  Der Pipeline-Modus, der die Prüfung auf den CI-Runner verlegt, folgt in 0.3.0.
+- **Die GitLab-Vorlage hat eine bekannte Lücke.** Der Job `tests` führt erst die Prüfschritte
+  und danach die Testbefehle im selben Dateisystem aus. Testcode aus dem Merge Request kann
+  deshalb `check-steps.json` überschreiben und einen roten Prüfschritt als grün ausgeben. Bei
+  kritischen Änderungen hilft die Freigabe einer zweiten Person, bei allen anderen gibt es kein
+  Gegenmittel.
 - **Erprobt ist der Ablauf bisher in einem Probelauf gegen GitLab.** Die
   GitHub-Anbindung ist nur gegen Testserver geprüft, nicht gegen den echten Host.
 - **Befunde außerhalb der geänderten Dateien blockieren nie;** Ausnahme ist ein
@@ -117,9 +127,7 @@ gibt keinen Termin; ein Release beschreibt immer nur, was es kann.
 
 | Grenze heute | Geplante Antwort |
 | --- | --- |
-| Keine Sandbox, der Agent läuft mit dem `HOME` des Aufrufers | Eine Sandbox für den Agentenlauf auf Basis von OpenSandbox, damit Dateien und Schlüsselbund des Aufrufers außerhalb der Reichweite des Agenten bleiben |
-| Das Protokoll liegt nur lokal und lässt sich nicht gegen eine unabhängige Spur prüfen; ein Durchlauf lässt sich auf einem anderen Gerät nicht fortsetzen | Das Protokoll wandert in das Repository und wird von MergeWarden selbst gepusht, nicht vom Agenten. Der Host hält dann die Spur, gegen die das lokale Protokoll geprüft wird, und ein Durchlauf wird auf einem anderen Gerät fortsetzbar |
-| Dateien des Agenten-Werkzeugs (zum Beispiel dessen Einstellungen und `AGENTS.md`) sind erst durch eine Pfadregel geschützt, die `init` noch nicht schreibt | `init` schreibt den Schutz der Konfiguration des Agenten-Werkzeugs, je Werkzeug hinter einer eigenen Schnittstelle |
+| Keine Sandbox, der Agent läuft mit dem `HOME` des Aufrufers | Eine Sandbox mit VM-Isolation für den Agentenlauf jedes Agenten-Werkzeugs, lokal als microVM, im Kubernetes-Cluster über OpenSandbox, damit Dateien und Schlüsselbund des Aufrufers außerhalb der Reichweite des Agenten bleiben |
 | Weitere Dateien, die nie automatisch freigegeben werden sollten (Symlinks, Submodul-Zeiger, `CODEOWNERS`), sind noch nicht erfasst | Diese Dateien kommen als eingebaute kritische Pfade hinzu |
 | Neue Regeln wirken sofort | Ein Beobachtungsmodus: eine neue Regel meldet zunächst nur und wird erst nach einer Beobachtungszeit durchgesetzt |
 | Erprobt gegen GitLab; GitHub nur gegen Testserver, die Pipeline-Vorlage nicht gegen einen echten Runner | Probeläufe gegen GitHub und einen echten Runner |
@@ -127,10 +135,8 @@ gibt keinen Termin; ein Release beschreibt immer nur, was es kann.
 
 Weitere geplante Funktionen:
 
-- Befunde nach Ursache gruppieren, bevor ein Rework beginnt.
 - Prompts der Rollen je Projekt und je Aufruf ergänzen.
 - Programmausgaben in weiteren Sprachen.
-- JSON-Schemas für die Verträge der Tester-Rolle.
 
 ## Stand dieser Seite
 

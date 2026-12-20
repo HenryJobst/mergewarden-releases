@@ -2,7 +2,7 @@
 
 > [Deutsch](language.de.md) · **English**
 
-> Status: version 0.1.1, 2026-12-04
+> Status: version 0.2.0, 2026-12-20
 
 MergeWarden speaks German and English. This covers every message, the help, the
 errors and the run line. Command and option names stay English because scripts
@@ -40,6 +40,12 @@ ticket local:42 | phase Planning | reworks 0/3
 
 Errors appear as a single sentence with the prefix `Fehler:` or `error:`.
 Successful transitions name the event and then the new state.
+
+## Language of the agent
+
+The language in which an agent writes the plan, findings and report does not depend on `--lang`. It is set
+per project in `prompts.output_language` (default `en`) and also decides whether the German or the English
+default text of the prompt applies. The guide describes the setting in the section "Prompts per role".
 
 ## Help
 

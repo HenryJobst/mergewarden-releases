@@ -2,7 +2,7 @@
 
 > [Deutsch](AGENTS.de.md) · **English**
 
-> Status: version 0.1.1, 2026-12-04
+> Status: version 0.2.0, 2026-12-20
 
 ## Purpose
 
@@ -18,8 +18,11 @@ program are not part of this repository.
    Releases. Archives are named
    `mergewarden-<version>-<platform>.tar.gz`; platforms are `linux-x86_64`,
    `linux-aarch64` and `macos-aarch64`.
-2. Verify the checksum against `SHA256SUMS` in the release
-   (`sha256sum --check --ignore-missing SHA256SUMS`) before running anything.
+2. Before running anything, verify the signature of `SHA256SUMS` first, then the checksum of
+   the archive. The minisign public key is
+   `RWRnz6Jm5mu5cS8jeIZNnbgoW608gXDYXl1u9mXqdXFhsYJe6AiwYEAc`:
+   `minisign -Vm SHA256SUMS -P RWRnz6Jm5mu5cS8jeIZNnbgoW608gXDYXl1u9mXqdXFhsYJe6AiwYEAc` and
+   `sha256sum --check --ignore-missing SHA256SUMS`.
 3. Put `mergewarden` (command line) and `mergewarden-mcp` (MCP server) into a
    directory on the `PATH`.
 4. Check: `mergewarden --lang en status` in a project directory.

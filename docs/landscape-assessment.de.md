@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](landscape-assessment.md)
 
-> Stand: Version 0.1.1, 2026-12-04
+> Stand: Version 0.2.0, 2026-12-20
 
 > Diese Einordnung ist eine Selbsteinschätzung des Projekts, keine unabhängige
 > Prüfung.
@@ -29,12 +29,13 @@ lassen, bleiben bei Menschen. Die Prüfungen laufen ohne Modell.
 | Nr. | Erkenntnis | Quellen (Belastbarkeit) | Antwort von MergeWarden | Stand |
 | --- | --- | --- | --- | --- |
 | T1 | Kontrolle gehört außerhalb des Agenten, nicht in den Prompt | AWS, Duncan, Kumawat (Ende November bis Anfang Dezember 2026, mittel) | Zustandsmaschine mit Rollen; Pflichtschritte erzwingt der Durchlauf, eine Ergänzung im Prompt kann sie nicht umgehen | abgedeckt |
-| T2 | Konfiguration aus dem Repository ist Eingabe, die ein Angreifer kontrolliert | Adversa (mittel); Codex 0.169 (mittel) | Konfiguration, Regeln, Prompts und Freigaberegeln kommen aus dem Basis-Branch, nie aus dem Arbeitsbaum | abgedeckt: `init` schreibt die Vorlage der Freigaberegeln mit einer Pfadregel für die Dateien des Agenten-Werkzeugs und den Schutz für Claude Code und OpenCode |
+| T2 | Konfiguration aus dem Repository ist Eingabe, die ein Angreifer kontrolliert | Adversa (mittel); Codex 0.169 (mittel) | Konfiguration, Regeln, Prompts und Freigaberegeln kommen aus dem Basis-Branch, nie aus dem Arbeitsbaum | teilweise: `init` schreibt die Vorlage der Freigaberegeln mit einer Pfadregel für die Dateien des Agenten-Werkzeugs und den Schutz für Claude Code und OpenCode |
 | T4 | Interne Freigaben an CI-Ergebnisse koppeln | Duncan (Dezember 2026, mittel) | Eine rote Pipeline verweigert den Abschluss, auch bei gültiger Freigabe; ein unlesbarer Stand blockiert | abgedeckt |
-| T5 | Proxy-Metriken werden wörtlich optimiert, Tests werden aufgeweicht | Duncan, Karpathy, Kumawat (mittel); Anthropic zur Rust-Migration (Selbstbericht, hoch für die Methode): 98 % grüne Tests bei etwa 25 % Parität mit der Produktion | Regeln gegen gelöschte, deaktivierte oder abgeschwächte Tests; „rot vor grün“; Schutz der Tests der Tester-Rolle; Mutationstests | teilweise: der Testbefehl, den der Aufrufer mitgibt, wird nicht gegen den konfigurierten geprüft |
-| T6 | Agenten-Patches sind größer als nötig | Microsoft Research (hoch für den Benchmark, mittel für die Übertragbarkeit) | Der Umfang steht im Ticket und wird am Diff geprüft | abgedeckt für Dateien und Verzweigungen |
+| T5 | Proxy-Metriken werden wörtlich optimiert, Tests werden aufgeweicht | Duncan, Karpathy, Kumawat (mittel); Anthropic zur Rust-Migration (Selbstbericht, hoch für die Methode): 98 % grüne Tests bei etwa 25 % Parität mit der Produktion | Regeln gegen gelöschte, deaktivierte oder abgeschwächte Tests; „rot vor grün“; Schutz der Tests der Tester-Rolle; Mutationstests | teilweise: der Testbefehl, den der Aufrufer mitgibt, wird nicht gegen den konfigurierten geprüft; „rot vor grün“ zählt einen Stand mit Fehlschlag und Erfolg nicht mehr; offen bleibt eine beliebige Änderung zwischen wackeligem Rot und Grün |
+| T6 | Agenten-Patches sind größer als nötig | Microsoft Research (hoch für den Benchmark, mittel für die Übertragbarkeit) | Der Umfang steht im Ticket und wird am Diff geprüft | teilweise: Verzweigungen abgedeckt, Dateien nur mit Umfang im Ticket |
 | T7 | Das Volumen ungelesenen Agentencodes ersetzt die menschliche Freigabe nicht | METR (mittel): rund die Hälfte der benchmark-grünen PRs hätten Maintainer nicht gemergt | Plan, Code und Ausnahmen gibt nur ein Mensch frei; die Prüfunterlage und die Pflicht nach Pfadregeln machen das Lesen gezielt | abgedeckt |
 | T8 | Geheimnisse gehören nicht in Prompts und Protokolle | NordLayer, SemiAnalysis (mittel) | Geheimnisprüfung vor dem Posten; Tokens nur über den Broker, nie in Befehlszeile oder Umgebung | abgedeckt |
+| T10 | Gleiche Fehler mehrerer Beobachter zusammenfassen | OpenAI (mittel, selbstberichtet): 37 % der Befunde waren Duplikate; Duncan (mittel) | Vor der Nacharbeit werden blockierende Befunde nach Regel und Datei zusammengefasst, ohne Modell | abgedeckt |
 | T14 | Kosten und Verbrauch sind steuerbar und müssen gemessen werden | AWS, Dohmke (gering bis mittel) | Pflichtbudget je Agentenlauf, Kosten und Verbrauch je Phase | abgedeckt |
 | T18 | Die Selbstauskunft des Agenten ist unzuverlässig | FrontierHarness (Hersteller-Benchmark, mittel bis hoch): 68 bis 82 % der Fehlschläge endeten mit einer „erledigt“-Meldung | Das Ergebnis kommt aus dem Durchlauf (Tests, Diff, Pipeline), nicht aus der Meldung des Agenten | teilweise: derselbe Punkt wie beim Testbefehl |
 | T20 | Ein Modell als Prüfer urteilt zu mild; blockieren soll nur ein belegter Befund | METR (hoch bis mittel); Netflix (mittel) | Jeder Befund trägt seinen Ursprung; blockierend ist nur ein bestätigter Pflichtbefund mit Fundstelle im Diff | abgedeckt |
@@ -48,22 +49,18 @@ eine Lücke für den produktiven Einsatz wiegt, steht als Rang in der Tabelle
 darunter.
 
 - **Isolation (T3).** Die Quellen nennen die Grenze außerhalb des Agenten als
-  Voraussetzung für Vertrauen. Heute läuft der Agent ohne Sandbox. Als Lösung
-  ist OpenSandbox geplant.
+  Voraussetzung für Vertrauen. Heute läuft der Agent ohne Sandbox. Geplant ist
+  eine Sandbox mit VM-Isolation für jedes Agenten-Werkzeug: lokal als microVM,
+  im Kubernetes-Cluster über OpenSandbox.
 - **Testbefehl (T5).** Der konfigurierte Testbefehl soll Vorrang vor dem des
-  Aufrufers haben.
+  Aufrufers haben. Außerdem soll ein Fehlschlag nur dann als „rot“ zählen, wenn
+  der spätere Erfolg auf geändertem Code läuft.
 - **Lieferkette des Agenten-Werkzeugs (T9).** Skills, Plugins und MCP-Server des
   Agenten prüft MergeWarden nicht.
-- **Gruppierte Befunde (T10).** Eine Gruppierung von Befunden nach Ursache fehlt.
 - **Beobachtungsmodus (T22).** Neue Regeln sollen zuerst beobachten, bevor sie
   blockieren.
 - **Weitere kritische Pfade (T25).** Dazu zählen Symlinks, Submodul-Zeiger und
   `CODEOWNERS`.
-- **Protokoll im Repository (T27).** Das Protokoll liegt lokal und ist für jeden
-  fälschbar, der das Laufverzeichnis beschreiben kann. Geplant ist, dass
-  MergeWarden es selbst in das Repository schreibt; das macht den Durchlauf auch auf
-  einem anderen Gerät fortsetzbar und liefert eine Spur, gegen die sich das
-  lokale Protokoll prüfen lässt.
 
 Einige Themen lässt MergeWarden bewusst aus: Angriffstests durch Agenten (T15),
 Agenten-Transkripte als Prüfobjekt (T16) und die Prüfung nach dem Deployment (T23). Der
@@ -81,16 +78,15 @@ Legende zur Spalte „Rang“ (Gewicht der Lücke für den produktiven Einsatz):
 
 | Nr. | Erkenntnis | Was fehlt oder fehlt bewusst | Rang | Stand |
 | --- | --- | --- | --- | --- |
-| T3 | Isolation außerhalb des Agenten | Der Agent läuft ohne Sandbox; OpenSandbox ist geplant | 1 | offen |
-| T5 | Proxy-Metriken werden wörtlich optimiert | Der Testbefehl, den der Aufrufer mitgibt, wird nicht gegen den konfigurierten geprüft | 2 | teilweise |
+| T3 | Isolation außerhalb des Agenten | Der Agent läuft ohne Sandbox; geplant ist eine VM-Sandbox, lokal als microVM, im Cluster über OpenSandbox | 1 | offen |
+| T5 | Proxy-Metriken werden wörtlich optimiert | Der Testbefehl, den der Aufrufer mitgibt, wird nicht gegen den konfigurierten geprüft; „rot vor grün“ zählt einen Stand mit Fehlschlag und Erfolg nicht mehr; offen bleibt eine beliebige Änderung zwischen wackeligem Rot und Grün | 2 | teilweise |
 | T9 | Lieferkette des Agenten-Werkzeugs | Das eigene Repository ist geschützt; Skills, Plugins und MCP-Server des Agenten prüft MergeWarden nicht | 6 | teilweise |
-| T10 | Gleiche Fehler mehrerer Beobachter zusammenfassen | Befunde haben ein Schema und Review-Runden; eine Gruppierung nach Ursache gibt es nicht | 5 | offen |
 | T15 | Angriffstests durch Agenten in jeder Phase | Kein Teil von MergeWarden | – | bewusst nicht |
 | T16 | Agenten-Transkripte als Prüfobjekt | Der Anspruch ist, den Ablauf zu prüfen, ohne ein Modell zu rufen | – | bewusst nicht |
 | T22 | Neue Regeln zuerst beobachten | Ein Beobachtungsmodus ist nicht umgesetzt | 4 | offen |
 | T23 | Prüfung nach dem Deployment | MergeWarden endet am Merge | – | bewusst nicht |
 | T25 | Dateien, die nie automatisch freigegeben werden | `.gitattributes` und `.gitmodules` sind erfasst; Symlinks, Submodul-Zeiger und `CODEOWNERS` fehlen | 5 | teilweise |
-| T27 | Protokoll außerhalb der Reichweite des Agenten | Das Protokoll liegt lokal und ist nicht im Repository | 3 | offen |
+| T27 | Protokoll außerhalb der Reichweite des Agenten | Das Protokoll wird im Branch des Durchlaufs committet, gepusht und mit dem Host verglichen; im Arbeitsbaum bleibt es beschreibbar | 3 | teilweise |
 
 ## Wie belastbar die Einordnung ist
 

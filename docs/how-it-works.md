@@ -2,7 +2,7 @@
 
 > [Deutsch](how-it-works.de.md) · **English**
 
-> Status: version 0.1.1, 2026-12-04
+> Status: version 0.2.0, 2026-12-20
 
 ## What MergeWarden is
 
@@ -81,22 +81,32 @@ These limits are known:
 
 - **No sandbox.** The agent runs with the `HOME` of the caller, with its files and
   keychain. The filtered environment only keeps tokens of the host away. Whoever
-  needs more starts the command in a container or under a separate user. OpenSandbox is planned as the sandbox (see "Planned").
+  needs more starts the command in a container or under a separate user. A sandbox with VM isolation is planned (see "Planned").
 - **The permission mode is no protection against prompt injection.** It refuses
   what is not allowed; it does not protect against a text in the ticket or in the
   code talking the agent into something that is allowed. The mode
   `bypassPermissions` is not used.
-- **The protocol is stored locally.** Whoever can write to the run directory can
-  forge a line of the role `human`. Against this, the domain logic holds the
-  decision, the broker fixes the hold, and every confirmation is bound to the
-  fingerprint of the diff. This is not completely closed.
-- **The configuration of the agent tool is not protected by `init`.** Its settings and
-  files such as `AGENTS.md` live in the repository; an agent that may change them can
-  change its own rules. Today only a path rule protects them, which `init` does not yet
-  write, so a person enters it by hand.
+- **The protocol lies in the working tree and can be written there.** Whoever can write to
+  the run directory can forge a line of the role `human`. Against this, the domain logic
+  holds the decision, the broker fixes the hold, every confirmation is bound to the
+  fingerprint of the diff, and MergeWarden compares the run record with the state at the
+  host (ADR 261209-061215). This is not completely closed.
+- **The protection of the agent tool's configuration is a base, not a seal.** `init` writes
+  the deny rules for Claude Code and OpenCode and the path rule `APPROVAL-06` for the files
+  that give an agent tools or rights (settings, `.mcp.json`, `AGENTS.md`, `CODEOWNERS`).
+  `Bash` stays allowed, and for a tool `init` does not know, a person enters the path rule
+  by hand.
 - **The budget is a limit with overhang:** Claude Code stops only after a turn and
   then costs more than stated.
 - **One checkout runs exactly one active run.**
+- **An agent can influence local results.** The local run is not a reliable checking
+  instance: what tests, check steps and the protocol report lies in the agent's working
+  tree. The pipeline mode, which moves the check to the CI runner, follows in 0.3.0.
+- **The GitLab template has a known gap.** The job `tests` runs the check steps first and
+  then the test commands in the same file system. Test code from the merge request can
+  therefore overwrite `check-steps.json` and report a red check step as green. For
+  critical changes the approval of a second person helps; for all others there is no
+  countermeasure.
 - **The process has so far been tried in one trial run against GitLab.** The
   GitHub connection is checked only against test servers, not against the real host.
 - **Findings outside the changed files never block;** the exception is a changed
@@ -111,9 +121,7 @@ no date; a release always describes only what it can do.
 
 | Limit today | Planned answer |
 | --- | --- |
-| No sandbox, the agent runs with the `HOME` of the caller | A sandbox for the agent run based on OpenSandbox, so that files and keychain of the caller stay outside the agent's reach |
-| The protocol is only stored locally and cannot be checked against an independent trail; a run cannot be continued on another device | The protocol moves into the repository and is pushed by MergeWarden itself, not by the agent. The host then holds the trail against which the local protocol is checked, and a run can be continued on another device |
-| Files of the agent tool (for example its settings and `AGENTS.md`) are only protected by a path rule that `init` does not yet write | `init` writes the protection of the agent tool's configuration, per tool behind its own interface |
+| No sandbox, the agent runs with the `HOME` of the caller | A sandbox with VM isolation for the agent run of every agent tool, a microVM locally and OpenSandbox in a Kubernetes cluster, so that files and keychain of the caller stay outside the agent's reach |
 | More files that should never be approved automatically (symlinks, submodule pointers, `CODEOWNERS`) are not yet covered | These files are added as built-in critical paths |
 | New rules take effect at once | An observe mode: a new rule first only reports and is enforced after a period of observation |
 | Tried against GitLab; GitHub only against test servers, the pipeline template not against a real runner | Trial runs against GitHub and a real runner |
@@ -121,10 +129,8 @@ no date; a release always describes only what it can do.
 
 Further planned features:
 
-- Group findings by cause before a rework begins.
 - Extend the prompts of the roles per project and per call.
 - Program output in further languages.
-- JSON schemas for the contracts of the tester role.
 
 ## Status of this page
 
