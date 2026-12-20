@@ -58,7 +58,7 @@ Each release under [Releases](../../releases) has one archive per platform (Linu
 - the `LICENSE` and the license notices of the libraries used (`NOTICE`),
 - `README.md`, `AGENTS.md` (German: `README.de.md`, `AGENTS.de.md`) and the documentation (`docs/`).
 
-The file `SHA256SUMS` holds the checksums of all archives.
+The file `SHA256SUMS` holds the checksums of all archives, and `SHA256SUMS.minisig` is its minisign signature. Verify the signature first, then the checksum of the archive; the public key and the commands are in [AGENTS.md](AGENTS.md#install).
 
 How an agent installs and uses MergeWarden is described in [AGENTS.md](AGENTS.md).
 
