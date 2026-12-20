@@ -92,16 +92,16 @@ test("Zeilenumbrüche im Kurztext werden in der narrate-Zeile zu Leerzeichen", (
 test("dunkel:true erzeugt die dunklen classDef-Farben statt der hellen", () => {
   const hell = erzeugeMermaidScript(minimalDaten);
   const dunkel = erzeugeMermaidScript(minimalDaten, { dunkel: true });
-  assert.match(hell, /classDef normal fill:#ffffff,stroke:#111111,color:#111111/);
-  assert.match(dunkel, /classDef normal fill:#1e1e1e,stroke:#f2f2f2,color:#f2f2f2/);
+  assert.match(hell, /classDef normal fill:#ffffff,stroke:#111827,color:#111827/);
+  assert.match(dunkel, /classDef normal fill:#1f2937,stroke:#f3f4f6,color:#f3f4f6/);
   assert.doesNotMatch(dunkel, /fill:#ffffff/);
 });
 
 test("%%{init}%%-Direktive mit heller/dunkler lineColor steht als erste Zeile (sonst wirkungslos)", () => {
   const hell = erzeugeMermaidScript(minimalDaten);
   const dunkel = erzeugeMermaidScript(minimalDaten, { dunkel: true });
-  assert.match(hell.split("\n")[0], /^%%\{init: \{"theme": "base", "themeVariables": \{"lineColor":"#111111"\}\}\}%%$/);
-  assert.match(dunkel.split("\n")[0], /"lineColor":"#f2f2f2"/);
+  assert.match(hell.split("\n")[0], /^%%\{init: \{"theme": "base", "themeVariables": \{"lineColor":"#111827"\}\}\}%%$/);
+  assert.match(dunkel.split("\n")[0], /"lineColor":"#f3f4f6"/);
 });
 
 test("Dunkle Variante setzt zusätzlich edgeLabelBackground auf einen hellen Grauton (helle lässt das Theme-Default)", () => {

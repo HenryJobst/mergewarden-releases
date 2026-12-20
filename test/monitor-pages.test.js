@@ -20,7 +20,7 @@ for (const page of pages) {
     assert.match(html, /hreflang="de" href="https:\/\/mergewarden\.de\/de\/monitor\/"/);
     assert.match(html, /hreflang="en" href="https:\/\/mergewarden\.de\/monitor\/"/);
     assert.match(html, /hreflang="x-default" href="https:\/\/mergewarden\.de\/monitor\/"/);
-    assert.ok(html.includes(`<a href="${page.other}">`), "language switch");
+    assert.match(html, new RegExp(`<a href="${page.other}"[ >]`), "language switch");
   });
 
   test(`${page.path}: one download block and one effort block for the release pipeline`, () => {

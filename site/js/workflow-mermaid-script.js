@@ -6,25 +6,25 @@
 // passen sich an) -- nur unsere eigenen classDef-Füllfarben nicht automatisch, deshalb zwei
 // Sätze statt CSS-Variablen im generierten SVG (die Mermaid ignorieren würde).
 const CLASS_DEFS_HELL = [
-  'classDef normal fill:#ffffff,stroke:#111111,color:#111111',
-  'classDef pause fill:#ffffff,stroke:#111111,color:#111111,stroke-dasharray: 4 3',
-  'classDef decision fill:#ffffff,stroke:#111111,color:#111111',
-  'classDef success fill:#111111,stroke:#111111,color:#ffffff',
-  'classDef failure fill:#ffffff,stroke:#111111,color:#666666',
+  'classDef normal fill:#ffffff,stroke:#111827,color:#111827',
+  'classDef pause fill:#ffffff,stroke:#111827,color:#111827,stroke-dasharray: 4 3',
+  'classDef decision fill:#ffffff,stroke:#111827,color:#111827',
+  'classDef success fill:#111827,stroke:#111827,color:#ffffff',
+  'classDef failure fill:#ffffff,stroke:#111827,color:#4b5563',
 ];
 const CLASS_DEFS_DUNKEL = [
-  'classDef normal fill:#1e1e1e,stroke:#f2f2f2,color:#f2f2f2',
-  'classDef pause fill:#1e1e1e,stroke:#f2f2f2,color:#f2f2f2,stroke-dasharray: 4 3',
-  'classDef decision fill:#1e1e1e,stroke:#f2f2f2,color:#f2f2f2',
-  'classDef success fill:#f2f2f2,stroke:#f2f2f2,color:#111111',
-  'classDef failure fill:#1e1e1e,stroke:#f2f2f2,color:#9a9a9a',
+  'classDef normal fill:#1f2937,stroke:#f3f4f6,color:#f3f4f6',
+  'classDef pause fill:#1f2937,stroke:#f3f4f6,color:#f3f4f6,stroke-dasharray: 4 3',
+  'classDef decision fill:#1f2937,stroke:#f3f4f6,color:#f3f4f6',
+  'classDef success fill:#f3f4f6,stroke:#f3f4f6,color:#111827',
+  'classDef failure fill:#1f2937,stroke:#f3f4f6,color:#a7b0be',
 ];
 
 // Auch der Rahmen jedes Knotens (unabhängig von seiner classDef) -- gebraucht von
 // workflow-mermaid.js, um den aktuell aktiven Knoten farblich abzuheben und ihn beim
 // Zurücksetzen wieder auf diesen Grundton zu bringen.
 export function linienfarbeFuer(dunkel) {
-  return dunkel ? "#f2f2f2" : "#111111";
+  return dunkel ? "#f3f4f6" : "#111827";
 }
 
 function escapeLabel(text) {
