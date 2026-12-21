@@ -1,0 +1,15 @@
+name: Wish / Wunsch
+description: Something MergeWarden should do or do differently. / Etwas, das MergeWarden tun oder anders tun soll.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem / Das Problem
+      description: What do you want to achieve, and what stands in the way? / Was wollen Sie erreichen, und was steht im Weg?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea (optional) / Ihre Idee (optional)

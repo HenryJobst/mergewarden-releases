@@ -74,6 +74,10 @@ How an agent installs and uses MergeWarden is described in [AGENTS.md](AGENTS.md
 - [Development effort](docs/development-effort.md)
 <!-- docs:end -->
 
+## Feedback
+
+The source code is not public, so there are no pull requests for the program. Bug reports, wishes and questions go in an [issue](../../issues) of this repository; [CONTRIBUTING.md](CONTRIBUTING.md) says what helps.
+
 ## License
 
 MergeWarden is licensed under the [Functional Source License 1.1, Apache 2.0 Future
