@@ -77,6 +77,10 @@ Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.de.md](AGENTS.
 - [Entwicklungsaufwand](docs/development-effort.de.md)
 <!-- docs:end -->
 
+## Rückmeldungen
+
+Der Quellcode ist nicht öffentlich, deshalb gibt es keine Pull Requests für das Programm. Fehlermeldungen, Wünsche und Fragen gehören als [Issue](../../issues) in dieses Repository; [CONTRIBUTING.de.md](CONTRIBUTING.de.md) sagt, was hilft.
+
 ## Lizenz
 
 MergeWarden steht unter der [Functional Source License 1.1, Apache 2.0 Future

@@ -1,0 +1,23 @@
+name: Bug / Fehler
+description: Something behaves differently from the documentation. / Etwas verhält sich anders als dokumentiert.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform / Version und Plattform
+      description: Output of `mergewarden --version`, and your platform. / Ausgabe von `mergewarden --version` und Ihre Plattform.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / Was geschah
+      description: The command, what you expected and what happened instead. Remove tokens and internal addresses. / Befehl, Erwartung und tatsächliches Ergebnis. Tokens und interne Adressen entfernen.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `mergewarden doctor` (optional) / Ausgabe von `mergewarden doctor` (optional)
+      render: text

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem / Sicherheitsproblem
+    url: https://mergewarden.de
+    about: Do not report a vulnerability in a public issue; use the contact on the website. / Sicherheitslücken nicht öffentlich melden, sondern über den Kontakt auf der Website.
