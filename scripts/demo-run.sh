@@ -63,5 +63,16 @@ edit 's/total(\[60, 60\]), 120)/total([60, 60]), 108)/'
 m developer test
 m developer review
 m developer finish
+m human confirm-merge-ready
+python3 -I - "$R" <<'E'
+import json, sys
+d = sys.argv[1]
+diff = [e["result"]["diff"] for e in map(json.loads, open(d + "/log.jsonl")) if e["action"] == "review"][-1]
+j = lambda c, ev, loc: {"criterion": c, "verdict": "met", "evidence": ev, "location": loc}
+json.dump({"diff": diff, "judgements": [
+    j("CRITERION-1", "test_discount covers a total of 100", "test_cart.py:9"),
+    j("CRITERION-2", "test_no_discount covers a total of 99", "test_cart.py:12")]}, open(d + "/acceptance.json", "w"))
+E
+m human finish
 m developer status
 m developer timeline
