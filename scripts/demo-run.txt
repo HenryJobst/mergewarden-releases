@@ -2,7 +2,7 @@ $ mergewarden --role developer start clara:CLARA-1
 started run
 ticket clara:CLARA-1 | phase Planning | reworks 0/3
 created the branch mergewarden/clara-clara-1; the run record is committed there
-warning: run record committed (0efe3db541ea), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
+warning: run record committed (c1dfc6f1bebf), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
 
 $ mergewarden --role developer check-plan
 Check passed: 2 criteria, 4 steps, phase Planning. This check approves nothing; a human approves the plan with approve-plan.
@@ -14,7 +14,7 @@ error: approve the plan requires a human decision
 $ mergewarden --role human approve-plan
 plan approved: phase Planning -> Implementation
 ticket clara:CLARA-1 | phase Implementation | reworks 0/3
-warning: run record committed (fc5ee5135f80), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
+warning: run record committed (210c11ea6252), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
 
 $ mergewarden --role developer test
 test run failed: 1 of 1 parts failed
@@ -43,20 +43,34 @@ review round 2 for change 47101cb12f43: 0 findings
 $ mergewarden --role developer finish
 error: cannot finish in phase Implementation; expected Merge request
 
+$ mergewarden --role human confirm-merge-ready
+merge readiness confirmed: phase Implementation -> Merge request
+ticket clara:CLARA-1 | phase Merge request | reworks 0/3
+warning: run record committed (fa7ef85bb5ae), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
+
+$ mergewarden --role human finish
+run finished: phase Merge request -> Done
+ticket clara:CLARA-1 | phase Done | reworks 0/3
+note: no caught mutant for CRITERION-1, CRITERION-2 on this diff
+warning: run record committed (f7bf03ee5386), but not pushed: origin is no https or ssh address. MergeWarden pushes and fetches over https and ssh only; a local path, file:// or ext:: would run programs of that repository as you. Point origin at an https or ssh address
+
 $ mergewarden --role developer status
-ticket clara:CLARA-1 | phase Implementation | reworks 0/3
+ticket clara:CLARA-1 | phase Done | reworks 0/3
 
 $ mergewarden --role developer timeline
-00:56:04 developer start: accepted, phase Planning
-00:56:05 developer approve plan: rejected: approve plan requires a human decision
-00:56:05 human approve plan: note: PLAN-04: the plan has steps without a criterion: S1
-00:56:05 human approve plan: accepted, phase Implementation
-00:56:05 developer run tests: tests failed (1)
-00:56:05 developer run tests: tests failed (1)
-00:56:06 developer run tests: tests passed (0)
-00:56:06 developer review: review, 1 findings
-00:56:06 developer run tests: tests passed (0)
-00:56:07 developer review: review, 0 findings
-00:56:07 developer finish: rejected: cannot finish in phase implementation; expected merge-request
-00:56:07 developer status: accepted, phase Implementation
+13:57:19 developer start: accepted, phase Planning
+13:57:19 developer approve plan: rejected: approve plan requires a human decision
+13:57:20 human approve plan: note: PLAN-04: the plan has steps without a criterion: S1
+13:57:20 human approve plan: accepted, phase Implementation
+13:57:20 developer run tests: tests failed (1)
+13:57:21 developer run tests: tests failed (1)
+13:57:22 developer run tests: tests passed (0)
+13:57:23 developer review: review, 1 findings
+13:57:24 developer run tests: tests passed (0)
+13:57:25 developer review: review, 0 findings
+13:57:26 developer finish: rejected: cannot finish in phase implementation; expected merge-request
+13:57:26 human confirm merge readiness: accepted, phase Merge request
+13:57:28 human finish: note: evidence requirement unmet: no caught mutant for CRITERION-1, CRITERION-2 (diff 47101cb12f43)
+13:57:28 human finish: accepted, phase Done
+13:57:29 developer status: accepted, phase Done
 
