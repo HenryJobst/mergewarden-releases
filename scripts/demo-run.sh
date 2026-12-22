@@ -24,7 +24,9 @@ c["tests"]=[{"name":"unit","paths":["**"],"command":["python3","-m","unittest","
 open(p,"w").write(json.dumps(c,indent=2)+"\n")
 E
 g add -A; g commit -qm "mergewarden: set up the project"; g push -q origin main
-m(){ role=$1; shift; echo "\$ mergewarden --role $role $*"; mergewarden --lang en --role $role "$@" 2>&1; echo; }
+# developer is the default role, so its commands carry no --role; mx names the role.
+mx(){ role=$1; shift; echo "\$ mergewarden --role $role $*"; mergewarden --lang en --role $role "$@" 2>&1; echo; }
+m(){ role=$1; shift; [ "$role" = developer ] && { echo "\$ mergewarden $*"; mergewarden --lang en "$@" 2>&1; echo; return; }; mx $role "$@"; }
 m developer start clara:CLARA-1
 R=$(/bin/ls -d $D/shop/.mergewarden/runs/*)
 cat_ > $R/analysis.json <<'E'
@@ -45,7 +47,7 @@ cat_ > $R/plan.md <<'E'
 - S4 (docs): Describe the discount in `README.md` (CRITERION-1).
 E
 m developer check-plan
-m developer approve-plan
+mx developer approve-plan
 m human approve-plan
 printf '\n    def test_discount(self):\n        self.assertEqual(total([100]), 90)\n\n    def test_no_discount(self):\n        self.assertEqual(total([99]), 99)\n' >> test_cart.py
 m developer test
