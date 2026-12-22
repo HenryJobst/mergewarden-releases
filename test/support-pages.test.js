@@ -37,3 +37,12 @@ test("the sitemap names both support pages", () => {
   assert.ok(sitemap.includes("<loc>https://mergewarden.de/support/</loc>"));
   assert.ok(sitemap.includes("<loc>https://mergewarden.de/de/unterstuetzen/</loc>"));
 });
+
+test("every page with the navigation links the support page there too", () => {
+  for (const path of ["index.html", "monitor/index.html", "imprint/index.html", "privacy/index.html", "workflow-preview/index.html", "support/index.html"]) {
+    assert.ok(read(path).includes('<a class="gh sponsor" href="/support/"'), path);
+  }
+  for (const path of ["de/index.html", "de/monitor/index.html", "de/impressum/index.html", "de/datenschutz/index.html", "de/workflow-vorschau/index.html", "de/unterstuetzen/index.html"]) {
+    assert.ok(read(path).includes('<a class="gh sponsor" href="/de/unterstuetzen/"'), path);
+  }
+});
