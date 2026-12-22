@@ -4,6 +4,7 @@
 [![Rust LoC](https://img.shields.io/badge/Rust_LoC-210k-blue)](docs/development-effort.de.md)
 [![Zeilenabdeckung](https://img.shields.io/badge/Zeilenabdeckung-92_%25-green)](docs/development-effort.de.md)
 <!-- badges:end -->
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
 
 # MergeWarden - Releases
 
@@ -80,6 +81,10 @@ Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.de.md](AGENTS.
 ## Rückmeldungen
 
 Der Quellcode ist nicht öffentlich, deshalb gibt es keine Pull Requests für das Programm. Fehlermeldungen, Wünsche und Fragen gehören als [Issue](../../issues) in dieses Repository; [CONTRIBUTING.de.md](CONTRIBUTING.de.md) sagt, was hilft.
+
+## Projekt unterstützen
+
+MergeWarden ist unter seiner Lizenz frei nutzbar. Die Entwicklung läuft mit KI-Modellen. Dafür zahle ich laufende Abonnements bei Anthropic und ChatGPT. Das Badge „AI Kosten“ oben zeigt nicht diese Kosten, sondern was dieselbe Nutzung bei Abrechnung nach Token kosten würde. Wer MergeWarden nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
 
 ## Lizenz
 

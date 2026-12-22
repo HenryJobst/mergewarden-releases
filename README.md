@@ -4,6 +4,7 @@
 [![Rust LoC](https://img.shields.io/badge/Rust_LoC-210k-blue)](docs/development-effort.md)
 [![Line coverage](https://img.shields.io/badge/Line_coverage-92_%25-green)](docs/development-effort.md)
 <!-- badges:end -->
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
 
 # MergeWarden - Releases
 
@@ -77,6 +78,10 @@ How an agent installs and uses MergeWarden is described in [AGENTS.md](AGENTS.md
 ## Feedback
 
 The source code is not public, so there are no pull requests for the program. Bug reports, wishes and questions go in an [issue](../../issues) of this repository; [CONTRIBUTING.md](CONTRIBUTING.md) says what helps.
+
+## Support the project
+
+MergeWarden is free to use under its license. It is developed with AI models. I pay for ongoing subscriptions at Anthropic and ChatGPT for that. The "AI cost" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use MergeWarden and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
 
 ## License
 
