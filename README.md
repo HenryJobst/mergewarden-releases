@@ -16,7 +16,7 @@ followed and enforces human approvals where they cannot be delegated. The websit
 lives at [mergewarden.de](https://mergewarden.de).
 
 This repository holds only what belongs to downloading and using the product: the
-built programs, their checksums and the license notices. The source code of
+built programs, their checksums and the licence notices. The source code of
 MergeWarden lives in another, non-public repository.
 
 ## What sets it apart
@@ -56,7 +56,7 @@ Each release under [Releases](../../releases) has one archive per platform (Linu
 
 - `mergewarden`: the command line,
 - `mergewarden-mcp`: the MCP server,
-- the `LICENSE` and the license notices of the libraries used (`NOTICE`),
+- the `LICENSE` and the licence notices of the libraries used (`NOTICE`),
 - `README.md`, `AGENTS.md` (German: `README.de.md`, `AGENTS.de.md`) and the documentation (`docs/`).
 
 The file `SHA256SUMS` holds the checksums of all archives, and `SHA256SUMS.minisig` is its minisign signature. Verify the signature first, then the checksum of the archive; the public key and the commands are in [AGENTS.md](AGENTS.md#install).
@@ -81,16 +81,16 @@ The source code is not public, so there are no pull requests for the program. Bu
 
 ## Support the project
 
-MergeWarden is free to use under its license. It is developed with AI models. I pay for ongoing subscriptions at Anthropic and ChatGPT for that. The "AI cost" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use MergeWarden and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
+MergeWarden is free to use under its licence. It is developed with AI models. I pay for ongoing subscriptions at Anthropic and ChatGPT for that. The "AI cost" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use MergeWarden and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
 
-## License
+## Licence
 
 MergeWarden is licensed under the [Functional Source License 1.1, Apache 2.0 Future
-License](LICENSE) (`FSL-1.1-ALv2`), Copyright 2026 Henry Jobst. The license permits
+License](LICENSE) (`FSL-1.1-ALv2`), Copyright 2026 Henry Jobst. The licence permits
 any non-commercial use as well as commercial use that does not compete with the
 product; two years after a version is published, Apache 2.0 applies to that
-version. The license text is included in every archive.
+version. The licence text is included in every archive.
 
-This is not an open-source license as defined by the Open Source Definition; the
-source code is not provided. The name "MergeWarden" is not covered by the license
+This is not an open-source licence as defined by the Open Source Definition; the
+source code is not provided. The name "MergeWarden" is not covered by the licence
 (see the "Trademarks" section of `LICENSE`).

@@ -90,7 +90,7 @@ for agents.
   [glossary](docs/glossary.md).
 - Website: [mergewarden.de](https://mergewarden.de).
 
-## License
+## Licence
 
 Functional Source License 1.1, Apache 2.0 Future License (`FSL-1.1-ALv2`), see
-[LICENSE](LICENSE). Whoever passes MergeWarden on includes the license text.
+[LICENSE](LICENSE). Whoever passes MergeWarden on includes the licence text.

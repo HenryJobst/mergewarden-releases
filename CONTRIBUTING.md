@@ -51,7 +51,7 @@ This repository takes no pull requests. Everything goes through issues, includin
 
 Issues in English or German are both fine.
 
-## License
+## Licence
 
 By sending a contribution you agree that it may be used under the terms of the
-[license of this repository](LICENSE).
+[licence of this repository](LICENSE).

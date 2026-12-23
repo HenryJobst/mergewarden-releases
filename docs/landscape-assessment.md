@@ -4,7 +4,7 @@
 
 > Status: version 0.2.0, 2026-12-20
 
-> This assessment is the project's own judgment, not an independent review.
+> This assessment is the project's own judgement, not an independent review.
 
 ## Key finding
 
@@ -13,7 +13,7 @@ The sources we have evaluated daily since November 2026 converge on the same lin
 - Control belongs in deterministic structures outside the agent (permissions,
   gates, CI), not in prompts.
 - Code generation is no longer the bottleneck, verification is.
-- Approvals must be tied to objective signals. Otherwise an agent optimizes the
+- Approvals must be tied to objective signals. Otherwise an agent optimises the
   metric literally and, for example, weakens tests.
 
 This is where MergeWarden starts: an agent plans, implements and delivers. A state
@@ -22,7 +22,7 @@ stay with people. The checks run without a model.
 
 ## What the sources say and what MergeWarden does about it
 
-"Covered" means the behavior is implemented and described in the handbook.
+"Covered" means the behaviour is implemented and described in the handbook.
 "Partly" means the core is implemented and a part is missing.
 
 | No. | Finding | Sources (reliability) | MergeWarden's answer | Status |
@@ -30,7 +30,7 @@ stay with people. The checks run without a model.
 | T1 | Control belongs outside the agent, not in the prompt | AWS, Duncan, Kumawat (late November to early December 2026, medium) | State machine with roles; the run enforces mandatory steps, and an addition to the prompt cannot bypass them | covered |
 | T2 | Configuration from the repository is input an attacker controls | Adversa (medium); Codex 0.169 (medium) | Configuration, rules, prompts and approval rules come from the base branch, never from the working tree | partial: `init` writes the template of the approval rules with a path rule for the files of the agent tooling and the protection for Claude Code and OpenCode |
 | T4 | Tie internal approvals to CI results | Duncan (December 2026, medium) | A red pipeline refuses completion even with a valid approval; an unreadable state blocks | covered |
-| T5 | Proxy metrics are optimized literally, tests get weakened | Duncan, Karpathy, Kumawat (medium); Anthropic on the Rust migration (self-reported, high for the method): 98 % green tests at about 25 % parity with production | Rules against deleted, disabled or weakened tests; "red before green"; protection of the tester role's tests; mutation evidence | partly: the test command the caller passes is not checked against the configured one; "red before green" no longer counts a state with a failure and a pass; any change between a flaky red and green stays open |
+| T5 | Proxy metrics are optimised literally, tests get weakened | Duncan, Karpathy, Kumawat (medium); Anthropic on the Rust migration (self-reported, high for the method): 98 % green tests at about 25 % parity with production | Rules against deleted, disabled or weakened tests; "red before green"; protection of the tester role's tests; mutation evidence | partly: the test command the caller passes is not checked against the configured one; "red before green" no longer counts a state with a failure and a pass; any change between a flaky red and green stays open |
 | T6 | Agent patches are larger than necessary | Microsoft Research (high for the benchmark, medium for transferability) | The scope is stated in the ticket and checked against the diff | partial: branches covered, files only with a scope in the ticket |
 | T7 | The volume of unread agent code does not replace human approval | METR (medium): about half of the benchmark-green PRs would not have been merged by maintainers | Only a human approves plan, code and exceptions; the review material and the obligation by path rules make reading targeted | covered |
 | T8 | Secrets do not belong in prompts and logs | NordLayer, SemiAnalysis (medium) | Secret scan before posting; tokens only through the broker, never on the command line or in the environment | covered |
@@ -38,7 +38,7 @@ stay with people. The checks run without a model.
 | T14 | Cost and consumption are controllable and must be measured | AWS, Dohmke (low to medium) | Mandatory budget per agent run, cost and consumption per phase | covered |
 | T18 | An agent's own report is unreliable | FrontierHarness (vendor benchmark, medium to high): 68 to 82 % of failures ended with a "done" message | The result comes from the run (tests, diff, pipeline), not from the agent's report | partly: same point as the test command |
 | T20 | A model as reviewer judges too mildly; only a substantiated finding should block | METR (high to medium); Netflix (medium) | Every finding carries its origin; only a confirmed mandatory finding with a location in the diff blocks | covered |
-| T26 | Requirements get lost when they exist only in the prompt | "Formalize or Lose It" (hackathon, not peer-reviewed, medium) | Criteria are an artifact; acceptance demands a verdict with evidence per criterion, bound to the diff | covered |
+| T26 | Requirements get lost when they exist only in the prompt | "Formalize or Lose It" (hackathon, not peer-reviewed, medium) | Criteria are an artefact; acceptance demands a verdict with evidence per criterion, bound to the diff | covered |
 
 ## Where MergeWarden does not yet meet the findings
 
@@ -64,7 +64,7 @@ MergeWarden leaves some topics out on purpose: attack tests by agents (T15), age
 transcripts as an object of review (T16), and the check after deployment (T23). The claim is
 to check the course of work up to the merge without calling a model itself.
 
-The table summarizes the gaps and omissions with their status:
+The table summarises the gaps and omissions with their status:
 
 Legend for the column "Rank" (weight of the gap for productive use):
 
@@ -76,7 +76,7 @@ Legend for the column "Rank" (weight of the gap for productive use):
 | No. | Finding | What is missing, or left out on purpose | Rank | Status |
 | --- | --- | --- | --- | --- |
 | T3 | Isolation outside the agent | The agent runs without a sandbox; planned is a VM sandbox, a microVM locally and OpenSandbox in the cluster | 1 | open |
-| T5 | Proxy metrics are optimized literally | The test command passed by the caller is not checked against the configured one; "red before green" no longer counts a state with a failure and a pass; any change between a flaky red and green stays open | 2 | partly |
+| T5 | Proxy metrics are optimised literally | The test command passed by the caller is not checked against the configured one; "red before green" no longer counts a state with a failure and a pass; any change between a flaky red and green stays open | 2 | partly |
 | T9 | Supply chain of the agent tooling | The repository itself is protected; MergeWarden does not check the agent's skills, plugins and MCP servers | 6 | partly |
 | T15 | Attack tests by agents in every phase | Not part of the guardian | – | deliberately not |
 | T16 | Agent transcripts as an object of review | The claim is to check the course of work without calling a model | – | deliberately not |

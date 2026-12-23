@@ -826,7 +826,7 @@ Two ways give the approval:
 - the label `plan-approved` (setting `plan_label`), or
 - a comment whose first line is exactly `/approve-plan`.
 
-Both count only after the request and only from an authorized person. At GitLab that is a member from
+Both count only after the request and only from an authorised person. At GitLab that is a member from
 Developer upward according to `members/all`; at GitHub `OWNER`, `MEMBER` or `COLLABORATOR` with write
 access according to `collaborators/<login>/permission`. The user MergeWarden itself posts as never counts,
 and a marker in a foreign comment is no request. When a label and a command both stand, the later one
@@ -844,7 +844,7 @@ more after that, the answer renews nothing and a new request follows. An old `me
 When the renewal came by CLI or MCP before a `sync` posted the request, an old `merge-ready` still confirms.
 When the basis cannot be read, `sync` fails with an error; the broker thread asks again at the next beat.
 
-The approval is recognized in two ways:
+The approval is recognised in two ways:
 
 ```bash
 mergewarden --role human sync
@@ -972,7 +972,7 @@ today.
 ## Code approval
 
 Some changes need the approval of a second person at the merge request: an approve that holds for
-exactly the current head, comes after the request of MergeWarden, comes from an authorized person and
+exactly the current head, comes after the request of MergeWarden, comes from an authorised person and
 not from the author (ADR 261125-171148). The approval is independent
 of the draft.
 
@@ -982,21 +982,21 @@ purpose, and an agent can give none. Whether a valid approve holds, it learns on
 limit of restarts but stand in the protocol).
 
 - GitHub: pull request, "Files changed", "Review changes", "Approve", or `gh pr review --approve`.
-  `OWNER`, `MEMBER` and `COLLABORATOR` are authorized, and the person must in addition have write
+  `OWNER`, `MEMBER` and `COLLABORATOR` are authorised, and the person must in addition have write
   access: for each person with an approve for the current head (at most once per call) MergeWarden asks
   `GET repos/<repo>/collaborators/<login>/permission` and admits `write`, `maintain` and `admin` (field
   `permission` or `role_name`), because a `COLLABORATOR` may have read access only and a `MEMBER` is
-  every member of the organization. The prerequisite is a token that may read permissions (the right to
+  every member of the organisation. The prerequisite is a token that may read permissions (the right to
   read the collaborators of the repository: `Metadata: read` for a fine-grained token, `repo` for a
   classic one); when the call fails (401, 403, 404 or unreadable), the approve does not count. For
   requests it stays with `author_association`. GitHub does not let the author approve their own pull
   request.
 - GitLab: merge request, the button "Approve". MergeWarden reads the system note "approved this merge
-  request"; members from Developer up are authorized, and an approve counts only once the commit became
+  request"; members from Developer up are authorised, and an approve counts only once the commit became
   the head of this merge request (the time of the version of the merge request with this head, else of
   the oldest pipeline of this merge request); without either no approve counts.
 
-A new push voids the approve, and the request is posted once more for the new head. When an authorized
+A new push voids the approve, and the request is posted once more for the new head. When an authorised
 person asks for changes, the check refuses until they lift it; every other shortfall (no request, no
 approve, an approve for an older head) means waiting.
 
@@ -1158,7 +1158,7 @@ writes the judgement before `pipeline gate` runs. The job reads `approval-rules.
   head commit of the pull request; GitLab: `CI_COMMIT_SHA`). A judgement for another sha does not count.
 - Every verbal rule needs an entry, `applies` is `true` or `false`. Unknown keys are an error; the file may
   be at most 1 MiB and must not be a link. `reason` is for readers; MergeWarden does not evaluate it.
-- The pipeline directory must come from the artifacts of earlier jobs, never from the branch. A file in the
+- The pipeline directory must come from the artefacts of earlier jobs, never from the branch. A file in the
   branch cannot carry the hash of its own commit, and `.mergewarden/pipeline/` in the diff would be a
   configuration change anyway.
 - A project with verbal rules and no producer fails the gate in mode `critical` (fail-closed) until it adds a
@@ -1180,7 +1180,7 @@ review:
     paths: [.mergewarden/pipeline]
 ```
 
-The gate then needs `needs: [approval, review]` so that it receives the artifacts of the review job.
+The gate then needs `needs: [approval, review]` so that it receives the artefacts of the review job.
 
 ### Pipeline template
 
