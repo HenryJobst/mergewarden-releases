@@ -107,8 +107,9 @@ These limits are known:
   therefore overwrite `check-steps.json` and report a red check step as green. For
   critical changes the approval of a second person helps; for all others there is no
   countermeasure.
-- **The process has so far been tried in one trial run against GitLab.** The
-  GitHub connection is checked only against test servers, not against the real host.
+- **The process has so far been tried in one trial run against GitLab and in one
+  run against GitHub.** Otherwise the GitHub connection is checked only against
+  test servers.
 - **Findings outside the changed files never block;** the exception is a changed
   test of the tester.
 - **It checks only up to the merge.** What happens afterwards in operations is not
@@ -124,7 +125,7 @@ no date; a release always describes only what it can do.
 | No sandbox, the agent runs with the `HOME` of the caller | A sandbox with VM isolation for the agent run of every agent tool, a microVM locally and OpenSandbox in a Kubernetes cluster, so that files and keychain of the caller stay outside the agent's reach |
 | More files that should never be approved automatically (symlinks, submodule pointers, `CODEOWNERS`) are not yet covered | These files are added as built-in critical paths |
 | New rules take effect at once | An observe mode: a new rule first only reports and is enforced after a period of observation |
-| Tried against GitLab; GitHub only against test servers, the pipeline template not against a real runner | Trial runs against GitHub and a real runner |
+| Tried in one trial run against GitLab and one run against GitHub, the pipeline template not against a real runner | More trial runs against GitHub and a trial run against a real runner |
 | A catalogue for testing the security boundaries is missing | A security review of our own boundaries with a scenario catalogue that runs as a test suite |
 
 Further planned features:
