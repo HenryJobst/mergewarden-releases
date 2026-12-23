@@ -160,14 +160,14 @@ section#effort,section#aufwand{padding-left:max(1.5rem,calc((100% - 1120px)/2 + 
     <h1>All MergeWarden runs<br>on one machine, in one place.</h1>
     <p class="lead">
       The monitor reads the runs of all repositories below one root directory. It starts and stops several
-      MergeWarden instances, each in a worktree of its own, and keeps a limit and a budget over all of them.
+      MergeWarden instances, each in a worktree of its own, and enforces a shared limit and budget across all of them.
     </p>
     <p class="lead">
       The same actions are available through a dashboard, a command line and an MCP server.
     </p>
     <ul class="evidence">
       <li>Runs locally, no hosted service</li>
-      <li>Reads the runs, never writes them</li>
+      <li>Reads the runs, never modifies them</li>
       <li>A watching agent can be limited to reading</li>
     </ul>
     <div class="cta-row">
@@ -220,7 +220,7 @@ mergewarden-monitor tail &lt;pid&gt;
 mergewarden-monitor stop &lt;pid&gt;</code></pre>
     <p>
       <code>start</code> starts a MergeWarden instance for ticket 42 in a worktree of its own, with a budget in
-      dollars. <code>list</code> and <code>watch</code> show what runs.
+      dollars. <code>list</code> and <code>watch</code> show what is running.
     </p>
 
     <h3>MCP server</h3>
@@ -233,8 +233,8 @@ mergewarden-monitor stop &lt;pid&gt;</code></pre>
   }
 }</code></pre>
     <p>
-      <code>monitor-mcp</code> offers the same actions as tools. The monitor acts for the person: without
-      <code>--read-only</code> an agent can start instances and give MergeWarden commands with the role
+      <code>monitor-mcp</code> offers the same actions as tools. The monitor acts on behalf of the person using it: without
+      <code>--read-only</code> an agent can start instances and issue commands to MergeWarden in the role
       <code>human</code>. Leave the option out only if the agent should do that on your behalf.
     </p>
     <p>
@@ -247,12 +247,12 @@ mergewarden-monitor stop &lt;pid&gt;</code></pre>
 
   <section id="compatibility"><div class="wrap">
     <p class="section-label">Compatibility</p>
-    <h2>Which MergeWarden versions fit</h2>
+    <h2>Which MergeWarden versions are compatible</h2>
     <p>
       The monitor reads the run format that MergeWarden writes and refuses a version it does not know, naming the
-      path and the version. The section of each release in the
-      <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/CHANGELOG.md">release notes</a>
-      names the version of the run format and the MergeWarden versions that write it.
+      path and the version. In the
+      <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/CHANGELOG.md">release notes</a>,
+      the section for each release names the version of the run format and the MergeWarden versions that write it.
     </p>
   </div></section>
 
@@ -266,7 +266,7 @@ mergewarden-monitor stop &lt;pid&gt;</code></pre>
 
   <section id="license"><div class="wrap">
     <p class="section-label">License</p>
-    <h2>Free to use, source not open</h2>
+    <h2>Free to use, but not open source</h2>
     <p>
       The monitor is licensed under the
       <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/LICENSE">Functional Source
