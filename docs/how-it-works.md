@@ -8,7 +8,7 @@
 
 MergeWarden drives one run per ticket: plan, approvals, tests, review and a run log. The agent works, MergeWarden checks and records what happened. The checks
 are deterministic: they rest on rules, diffs, test runs and the state at the host,
-not on the judgement of a model.
+not on the judgment of a model.
 
 MergeWarden is no substitute for review by people and no sandbox. It enforces the
 process and the approvals; it does not protect against an agent doing harm with the
@@ -38,7 +38,7 @@ against a budget (default: 3). When it is spent, the run escalates to a person;
 `reopen` grants exactly one more cycle.
 
 The plan is checked against the acceptance criteria; acceptance requires a
-judgement with evidence for every criterion and is bound to the diff. A red pipeline prevents finishing, even with a valid approval.
+judgment with evidence for every criterion and is bound to the diff. A red pipeline prevents finishing, even with a valid approval.
 
 Optionally a tester writes the tests before the implementation. The tool enforces
 the order "red first, then green"; the developer may not change the tester's tests.
