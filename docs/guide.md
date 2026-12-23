@@ -357,7 +357,7 @@ them and writes `{"name", "command", "rc"}` per step into `check-steps.json`;
 `pipeline evaluate` turns a failed step, and a step without a result, into a
 blocking `MW-CHECK-01` finding (ADR 261118-232519).
 `mergewarden export [--redacted] [--out file]` writes the run
-as `tar.gz` with state, protocol and artefacts; `--redacted` replaces absolute
+as `tar.gz` with state, protocol and artifacts; `--redacted` replaces absolute
 paths and shortens long output.
 
 ## The run in its branch
@@ -676,7 +676,7 @@ an open point of the Windows support.
   record by more than an append to `log.jsonl`, that is a finding `MW-RECORD-002` (see above). Any other file in the run directory counts like
   code in every check.
 
-## Artefacts
+## Artifacts
 
 The agent writes, MergeWarden reads:
 
@@ -1006,10 +1006,10 @@ loosen them in its branch, and the schema checks them:
 - `code_approval`: `critical` (default), `always` or `off`. `always` asks for the approve at every
   merge request. `critical` asks for it when a source of the approval obligation hits (see
   [Approval obligation from rules](#approval-obligation-from-rules)): critical paths, a change of the
-  configuration, the label, a rule of the rules file, a judgement of the reviewer; likewise when the merge
+  configuration, the label, a rule of the rules file, a judgment of the reviewer; likewise when the merge
   request does not come from a branch of a run (`mergewarden/<origin>-<ticket>`; an ad-hoc branch has no
   run), when acceptance is not possible (the criteria of the head are missing) or when a criterion is accepted
-  as existing behaviour. `off` drops the duty.
+  as existing behavior. `off` drops the duty.
 - `approval_polling`: `enabled` (default `true`), `interval_seconds` (default 60) and `timeout_minutes`
   (default 60), each at least 1. It decides whether the broker of an agent run (`mergewarden agent`)
   asks for the approve by itself and then restarts the job `approval` once; it ends with the broker and
@@ -1047,7 +1047,7 @@ touched paths from the diff that `pipeline prepare` stored, posts the request on
 success only when no approval is necessary or a valid approve holds; waiting and refusing end with a
 failure status and a fixed sentence with the reason. `pipeline gate` stays the final verdict: it reads
 the approval as well, posts the request for the head once when the duty exists and no request holds (for
-example because only the gate sees the gap) and names the reason when it is required (no run, acceptance is not possible, existing behaviour is accepted). Without `--pr` `pipeline gate` skips the approval check;
+example because only the gate sees the gap) and names the reason when it is required (no run, acceptance is not possible, existing behavior is accepted). Without `--pr` `pipeline gate` skips the approval check;
 the template must therefore always pass `--pr`. A red pipeline holds `finish`; there is no switch of its own. A merge request that is already merged does not hold `finish`; a branch with neither an open nor a merged merge request does (ADR 261201-194503). The intended order is still first `finish`, then merge. For a recorded run on GitLab the pipeline of the code commit counts, not that of the head; when the branch changes only the run record, `finish` refuses (ADR 261207-115121).
 
 The host starts no pipeline on an approve, so the job `approval` would stay red. `mergewarden pipeline
@@ -1070,7 +1070,7 @@ without a run (for example for a foreign pull request with `--pr`) is not writte
 In mode `critical` the code approval is required when at least one of these sources hits
 (ADR 261126-104955). Within one evaluation and across the `update`
 calls of the domain the obligation only grows: a later step never lowers it. Every CI job recomputes, though.
-A milder judgement on a rerun of the review job, or a label removed between two jobs, can lower the
+A milder judgment on a rerun of the review job, or a label removed between two jobs, can lower the
 obligation; the request comment an earlier job posted for the head stays. Every reason names its source.
 
 - Built-in critical paths (among them `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md` with their language versions such as `AGENTS.de.md`, in every directory; also `.vscode/tasks.json` (a task with `runOn: folderOpen` starts a program when the folder opens), `.devcontainer/`, `.gemini/`, `GEMINI.md`, `.codex/`, `.windsurf/`, `.windsurfrules`, `.continue/`, `.roo/`, `.roomodes`, `.clinerules`, `.cline/`, `.kiro/`, `.cursorrules` and `.zed/`; `.vscode/launch.json` does not count, because it runs only when someone starts the debugger) and `critical_paths` in `.mergewarden/config.json`: a list of patterns (`*` per
@@ -1081,7 +1081,7 @@ obligation; the request comment an earlier job posted for the head stays. Every 
 - The label on the merge request: `approval_label` (default `approval-required`), case-insensitive. Only the
   pipeline sees it, `approval-evaluate` does not.
 - The path rules of the rules file, unless explicitly exempted.
-- Verbal rules of the rules file, when the judgement of the reviewer reports them as applying.
+- Verbal rules of the rules file, when the judgment of the reviewer reports them as applying.
 
 The rules file is `.mergewarden/approval-rules.md`, read from the base branch, never from the working tree.
 MergeWarden does not read the reference path `.workflow/freigabe.md`. A missing file means no rules; an
@@ -1091,12 +1091,12 @@ stay German, as in the reference):
 
 - `Plan`, `Code` (comma-separated): when the rule applies; without either, both.
 - `Paths: <pattern>, …` (paths): the rule hits mechanically as soon as a changed file matches, without a
-  judgement.
+  judgment.
 - `Exempt from <ID>: <pattern>, …` (exempt from; instead of `Plan` and `Code`): lifts paths from the named path
   rule. An exemption never applies against built-in paths, `critical_paths`, the label, a configuration
-  change, size, budget, a binary file or a judgement.
+  change, size, budget, a binary file or a judgment.
 - `Mode: observe` or `Mode: enforce` (default `enforce`): an observed rule names its hits and never asks for an approval, see [Observing new rules](#observing-new-rules).
-- A rule without `Paths` and without `Exempt from` is a verbal rule and needs the judgement of the reviewer.
+- A rule without `Paths` and without `Exempt from` is a verbal rule and needs the judgment of the reviewer.
 
 ```markdown
 - APPROVAL-01 (Plan, Code): Authentifizierung, Sitzungen, Tokens
@@ -1106,42 +1106,42 @@ stay German, as in the reference):
 ```
 
 Here APPROVAL-01 is verbal, APPROVAL-02 and APPROVAL-03 are path rules, and EXEMPT-01 exempts generated code from APPROVAL-03 but
-not from APPROVAL-02. A rule with `Paths` gets no judgement; if the reviewer should also judge the auth code, the
+not from APPROVAL-02. A rule with `Paths` gets no judgment; if the reviewer should also judge the auth code, the
 file needs a separate verbal rule without `Paths` for that.
 
 `mergewarden approval-evaluate [--kind plan|diff] [--judgement <file>]` (MCP: `approval_evaluate`) shows,
-read-only, what the change requires: required, not required or judgement missing, with the reasons by source
+read-only, what the change requires: required, not required or judgment missing, with the reasons by source
 (path rules with identifier and at most ten paths) and the conflicts. Rules and settings come from the base
 branch, the files from the diff. `--kind plan` is a preview for the plan only; the pipeline does not
-evaluate the plan, the diff decides. A judgement file counts only for this command; an agent role names only
+evaluate the plan, the diff decides. A judgment file counts only for this command; an agent role names only
 files in the project or in the run directory. The exit code is 0 when the evaluation worked, also with
-conflicts; an error (invalid rules file, unreadable judgement, unknown revision) ends with a failure status.
+conflicts; an error (invalid rules file, unreadable judgment, unknown revision) ends with a failure status.
 With `code_approval: off` nothing is read.
 
 MergeWarden reports conflicts itself and without a model, as findings that do not block: `MW-APPROVAL-001`
 (rules among themselves: duplicate identifier, same pattern), `MW-APPROVAL-002` (an exemption overlaps a rule
-it does not name; the requirement stands) and `MW-APPROVAL-003` (the judgement contradicts the mechanics; the
+it does not name; the requirement stands) and `MW-APPROVAL-003` (the judgment contradicts the mechanics; the
 stricter side stands). When a diff changes the rules file, the gate also checks the new version at the
 prepared sha. For that it needs the revision object locally; a shallow checkout without the commit fails
 (`GIT_DEPTH: "0"` is enough).
 
 The request comment at the merge request names the reasons, once per head. `pipeline approval` and
 `pipeline gate` end with a failure status while the approval is missing or refused; they end with success
-when no approval is needed or a valid approve exists. Only the gate (stage Final) reads the judgement: when
+when no approval is needed or a valid approve exists. Only the gate (stage Final) reads the judgment: when
 it is missing or belongs to another sha, the gate ends without success and names the rules. The job
 `approval` (stage BeforeReview) does not read it and knows only the mechanical sources. The gate also ends
 without success when there is no prepared sha. A changed binary file raises the
 obligation (`MANUAL-REVIEW-01`), because nobody reads its diff. So does a symlink
 or submodule pointer that is added, changed or removed (`MW-MODE-01`): what it points to is not in the diff.
-`diff.patch` needs the options of the template below for that. Colour, an external diff tool or
+`diff.patch` needs the options of the template below for that. Color, an external diff tool or
 `diff.relative` would make the diff empty for MergeWarden; a text without a `diff --git` line stops the job. Without `--submodule=short` and
 `--ignore-submodules=none` a git setting can leave a submodule change out or show it differently, without
 `--no-renames` a renamed symlink does not say that it is one.
 
-### Judgement of the reviewer
+### Judgment of the reviewer
 
-MergeWarden does not judge verbal rules itself, and it writes no judgement file. The project's review job
-writes the judgement before `pipeline gate` runs. The job reads `approval-rules.json`, which
+MergeWarden does not judge verbal rules itself, and it writes no judgment file. The project's review job
+writes the judgment before `pipeline gate` runs. The job reads `approval-rules.json`, which
 `pipeline prepare` put into the pipeline directory (per rule `id`, `text`, `plan`, `code`, `paths`,
 `exempts`, `verbal`), and writes `approval-judgement.json` into the same directory:
 
@@ -1155,7 +1155,7 @@ writes the judgement before `pipeline gate` runs. The job reads `approval-rules.
 ```
 
 - `fingerprint` must equal the prepared sha, that is the value `pipeline prepare --sha` received (GitHub: the
-  head commit of the pull request; GitLab: `CI_COMMIT_SHA`). A judgement for another sha does not count.
+  head commit of the pull request; GitLab: `CI_COMMIT_SHA`). A judgment for another sha does not count.
 - Every verbal rule needs an entry, `applies` is `true` or `false`. Unknown keys are an error; the file may
   be at most 1 MiB and must not be a link. `reason` is for readers; MergeWarden does not evaluate it.
 - The pipeline directory must come from the artifacts of earlier jobs, never from the branch. A file in the
@@ -1606,7 +1606,7 @@ names. `--lang` and `MERGEWARDEN_LANG` now set only the output of MergeWarden it
 errors).
 
 **Note, changed default:** projects that so far ran with `--lang de` now get English prompts and English
-artefacts without a setting. `"output_language": "de"` restores the old behaviour.
+artifacts without a setting. `"output_language": "de"` restores the old behavior.
 
 To adapt a prompt, an addition is usually enough. Whoever wants to replace a default text anyway copies it
 from `crates/mergewarden_adapters/src/harness_claude_code/prompts/` (blocks `head`, `analysis`, `plan`,
@@ -1902,7 +1902,7 @@ mergewarden check
 mergewarden rules --language rust
 ```
 
-`test` runs the command (or the configured parts) without a shell and writes `tests.json`; the protocol names the command line of every part (`commands`). A criterion that names only commands in backticks ("`cargo xtask ci` is green") counts as proven when a green run of `test` for the current diff holds exactly that command line; the checker does not judge it. A red run, a missing one and a run for an older diff prove nothing, and the checker judges as before (`ACCEPTANCE-04` without a judgement). A project with configured tests runs the command as a configured part; a command in the call is not allowed there. The definition of done, such as `cargo xtask ci`, therefore stands under `gate`; `test --gate` runs it and the protocol names its command line like that of a part. A red test is no
+`test` runs the command (or the configured parts) without a shell and writes `tests.json`; the protocol names the command line of every part (`commands`). A criterion that names only commands in backticks ("`cargo xtask ci` is green") counts as proven when a green run of `test` for the current diff holds exactly that command line; the checker does not judge it. A red run, a missing one and a run for an older diff prove nothing, and the checker judges as before (`ACCEPTANCE-04` without a judgment). A project with configured tests runs the command as a configured part; a command in the call is not allowed there. The definition of done, such as `cargo xtask ci`, therefore stands under `gate`; `test --gate` runs it and the protocol names its command line like that of a part. A red test is no
 error. The command gets only `PATH`, `HOME`, the locale variables, `TMPDIR`, `TZ`,
 `TERM`, `USER`, `LOGNAME`, `SHELL` and the toolchain places `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN`; the value of a secret (names like `*_TOKEN`,
 from 8 characters on) stands as `<REDACTED>` in the output and the report. If the run
@@ -1987,7 +1987,7 @@ An observed rule works as usual. Its findings keep severity and location, but th
   it lists them with `"observed": true`.
 - An observed approval duty asks for no approval and no request at the merge request. `approval-evaluate`,
   `pipeline approval` and `pipeline gate` name the hit in a line "observed, asks for no approval". An observed
-  verbal rule does not stop the gate when its judgement is missing; when the judgement names it, a hit is
+  verbal rule does not stop the gate when its judgment is missing; when the judgment names it, a hit is
   reported. `approval-rules.json` carries `"mode": "observe"` for it.
 
 A person switches the rule to enforcing by removing `mode` or setting it to `enforce`. That is a change of the
