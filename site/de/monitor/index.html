@@ -160,14 +160,14 @@ section#effort,section#aufwand{padding-left:max(1.5rem,calc((100% - 1120px)/2 + 
     <h1>Alle MergeWarden-Durchläufe<br>eines Rechners an einer Stelle.</h1>
     <p class="lead">
       Der Monitor liest die Durchläufe aller Repositories unter einem Wurzelverzeichnis. Er startet und stoppt
-      mehrere MergeWarden-Instanzen, jede in einem eigenen Worktree, und hält über alle ein Limit und ein Budget ein.
+      mehrere MergeWarden-Instanzen, jede in einem eigenen Worktree, und sorgt dafür, dass alle zusammen ein Limit und ein Budget einhalten.
     </p>
     <p class="lead">
       Dieselben Aktionen gibt es über ein Dashboard, eine Kommandozeile und einen MCP-Server.
     </p>
     <ul class="evidence">
       <li>Läuft lokal, kein gehosteter Dienst</li>
-      <li>Liest die Durchläufe, schreibt sie nie</li>
+      <li>Liest die Durchläufe, ändert sie nie</li>
       <li>Ein beobachtender Agent lässt sich aufs Lesen beschränken</li>
     </ul>
     <div class="cta-row">
@@ -181,7 +181,7 @@ section#effort,section#aufwand{padding-left:max(1.5rem,calc((100% - 1120px)/2 + 
     <h2>Zwei Programme für Linux und macOS</h2>
     <p>
       <code>mergewarden-monitor</code> (Dashboard und Kommandozeile) und <code>monitor-mcp</code> (MCP-Server über
-      stdio) gibt es als ein Archiv je Plattform, mit Prüfsummen, im Bereich
+      stdio) gibt es je Plattform als gemeinsames Archiv mit Prüfsummen im Bereich
       <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/releases">Releases</a>. Der Monitor
       startet <code>mergewarden</code> und liest dessen Durchläufe; <a href="/de/#download">MergeWarden</a> muss
       also ebenfalls installiert sein.
@@ -209,7 +209,7 @@ section#effort,section#aufwand{padding-left:max(1.5rem,calc((100% - 1120px)/2 + 
     <h3>Dashboard</h3>
     <pre><code>mergewarden-monitor serve --root ~/code --lang de</code></pre>
     <p>
-      Danach <code>http://127.0.0.1:8080</code> öffnen. Das Dashboard listet die Durchläufe aller Repositories
+      Öffnen Sie danach <code>http://127.0.0.1:8080</code>. Das Dashboard listet die Durchläufe aller Repositories
       unter <code>~/code</code> mit ihrer Phase und die Instanzen, die der Monitor gestartet hat.
     </p>
 
@@ -233,9 +233,9 @@ mergewarden-monitor stop &lt;pid&gt;</code></pre>
   }
 }</code></pre>
     <p>
-      <code>monitor-mcp</code> bietet dieselben Aktionen als Werkzeuge an. Der Monitor handelt für die Person: Ohne
-      <code>--read-only</code> kann ein Agent Instanzen starten und MergeWarden Befehle mit der Rolle
-      <code>human</code> geben. Lassen Sie die Option nur weg, wenn der Agent das in Ihrem Auftrag tun soll.
+      <code>monitor-mcp</code> bietet dieselben Aktionen als Werkzeuge an. Der Monitor handelt im Namen der Person, die ihn nutzt: Ohne
+      <code>--read-only</code> kann ein Agent Instanzen starten und MergeWarden mit der Rolle
+      <code>human</code> Befehle erteilen. Lassen Sie die Option nur weg, wenn der Agent das in Ihrem Auftrag tun soll.
     </p>
     <p>
       Weiterlesen: <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/docs/manual.de.md">Handbuch</a>
@@ -249,10 +249,10 @@ mergewarden-monitor stop &lt;pid&gt;</code></pre>
     <p class="section-label">Kompatibilität</p>
     <h2>Welche MergeWarden-Versionen passen</h2>
     <p>
-      Der Monitor liest das Format der Durchläufe, das MergeWarden schreibt, und lehnt eine Version ab, die er
-      nicht kennt, mit Pfad und Version. Der Abschnitt jedes Releases in den
+      Der Monitor liest die Durchläufe im Format, in dem MergeWarden sie schreibt. Eine unbekannte Formatversion
+      lehnt er ab und nennt dabei Pfad und Version. In den
       <a href="https://github.com/HenryJobst/mergewarden-monitor-releases/blob/main/CHANGELOG.de.md">Release-Notes</a>
-      nennt die Version des Formats und die MergeWarden-Versionen, die es schreiben.
+      nennt der Abschnitt zu jedem Release die Version des Formats und die MergeWarden-Versionen, die es schreiben.
     </p>
   </div></section>
 

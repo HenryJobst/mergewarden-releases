@@ -7,7 +7,7 @@
       "typ": "normal",
       "uebergaenge": [
         {
-          "label": "ticket vague",
+          "label": "vague ticket",
           "ziel": "rueckfrage"
         },
         {
@@ -56,7 +56,7 @@
     {
       "id": "plan_freigabe",
       "titel": "Plan approval",
-      "kurztext": "A human approves the plan. If it changes, the approval is void.",
+      "kurztext": "A human approves the plan. If it changes, the approval becomes void.",
       "typ": "pause",
       "uebergaenge": [
         {
@@ -72,7 +72,7 @@
     {
       "id": "skelett",
       "titel": "Skeleton (optional, TDD)",
-      "kurztext": "The developer writes shells without logic and the interface contract.",
+      "kurztext": "The developer writes the interface contract and shells without logic.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -84,7 +84,7 @@
     {
       "id": "skelett_uebergabe",
       "titel": "Handover to the tester (TDD)",
-      "kurztext": "Contract checked per criterion, the skeleton has to build.",
+      "kurztext": "Contract checked per criterion; the skeleton has to build.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -176,7 +176,7 @@
     {
       "id": "tests",
       "titel": "Tests (green)",
-      "kurztext": "MergeWarden runs the tests and records the run.",
+      "kurztext": "MergeWarden runs the tests and records the result.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -252,7 +252,7 @@
     {
       "id": "merge_request",
       "titel": "Merge request",
-      "kurztext": "Branch, commit, push and review document.",
+      "kurztext": "Branch, commit, push and review package.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -333,7 +333,7 @@
     {
       "id": "fertig",
       "titel": "Done",
-      "kurztext": "The run is accepted. MergeWarden does not merge itself.",
+      "kurztext": "The run is accepted. MergeWarden does not do the merge itself.",
       "typ": "ende",
       "uebergaenge": []
     },

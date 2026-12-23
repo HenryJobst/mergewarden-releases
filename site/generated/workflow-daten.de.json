@@ -84,7 +84,7 @@
     {
       "id": "skelett_uebergabe",
       "titel": "Übergabe an den Tester (TDD)",
-      "kurztext": "Vertrag je Kriterium geprüft, die Stubs müssen bauen.",
+      "kurztext": "Vertrag je Kriterium geprüft, die Stubs müssen sich bauen lassen.",
       "typ": "normal",
       "uebergaenge": [
         {
@@ -333,7 +333,7 @@
     {
       "id": "fertig",
       "titel": "Fertig",
-      "kurztext": "Der Durchlauf ist abgenommen. MergeWarden merged nicht selbst.",
+      "kurztext": "Der Durchlauf ist abgenommen. MergeWarden mergt nicht selbst.",
       "typ": "ende",
       "uebergaenge": []
     },

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MergeWarden: Course of a run</title>
-<meta name="description" content="The course of a MergeWarden run as an animated diagram: analysis, plan approval by a human, optional tester handover, implementation, tests, review, merge request and finishing.">
+<title>MergeWarden: Workflow of a run</title>
+<meta name="description" content="The workflow of a MergeWarden run as an animated diagram: analysis, plan approval by a human, optional tester handover, implementation, tests, review, merge request and finishing.">
 <link rel="canonical" href="https://mergewarden.de/workflow-preview/">
 <link rel="alternate" hreflang="de" href="https://mergewarden.de/de/workflow-vorschau/">
 <link rel="alternate" hreflang="en" href="https://mergewarden.de/workflow-preview/">
@@ -16,14 +16,14 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="de_DE">
 <meta property="og:url" content="https://mergewarden.de/workflow-preview/">
-<meta property="og:title" content="MergeWarden: Course of a run">
-<meta property="og:description" content="The course of a MergeWarden run as an animated diagram: analysis, plan approval by a human, optional tester handover, implementation, tests, review, merge request and finishing.">
+<meta property="og:title" content="MergeWarden: Workflow of a run">
+<meta property="og:description" content="The workflow of a MergeWarden run as an animated diagram: analysis, plan approval by a human, optional tester handover, implementation, tests, review, merge request and finishing.">
 <meta property="og:image" content="https://mergewarden.de/og-image-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="MergeWarden: Course of a run">
-<meta name="twitter:description" content="The course of a MergeWarden run as an animated diagram: analysis, plan approval by a human, optional tester handover, implementation, tests, review, merge request and finishing.">
+<meta name="twitter:title" content="MergeWarden: Workflow of a run">
+<meta name="twitter:description" content="The workflow of a MergeWarden run as an animated diagram: analysis, plan approval by a human, optional tester handover, implementation, tests, review, merge request and finishing.">
 <meta name="twitter:image" content="https://mergewarden.de/og-image-en.png">
 <style>
   @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("/fonts/inter-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
@@ -141,13 +141,13 @@ section#effort,section#aufwand{padding-left:max(1.5rem,calc((100% - 1120px)/2 + 
 </nav>
 
 <main id="main" class="wrap page">
-  <h1>Course of a run</h1>
+  <h1>Workflow of a run</h1>
 
-  <p class="muted">Target picture after full implementation. Steps marked ∗ are not part of the current release yet.</p>
+  <p class="muted">Target state once fully implemented. Steps marked ∗ are not part of the current release yet.</p>
 
   <div id="workflow-mermaid-canvas"></div>
   <p class="diagram-caption sr-only">
-    Analysis, a question for a vague ticket (∗), plan, plan check and plan approval by a human. With a tester (optional, TDD) come skeleton, handover to the tester, interface review, the tester's tests and the proof of red before green. Then implementation, repair commands (∗), tests, mutation tests, local review and acceptance, an optional hold, merge request, approval rules, conditional code approval, pipeline review and finishing by a human. Rework leads back to analysis, also after taking in a pipeline result (∗). A used up budget or an open question leads to escalation. A run can be aborted at any time.
+    Analysis, a question for a vague ticket (∗), plan, plan check and plan approval by a human. With a tester (optional, TDD) come the skeleton, the handover to the tester, the interface review, the tester's tests and the proof of red before green. Then implementation, repair commands (∗), tests, mutation tests, local review and acceptance, an optional hold, merge request, approval rules, conditional code approval, pipeline review and finishing by a human. Rework leads back to analysis, also after taking in a pipeline result (∗). A used-up budget or an open question leads to escalation. A run can be aborted at any time.
   </p>
 
   <p class="muted">∗ Planned and not implemented yet. This is not a promise, and there is no date.</p>

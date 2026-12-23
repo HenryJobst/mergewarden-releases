@@ -113,8 +113,9 @@ Diese Punkte sind bekannt:
   deshalb `check-steps.json` überschreiben und einen roten Prüfschritt als grün ausgeben. Bei
   kritischen Änderungen hilft die Freigabe einer zweiten Person, bei allen anderen gibt es kein
   Gegenmittel.
-- **Erprobt ist der Ablauf bisher in einem Probelauf gegen GitLab.** Die
-  GitHub-Anbindung ist nur gegen Testserver geprüft, nicht gegen den echten Host.
+- **Erprobt ist der Ablauf bisher in einem Probelauf gegen GitLab und in einem
+  Lauf gegen GitHub.** Darüber hinaus ist die GitHub-Anbindung nur gegen
+  Testserver geprüft.
 - **Befunde außerhalb der geänderten Dateien blockieren nie;** Ausnahme ist ein
   geänderter Test des Testers.
 - **Es prüft nur bis zum Merge.** Was danach im Betrieb geschieht, ist nicht Teil
@@ -130,7 +131,7 @@ gibt keinen Termin; ein Release beschreibt immer nur, was es kann.
 | Keine Sandbox, der Agent läuft mit dem `HOME` des Aufrufers | Eine Sandbox mit VM-Isolation für den Agentenlauf jedes Agenten-Werkzeugs, lokal als microVM, im Kubernetes-Cluster über OpenSandbox, damit Dateien und Schlüsselbund des Aufrufers außerhalb der Reichweite des Agenten bleiben |
 | Weitere Dateien, die nie automatisch freigegeben werden sollten (Symlinks, Submodul-Zeiger, `CODEOWNERS`), sind noch nicht erfasst | Diese Dateien kommen als eingebaute kritische Pfade hinzu |
 | Neue Regeln wirken sofort | Ein Beobachtungsmodus: eine neue Regel meldet zunächst nur und wird erst nach einer Beobachtungszeit durchgesetzt |
-| Erprobt gegen GitLab; GitHub nur gegen Testserver, die Pipeline-Vorlage nicht gegen einen echten Runner | Probeläufe gegen GitHub und einen echten Runner |
+| Erprobt in einem Probelauf gegen GitLab und einem Lauf gegen GitHub, die Pipeline-Vorlage nicht gegen einen echten Runner | Weitere Probeläufe gegen GitHub und ein Probelauf gegen einen echten Runner |
 | Ein Katalog zur Prüfung der Sicherheitsgrenzen fehlt | Eine Sicherheitsprüfung der eigenen Grenzen mit einem Szenariokatalog, der als Testsuite läuft |
 
 Weitere geplante Funktionen:

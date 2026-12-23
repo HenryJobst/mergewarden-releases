@@ -43,7 +43,7 @@ function beschriftungen() {
 function ariaLabel() {
   return sprache() === "en"
     ? "Animated MergeWarden run: planning, approval, implementation, merge request and completion, with rework, escalation and abort."
-    : "Animierter Ablauf eines MergeWarden-Laufs: Planung, Freigabe, Umsetzung, Merge Request und Abschluss, mit Nacharbeit, Eskalation und Abbruch.";
+    : "Animierter Ablauf eines MergeWarden-Durchlaufs: Planung, Freigabe, Umsetzung, Merge Request und Abschluss, mit Nacharbeit, Eskalation und Abbruch.";
 }
 
 // Die glückliche Laufbahn (ohne Eskalation/Abbruch) für den automatischen Durchlauf --
