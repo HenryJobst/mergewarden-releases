@@ -216,8 +216,8 @@ section#effort,section#aufwand{padding-left:max(1.5rem,calc((100% - 1120px)/2 + 
     <h3>Dashboard</h3>
     <pre><code>mergewarden-monitor serve --root ~/code</code></pre>
     <p>
-      Then open <code>http://127.0.0.1:8080</code>. The dashboard lists the runs of all repositories below
-      <code>~/code</code> with their phase, and the instances the monitor started.
+      Then open <code>http://127.0.0.1:8080</code>. The dashboard shows the instances the monitor has started, with the phase of their
+      run. Runs without such an instance do not appear in version 0.1.0.
     </p>
     <figure class="shot"><img src="/monitor-img/waiting-en.png" width="2560" height="820" loading="lazy" alt="Dashboard, view “Waits for you”: three runs wait for a plan approval."><figcaption>“Waits for you” in version 0.1.0, with invented example data.</figcaption></figure>
     <figure class="shot"><img src="/monitor-img/console-en.png" width="1878" height="740" loading="lazy" alt="Console with the queue, the phases of a run and the open decision about the plan."><figcaption>Detail of the console: queue, phases and the open decision.</figcaption></figure>
