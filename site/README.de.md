@@ -13,7 +13,8 @@ Ausgeliefert über GitHub Pages unter `mergewarden.de`. Der Workflow `pages` dep
 
 Die Schrift Inter liegt unter `fonts/` (SIL Open Font License, siehe `fonts/LICENSE-Inter.txt`). Die Terminalausgaben der
 Startseite stammen aus `scripts/demo-run.sh`; Aufruf und Ergebnis stehen im Kopf des Skripts und in
-`scripts/demo-run.txt`. Ändert sich eine Ausgabe, wird sie in beiden Sprachfassungen nachgezogen.
+`scripts/demo-run.txt`. Ausgenommen sind die Stationen 1 und 4: Sie stammen aus einem Lauf mit echtem Agenten, den
+`scripts/agent-run.sh` in einem eigenen GitHub-Repository aufzeichnet (Ergebnis: `scripts/agent-run.txt`). Ändert sich eine Ausgabe, wird sie in beiden Sprachfassungen nachgezogen.
 
 ## Beispielprojekt
 
