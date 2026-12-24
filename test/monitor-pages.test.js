@@ -70,3 +70,11 @@ test("/en/monitor/ forwards to /monitor/ and stays out of the index", () => {
   assert.match(html, /<meta http-equiv="refresh" content="0; url=\/monitor\/">/);
   assert.match(html, /<meta name="robots" content="noindex">/);
 });
+
+test('every image a monitor page shows is shipped with the site', () => {
+  for (const page of ['site/monitor/index.html', 'site/de/monitor/index.html']) {
+    const sources = [...readFileSync(page, 'utf8').matchAll(/<img src="\/([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(sources.length, 2, page);
+    for (const source of sources) assert.ok(existsSync(`site/${source}`), source);
+  }
+});
