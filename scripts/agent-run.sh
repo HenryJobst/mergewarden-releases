@@ -48,15 +48,19 @@ agent(){
 }
 
 gate(){
-  local step=create
+  local step=create out
   [ "${MW_RESET:-no}" = no ] || step="reset --yes"
   # shellcheck disable=SC2086
-  "$HERE/example-repo.sh" $step --host github --repo "$REPO" --bin "$BIN" --work "$WORK" >&2
+  out=$("$HERE/example-repo.sh" $step --host github --repo "$REPO" --bin "$BIN" --work "$WORK")
+  echo "$out" >&2
+  # The ticket that example-repo.sh wrote itself (it checks author and text), never just issue 1: in a public
+  # repository that could be the text of a stranger. The full reference, as a bare number is a local ticket.
+  TICKET=$(sed -n 's/^==> ticket \(github:.*#[0-9][0-9]*\)$/\1/p' <<<"$out")
+  [ -n "$TICKET" ] || { echo "error: example-repo.sh named no ticket" >&2; exit 1; }
   git clone -q "https://github.com/$REPO.git" "$WORK"
   touch "$WORK/.git/mw-example"   # lets `example-repo.sh clean` remove the directory
   cd "$WORK"
-  # the full reference: a bare number counts as a local ticket
-  TICKET="github:$REPO#1"
+  echo "$TICKET" > .git/mw-ticket   # for the step approve
   echo
   m start "$TICKET"
   agent
@@ -66,7 +70,8 @@ gate(){
 
 approve(){
   cd "$WORK"
-  TICKET="github:$(git remote get-url origin | sed 's|https://github.com/||; s|\.git$||')#1"
+  [ -s .git/mw-ticket ] || { echo "error: no ticket recorded in $WORK; run the step gate first" >&2; exit 1; }
+  TICKET=$(cat .git/mw-ticket)
   m --role human approve-plan
   agent
   m status
