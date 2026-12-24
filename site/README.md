@@ -12,7 +12,8 @@ Served through GitHub Pages at `mergewarden.de`. The workflow `pages` deploys on
 
 The typeface Inter is in `fonts/` (SIL Open Font License, see `fonts/LICENSE-Inter.txt`). The terminal output on the
 start page comes from `scripts/demo-run.sh`; call and result are in the head of the script and in
-`scripts/demo-run.txt`. When an output changes, update it in both language versions.
+`scripts/demo-run.txt`. Steps 1 and 4 are the exception: they come from a run with a real agent, which
+`scripts/agent-run.sh` records in a GitHub repository of its own (result: `scripts/agent-run.txt`). When an output changes, update it in both language versions.
 
 ## Example project
 
