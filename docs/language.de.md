@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](language.md)
 
-> Stand: Version 0.3.0, 2026-12-28
+> Stand: Version 0.3.1, 2026-12-28
 
 MergeWarden spricht Deutsch und Englisch. Das gilt für jede Ausgabe, die Hilfe,
 Fehlermeldungen und die Laufzeile. Kommando- und Optionsnamen bleiben englisch,

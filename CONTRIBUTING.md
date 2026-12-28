@@ -2,7 +2,7 @@
 
 > [Deutsch](CONTRIBUTING.de.md) · **English**
 
-> Status: version 0.3.0, 2026-12-28
+> Status: version 0.3.1, 2026-12-28
 
 The source code of MergeWarden is not public, so there are no pull requests.
 Feedback, wishes and bug reports are welcome all the same, and this

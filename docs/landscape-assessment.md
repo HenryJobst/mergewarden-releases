@@ -2,7 +2,7 @@
 
 > [Deutsch](landscape-assessment.de.md) · **English**
 
-> Status: version 0.3.0, 2026-12-28
+> Status: version 0.3.1, 2026-12-28
 
 > This assessment is the project's own judgment, not an independent review.
 

@@ -2,7 +2,7 @@
 
 > [Deutsch](guide.de.md) · **English**
 
-> Status: version 0.3.0, 2026-12-28
+> Status: version 0.3.1, 2026-12-28
 
 MergeWarden drives one work run: a ticket, a plan, approvals, tests, review and
 a protocol. The agent works, MergeWarden checks and records what happened. This

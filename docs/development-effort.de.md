@@ -7,10 +7,10 @@ Stand: 2026-12-28. Die Zahlen entstehen bei jedem Release aus dem Hauptrepositor
 | Kennzahl | Wert |
 | --- | --- |
 | KI-Kosten | rund 4677 USD |
-| Tests | 6614 |
+| Tests | 6620 |
 | Zeilen Rust-Code | rund 250.000 |
 | Zeilenabdeckung | 91,8 % |
-| Downloads der Release-Archive | 52 |
+| Downloads der Release-Archive | 75 |
 
 Die Summe besteht aus aufgezeichneten und geschätzten Beträgen; die Berechnung steht im nicht öffentlichen Hauptrepository.
 

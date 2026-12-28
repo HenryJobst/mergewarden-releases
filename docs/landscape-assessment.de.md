@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](landscape-assessment.md)
 
-> Stand: Version 0.3.0, 2026-12-28
+> Stand: Version 0.3.1, 2026-12-28
 
 > Diese Einordnung ist eine Selbsteinschätzung des Projekts, keine unabhängige
 > Prüfung.

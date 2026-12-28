@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](sandbox.md)
 
-> Stand: Version 0.3.0, 2026-12-28
+> Stand: Version 0.3.1, 2026-12-28
 
 Mit `mergewarden agent --harness …` läuft Claude Code oder OpenCode in einer kleinen virtuellen Maschine auf Ihrem
 Rechner. Das ist die Vorgabe; für Claude Code kann ein Projekt sie [abschalten](#projekt-einstellen). Der Agent sieht dort eine Kopie des Projekts, aber nicht Ihr Home-Verzeichnis, Ihren Schlüsselbund oder Ihre
@@ -15,7 +15,7 @@ Ablauf und Grenzen. Was nur für OpenCode gilt, steht unter [OpenCode](#opencode
   - [Werkzeuge des Projekts ergänzen](#werkzeuge-des-projekts-ergänzen)
   - [Eigenes Image mit Docker](#eigenes-image-mit-docker)
   - [Ein Image für das Team](#ein-image-für-das-team)
-  - [Anmeldung an einer privaten Registry](#anmeldung-an-einer-privaten-registry)
+  - [Registry mit Anmeldung](#registry-mit-anmeldung)
   - [Projekt einstellen](#projekt-einstellen)
   - [Anmelden](#anmelden)
   - [Prüfen](#prüfen)
@@ -193,8 +193,16 @@ skopeo login registry.example.com
 skopeo copy docker-archive:app-sandbox.tar docker://registry.example.com/app-sandbox:1
 ```
 
-Haben Sie das Image mit Docker gebaut, nehmen Sie das Archiv aus `docker save`. `msb image save` schreibt die Konfiguration
-neu, dabei kann sich die Prüfsumme eines solchen Images ändern.
+`msb image save` schreibt die Konfiguration des Images neu, dabei ändert sich die Prüfsumme. Für das Team gilt deshalb
+nicht die, die `sandbox-setup` beim Bau ausgegeben hat, sondern die aus dem Archiv:
+
+```bash
+tar -xOf app-sandbox.tar manifest.json
+```
+
+Sie steht dort hinter `Config`. Für ein Image aus Docker nehmen Sie das Archiv aus `docker save`, der Rest ist gleich.
+
+Die Registry muss **ohne Anmeldung** lesen lassen, siehe [Registry mit Anmeldung](#registry-mit-anmeldung).
 
 Alle rufen dann diesen Befehl auf, zuerst die Person, die gebaut hat. Er richtet auch `msb` ein und gibt die Zeile für die
 Konfiguration aus:
@@ -204,9 +212,8 @@ mergewarden sandbox-setup \
   --image registry.example.com/app-sandbox:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 ```
 
-Hinter `@` steht die Prüfsumme, die `sandbox-setup` beim Bau ausgegeben hat, bei einem Image aus Docker die aus
-`manifest.json`. Die Registry zeigt eine andere an, die hier nicht passt. Stimmt die Prüfsumme nicht, entfernt der Befehl
-das geholte Image wieder und bricht ab. Die Registry muss über HTTPS erreichbar sein. `--image` und `--script`
+Hinter `@` steht die Prüfsumme aus `manifest.json`. Die Registry zeigt für das Image eine andere an, die hier nicht
+passt. Stimmt die Prüfsumme nicht, entfernt der Befehl das geholte Image wieder und bricht ab. Die Registry muss über HTTPS erreichbar sein. `--image` und `--script`
 schließen sich aus.
 
 Liegt unter dem Namen schon ein anderes Image, lädt der Befehl das neue zuerst zur Probe in ein zweites Verzeichnis und
@@ -218,34 +225,14 @@ Im Image liegt das MergeWarden der Person, die es gebaut hat. Steigt das Team au
 Person, lädt das Image unter einem neuen Tag hoch und trägt die neue Zeile ein. Die anderen aktualisieren MergeWarden und
 rufen `sandbox-setup --image` mit dem neuen Wert auf.
 
-### Anmeldung an einer privaten Registry
+### Registry mit Anmeldung
 
-`msb` legt eine Anmeldung im Schlüsselbund ab. Sie gilt für die Registry, unabhängig vom `MSB_HOME`. Auf einem neuen
-Rechner fehlt `msb` noch. Rufen Sie deshalb zuerst `sandbox-setup --image` auf: Das richtet `msb` ein und kann dann beim
-Holen scheitern. Melden Sie sich an und wiederholen Sie den Aufruf:
-
-```bash
-MSB_HOME="$HOME/.cache/mergewarden/msb" "$HOME/.cache/mergewarden/msb/bin/msb" \
-  registry login -u USER registry.example.com
-```
-
-`msb` legt das Passwort im Schlüsselbund des Systems ab. Wo es keinen gibt, etwa auf einem Server, schreibt `skopeo` die
-Anmeldung in eine Datei, und `DOCKER_CONFIG` nennt deren Verzeichnis:
-
-```bash
-skopeo login --authfile "$HOME/.config/mergewarden/registry/config.json" registry.example.com
-DOCKER_CONFIG="$HOME/.config/mergewarden/registry" mergewarden sandbox-setup \
-  --image registry.example.com/app-sandbox:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-```
-
-In dieser Datei steht das Passwort nur in Base64, also lesbar. Nehmen Sie ein Token, das nur lesen darf.
-
-Nehmen Sie dafür nicht `~/.docker/config.json`, wenn Sie Docker benutzen: `skopeo` entfernt daraus andere Einstellungen. Ohne
-`DOCKER_CONFIG` liest `msb` eine Anmeldung, die Docker dort abgelegt hat.
-
-Kennt `msb` schon eine Anmeldung für die Registry und kann den Schlüsselbund nicht lesen, scheitert der Aufruf auch mit
-`DOCKER_CONFIG`. Die Anmeldung mit `msb registry login` ist unter Linux und auf dem Mac mit erfundenen Daten geprüft, der
-Weg über `skopeo` unter Linux.
+Ein Image, das `msb` mit Anmeldung geholt hat, startet es nicht ohne die Registry, und ein Agent startet es genau so
+([Fehler bei `msb`](https://github.com/superradcompany/microsandbox/issues/2200)). Das gilt unter Linux wie auf dem Mac.
+`sandbox-setup` prüft das nach dem Abruf, entfernt ein solches Image wieder und bricht ab. Legen Sie das Image deshalb in
+eine Registry, die ohne Anmeldung lesen lässt, etwa in einem internen Netz. Haben Sie sich dort angemeldet, melden Sie
+sich ab (`msb registry logout`, `docker logout`): Auch eine unnötige Anmeldung führt zu diesem Fehler. Zum Hochladen
+darf die Registry eine Anmeldung verlangen.
 
 ### Projekt einstellen
 

@@ -2,7 +2,7 @@
 
 > [Deutsch](sandbox.de.md) · **English**
 
-> Status: version 0.3.0, 2026-12-28
+> Status: version 0.3.1, 2026-12-28
 
 With `mergewarden agent --harness …`, Claude Code or OpenCode runs in a small virtual machine on your computer. That is
 the default; a project can [switch it off](#configure-the-project) for Claude Code. The agent
@@ -16,7 +16,7 @@ OpenCode is under [OpenCode](#opencode).
   - [Add the tools of the project](#add-the-tools-of-the-project)
   - [An image of your own with Docker](#an-image-of-your-own-with-docker)
   - [One image for the team](#one-image-for-the-team)
-  - [Log in to a private registry](#log-in-to-a-private-registry)
+  - [Registry with a login](#registry-with-a-login)
   - [Configure the project](#configure-the-project)
   - [Log in](#log-in)
   - [Check](#check)
@@ -190,8 +190,16 @@ skopeo login registry.example.com
 skopeo copy docker-archive:app-sandbox.tar docker://registry.example.com/app-sandbox:1
 ```
 
-If you built the image with Docker, take the archive of `docker save`. `msb image save` writes the configuration anew, which
-can change the checksum of such an image.
+`msb image save` writes the configuration of the image anew, which changes the checksum. So the checksum for the team is
+not the one `sandbox-setup` printed for the build but the one in the archive:
+
+```bash
+tar -xOf app-sandbox.tar manifest.json
+```
+
+It stands there after `Config`. For an image from Docker take the archive of `docker save`, the rest is the same.
+
+The registry must let anybody read **without a login**, see [Registry with a login](#registry-with-a-login).
 
 Everyone then calls this command, first the person who built. It sets up `msb` as well and prints the line for the
 configuration:
@@ -201,8 +209,8 @@ mergewarden sandbox-setup \
   --image registry.example.com/app-sandbox:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 ```
 
-After the `@` comes the checksum that `sandbox-setup` printed for the build, or the one from `manifest.json` for an image
-from Docker. The registry shows another one, which does not fit here. When the checksum is wrong, the command removes the
+After the `@` comes the checksum from `manifest.json`. The registry shows another one for the image, which does not fit
+here. When the checksum is wrong, the command removes the
 pulled image again and stops. The registry must be reachable over HTTPS. `--image` and `--script` exclude each
 other.
 
@@ -215,34 +223,14 @@ The image holds the MergeWarden of the person who built it. When the team moves 
 person builds again, uploads the image under a new tag and enters the new line. The others update MergeWarden and call
 `sandbox-setup --image` with the new value.
 
-### Log in to a private registry
+### Registry with a login
 
-`msb` puts a login into the keyring. It holds for the registry, whatever the `MSB_HOME`. On a new computer `msb` is
-still missing. So call `sandbox-setup --image` first: it sets up `msb` and may then fail at the pull. Log in and repeat
-the call:
-
-```bash
-MSB_HOME="$HOME/.cache/mergewarden/msb" "$HOME/.cache/mergewarden/msb/bin/msb" \
-  registry login -u USER registry.example.com
-```
-
-`msb` stores the password in the credential store of the system. Where there is none, on a server for example, `skopeo`
-writes the login into a file, and `DOCKER_CONFIG` names its directory:
-
-```bash
-skopeo login --authfile "$HOME/.config/mergewarden/registry/config.json" registry.example.com
-DOCKER_CONFIG="$HOME/.config/mergewarden/registry" mergewarden sandbox-setup \
-  --image registry.example.com/app-sandbox:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-```
-
-The password is in this file only in Base64, so it can be read. Use a token with read access only.
-
-Do not use `~/.docker/config.json` for this if you use Docker: `skopeo` removes other settings from it. Without
-`DOCKER_CONFIG`, `msb` reads a login that Docker stored there.
-
-If `msb` already knows a login for the registry and cannot read the credential store, the call fails with `DOCKER_CONFIG`
-too. The login with `msb registry login` was checked on Linux and on a Mac with invented data, the way through `skopeo`
-on Linux.
+`msb` does not start an image without the registry that it pulled with a login, and that is how an agent starts it
+([bug in `msb`](https://github.com/superradcompany/microsandbox/issues/2200)). This holds on Linux and on a Mac.
+`sandbox-setup` checks it after the pull, removes such an image again and stops. So put the image into a registry that
+lets anybody read without a login, for example in an internal network. If you logged in there, log out
+(`msb registry logout`, `docker logout`): a login nobody needs leads to the same error. For the upload the registry may
+ask for a login.
 
 ### Configure the project
 
