@@ -36,6 +36,12 @@ hält die Regeln außerhalb des Agenten, in Code, den der Agent nicht ändern ka
 - **Keine Zugangsdaten für den Agenten.** Der Agent startet ohne Tokens für GitHub
   oder GitLab. Ein eigener Broker-Prozess hält sie und spricht mit dem Host, und
   vor jedem Beitrag läuft eine Geheimnisprüfung.
+- **Sandbox als Vorgabe.** `mergewarden agent --harness …` startet Claude Code oder
+  OpenCode in einer kleinen virtuellen Maschine auf Ihrem Rechner. Der Agent sieht
+  dort eine Kopie des Projekts, aber nicht Ihr Home-Verzeichnis, Ihren
+  Schlüsselbund oder Ihre Tokens, und er erreicht nur erlaubte Hosts.
+  `mergewarden sandbox-setup` richtet sie ohne Docker ein
+  ([Anleitung](docs/sandbox.de.md)).
 - **Regeln aus dem Basis-Branch.** Konfiguration, Regeln, Prompts und
   Freigaberegeln kommen aus dem Basis-Branch, nie aus dem Arbeitsbaum des
   Agenten. Der Agent kann nicht ändern, wonach er geprüft wird.
@@ -48,9 +54,11 @@ hält die Regeln außerhalb des Agenten, in Code, den der Agent nicht ändern ka
   Aktionen. Es läuft kein Hintergrunddienst, und MergeWarden betreibt keinen
   gehosteten Dienst, der Ihren Code ausführt.
 
-MergeWarden ist keine Sandbox: Der Agent läuft mit den Rechten der Person, die ihn
-startet. Heute läuft der Agent über Claude Code. Was MergeWarden noch nicht
-leistet und was dagegen geplant ist, steht unter
+Die Sandbox läuft unter Linux mit KVM (geprüft auf x86-64) und auf Macs mit
+Apple-Prozessor, noch nicht unter Windows. Ein Projekt kann sie für Claude Code
+abschalten. Dann läuft der Agent mit den Rechten der Person, die ihn startet,
+ebenso ein freier Befehl hinter `--`. Was MergeWarden noch nicht leistet und was
+dagegen geplant ist, steht unter
 [Grenzen](docs/how-it-works.de.md#grenzen).
 
 ## Inhalt eines Releases

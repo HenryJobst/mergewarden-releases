@@ -34,6 +34,11 @@ outside the agent, in code that the agent cannot change.
 - **No credentials for the agent.** The agent starts without tokens for GitHub or
   GitLab. A separate broker process holds them and talks to the host, and a secret
   scan runs before anything is posted.
+- **Sandbox by default.** `mergewarden agent --harness …` starts Claude Code or
+  OpenCode in a small virtual machine on your computer. There the agent sees a copy
+  of the project, but not your home directory, your keychain or your tokens, and it
+  reaches only allowed hosts. `mergewarden sandbox-setup` sets it up without Docker
+  ([guide](docs/sandbox.md)).
 - **Rules from the base branch.** Configuration, rules, prompts and approval rules
   are read from the base branch, never from the agent's working tree. The agent
   cannot change what it is checked against.
@@ -45,9 +50,11 @@ outside the agent, in code that the agent cannot change.
   actions. No background service runs, and MergeWarden does not operate a hosted
   service that executes your code.
 
-MergeWarden is not a sandbox: the agent runs with the rights of the person who
-starts it. Today the agent runs through Claude Code. What MergeWarden does not do
-yet, and what is planned against it, is listed under
+The sandbox runs on Linux with KVM (tested on x86-64) and on Macs with Apple
+silicon, not yet on Windows. A project can switch it off for Claude Code. The
+agent then runs with the rights of the person who starts it, and so does a free
+command after `--`. What MergeWarden does not do yet, and what is planned against
+it, is listed under
 [Limits](docs/how-it-works.md#limits).
 
 ## Contents of a release

@@ -130,7 +130,7 @@ These limits are known:
 - **Each checkout holds exactly one active run.**
 - **An agent can influence local results.** The local run is not a reliable
   verifier: what tests, check steps and the run log report lies in the agent's working
-  tree. The pipeline mode, which moves the check to the CI runner, will follow in 0.3.0.
+  tree. The pipeline mode, which moves the check to the CI runner, will follow in a later version.
 - **The test job of the GitLab template protects only the tokens it knows.** Code from the
   merge request can read the variables of the runner's shell. The template stops when the job
   sees one of MergeWarden's tokens; the project itself has to limit every other secret CI

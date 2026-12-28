@@ -135,7 +135,7 @@ Diese Punkte sind bekannt:
 - **Ein Checkout führt genau einen aktiven Durchlauf.**
 - **Lokale Ergebnisse kann ein Agent beeinflussen.** Der lokale Lauf ist keine verlässliche
   Prüfinstanz: Was Tests, Prüfschritte und Protokoll melden, liegt im Arbeitsbaum des Agenten.
-  Der Pipeline-Modus, der die Prüfung auf den CI-Runner verlegt, folgt in 0.3.0.
+  Der Pipeline-Modus, der die Prüfung auf den CI-Runner verlegt, folgt in einer späteren Version.
 - **Der Testjob der GitLab-Vorlage schützt nur die Tokens, die er kennt.** Code aus dem
   Merge Request kann die Variablen der Shell des Runners lesen. Die Vorlage bricht ab, wenn
   der Job eines der Tokens von MergeWarden sieht; jede andere geheime CI-Variable muss das
