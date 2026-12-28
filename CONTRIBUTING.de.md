@@ -2,9 +2,11 @@
 
 > **Deutsch** · [English](CONTRIBUTING.md)
 
+> Stand: Version 0.3.0, 2026-12-28
+
 Der Quellcode von MergeWarden ist nicht öffentlich, deshalb gibt es keine Pull Requests.
 Rückmeldungen, Wünsche und Fehlermeldungen sind trotzdem
-willkommen, und sie gehören hierher: als [Issue](../../issues).
+willkommen, und sie gehören hierher: als [Issue](https://github.com/HenryJobst/mergewarden-releases/issues).
 
 ## Was Sie schicken können
 
@@ -18,11 +20,11 @@ willkommen, und sie gehören hierher: als [Issue](../../issues).
 
 ## Bevor Sie ein Issue öffnen
 
-1. Suchen Sie in den [offenen und geschlossenen Issues](../../issues?q=is%3Aissue).
+1. Suchen Sie in den [offenen und geschlossenen Issues](https://github.com/HenryJobst/mergewarden-releases/issues?q=is%3Aissue).
    Ergänzen Sie ein vorhandenes Issue, statt ein zweites zu öffnen.
-2. Prüfen Sie, ob Sie das neueste [Release](../../releases) einsetzen;
+2. Prüfen Sie, ob Sie das neueste [Release](https://github.com/HenryJobst/mergewarden-releases/releases) einsetzen;
    `mergewarden --version` zeigt die Version.
-3. Lesen Sie bei einem Fehler einmal [AGENTS.de.md](AGENTS.de.md) und das
+3. Lesen Sie bei einem Fehler einmal [AGENTS.md](AGENTS.de.md) und das
    [Handbuch](docs/guide.de.md); die häufigsten Stolpersteine stehen dort.
 
 ## Was ein gutes Issue enthält

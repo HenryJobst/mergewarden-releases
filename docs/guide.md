@@ -2,7 +2,7 @@
 
 > [Deutsch](guide.de.md) · **English**
 
-> Status: version 0.2.0, 2026-12-20
+> Status: version 0.3.0, 2026-12-28
 
 MergeWarden drives one work run: a ticket, a plan, approvals, tests, review and
 a protocol. The agent works, MergeWarden checks and records what happened. This
@@ -13,7 +13,83 @@ works on several tickets at once is described in
 Many tickets at once, a recommendation for ADR identifiers
 in Naming ADRs.
 
+On this page:
+
+<!-- toc -->
+- [Installation](#installation)
+  - [Download and install](#download-and-install)
+  - [Calling and choosing a run](#calling-and-choosing-a-run)
+  - [Configuration](#configuration)
+  - [Taking in the pipeline result](#taking-in-the-pipeline-result)
+  - [Wait for the pipeline](#wait-for-the-pipeline)
+  - [Starting the merge](#starting-the-merge)
+  - [Pipeline on the base branch after the merge](#pipeline-on-the-base-branch-after-the-merge)
+  - [Report the cost](#report-the-cost)
+  - [Set up and check a project](#set-up-and-check-a-project)
+  - [Set up the sandbox](#set-up-the-sandbox)
+- [A run](#a-run)
+- [The run in its branch](#the-run-in-its-branch)
+  - [Taking a run up](#taking-a-run-up)
+  - [Running a ticket again](#running-a-ticket-again)
+  - [Run report for programs](#run-report-for-programs)
+  - [Reopening a finished run](#reopening-a-finished-run)
+  - [Pipelines on GitLab and GitHub](#pipelines-on-gitlab-and-github)
+  - [Comparison with the host](#comparison-with-the-host)
+  - [Notes](#notes)
+- [Artifacts](#artifacts)
+- [Check beforehand](#check-beforehand)
+- [Approvals](#approvals)
+  - [Exceptions and review findings](#exceptions-and-review-findings)
+  - [Plan approval and rejection](#plan-approval-and-rejection)
+  - [Confirmation before the merge request](#confirmation-before-the-merge-request)
+  - [Expiry and base branch](#expiry-and-base-branch)
+  - [Renewing an approval](#renewing-an-approval)
+- [Approvals at the ticket](#approvals-at-the-ticket)
+  - [The hold before the merge request](#the-hold-before-the-merge-request)
+- [Review package](#review-package)
+- [Rule draft from a rejection](#rule-draft-from-a-rejection)
+- [Code approval](#code-approval)
+  - [Approving at the host](#approving-at-the-host)
+  - [Settings](#settings)
+  - [Pipeline commands](#pipeline-commands)
+  - [Approval obligation from rules](#approval-obligation-from-rules)
+  - [Judgment of the reviewer](#judgment-of-the-reviewer)
+  - [Pipeline template](#pipeline-template)
+- [Marking and secrets](#marking-and-secrets)
+- [Token for the push](#token-for-the-push)
+- [GitLab](#gitlab)
+- [Broker](#broker)
+  - [Running without a terminal](#running-without-a-terminal)
+  - [Claude Code as the agent](#claude-code-as-the-agent)
+  - [OpenCode as the agent](#opencode-as-the-agent)
+  - [Model and effort per role](#model-and-effort-per-role)
+  - [Prompts per role](#prompts-per-role)
+  - [Roles in sequence](#roles-in-sequence)
+- [Changing dependencies](#changing-dependencies)
+  - [Setting up ecosystems](#setting-up-ecosystems)
+  - [Plan and command](#plan-and-command)
+  - [Monorepos](#monorepos)
+  - [What MergeWarden checks](#what-mergewarden-checks)
+  - [Error messages](#error-messages)
+  - [Limits of dependency changes](#limits-of-dependency-changes)
+- [Checks](#checks)
+  - [Rule catalogue: base branch or working tree](#rule-catalogue-base-branch-or-working-tree)
+  - [Observing new rules](#observing-new-rules)
+  - [Findings by cause](#findings-by-cause)
+  - [Answering the findings of the round before](#answering-the-findings-of-the-round-before)
+  - [Evidence requirement](#evidence-requirement)
+  - [Tester](#tester)
+- [Converting ADRs to new identifiers](#converting-adrs-to-new-identifiers)
+  - [What the command checks first](#what-the-command-checks-first)
+  - [What is rewritten](#what-is-rewritten)
+  - [What stays](#what-stays)
+  - [After the conversion](#after-the-conversion)
+- [Limits](#limits)
+<!-- /toc -->
+
 ## Installation
+
+### Download and install
 
 Take the archive of the latest release for your system from the "Releases" page
 of the repository `mergewarden-releases`. It is named
@@ -41,6 +117,8 @@ The checksums detect a damaged download, but not an attacker who can write to th
 `Signature and comment signature verified`; otherwise treat the release as unchecked. The public key is
 in the command above, in the `AGENTS` files and in the notes of every release.
 
+### Calling and choosing a run
+
 `mergewarden` is the command line, `mergewarden-mcp` the MCP server. Run the probe
 in a project directory; without a run, `status` reports that none is running.
 
@@ -49,12 +127,20 @@ A run lives under `.mergewarden/runs/<ticket>/`. `--state-file` or
 defaults fit. `--lang de` and `--lang en` switch the texts, `--role human` is
 required for approvals.
 
+A program that starts mergewarden and has checked where the worktree belongs passes
+`--expected-git-dir` (`MERGEWARDEN_EXPECTED_GIT_DIR`): the command stops when the common git directory
+of the project or of the runs root differs, or when `GIT_DIR` or `GIT_COMMON_DIR` is set. The check runs
+at process start; what is rewritten later goes unnoticed. The agent of `mergewarden agent` inherits the
+variable, not the option.
+
 When the directory holds several runs and the branch names none of them,
 `--run <run>` (or `MERGEWARDEN_RUN`) chooses one: the name of the run directory
 (`gitlab-mergewarden-monitor-3`) or the ticket reference
 (`gitlab:group/project#3`, `7`). The choice applies to every command, also to a
 run that the base branch already holds. If the directory does not exist, the
 message lists the ones there are.
+
+### Configuration
 
 A project states its configuration in `.mergewarden/config.json`:
 
@@ -98,6 +184,8 @@ damaged object, a git that stops while reading, a repository git refuses), that
 is an error, not the defaults
 (ADR 261129-180806).
 
+#### Section adr
+
 `adr` describes where the ADRs of the project live and how a new one is named: `directory`
 (required, relative to the project, not empty, without `..`), `format` (required) and
 `last_numbered` (optional, the highest running number given out, read only with `timestamp` and
@@ -109,12 +197,16 @@ working tree, not from the base branch. Older versions
 reject a file with `adr`
 (ADR 261210-124703).
 
+#### Section file_length
+
 `file_length` sets the limit on the length of a file (rule `MW-CODE-QUALITY-002`): `max_lines` (default 1,500,
 at least 1), `exclude` (glob patterns of the paths that are not measured, relative and without `..`) and
 `exceptions` (files that may stay above the limit, each with the length it may not grow beyond). The patterns know `*`, `**` and `?` and nothing more. The review checks
 only files the diff touches and counts every line; a file that cannot be read (too large or without permission) and a path that the diff does not name as a path are a finding; a finding blocks `finish`. In the own repository
 `cargo xtask file-length` enforces the same for all tracked text files, and an entry sinks with its file
 (ADR 261212-215247).
+
+#### Own checks: checks
 
 `checks` describes checks of your own: `name` (a–z, 0–9, `-`, `_`), `paths` with
 path patterns (`*` per directory, `**` across directories), `command` as a list
@@ -124,6 +216,8 @@ runs only when a pattern matches a changed file, and a failure becomes a
 `MW-CHECK-01` finding with the command that repeats it.
 Every `name` occurs once and holds a letter. Its location is `<first file>:<name>` with the path from the project root; `except` for one
 check leaves the others standing.
+
+#### Tests and gate: tests, gate
 
 `tests` names the test commands of the sub-projects: `name`, `paths`, `command` (program and
 arguments, no shell), `directory` relative to the project root and `always` (runs on every
@@ -140,11 +234,15 @@ backticks is proven by a green run for the current diff (see [Checks](#checks)).
 `--gate` refuses; `--gate` together with a command is an error. `gate` is read from the base branch
 like `tests`. `test_timeout_seconds` (60 to 7200, default 900) ends a
 command that runs too long together with its process group; the result counts as not passed and
-spends an attempt. `test_environment` (`{"allow": ["JAVA_HOME"], "secrets": ["INTERNAL_KEY"]}`)
+spends an attempt. The steps of `checks` and `gate` have the same limit, each for itself; a stopped step has
+not passed. `test_environment` (`{"allow": ["JAVA_HOME"], "secrets": ["INTERNAL_KEY"]}`)
 extends the environment rules of a test command and of the checks: `allow` names more variables a command
 inherits, `secrets` more names whose value never arrives and shows as `<REDACTED>` in the report. The
 defaults stay, a name with words like `TOKEN` or `PASSWORD` stays out even in `allow`, and case does not
 matter. The key is read from the base branch like `tests`.
+
+#### Mutation tools: mutation_frameworks
+
 `mutation_frameworks` (list) names the mutation tools of the project. An entry has `framework`
 (`cargo-mutants`, `stryker` or `pit`), `command` (program and arguments, no shell; placeholders `{diff}`,
 `{files}`, `{output}` and `{mutant_timeout}`, the timeout per mutant in whole seconds, rounded up, at least 1;
@@ -152,18 +250,24 @@ for `cargo-mutants` e.g. `--timeout {mutant_timeout}`) and `paths` (glob pattern
 `directory` (default `.`), `mutant_timeout_seconds` (20), `total_timeout_seconds` (3600), `max_mutants` (500),
 `report` (the report path inside the tree, preset per tool) and `source_roots` (default `["src/main/java"]`,
 for PIT). `directory`, `report` and `source_roots` stay inside the project; an unknown tool, an empty
-`command`, empty `paths`, `max_mutants` 0 or a timeout of 0 makes loading fail. The key is read from the base
+`command`, empty `paths`, `max_mutants` 0 or a timeout of 0 makes loading fail. So does a pattern in `paths` that
+can never match (braces such as `*.{ts,tsx}`, a leading `/`, `./` or `!`, a `..`): write one entry per extension.
+A typo in a placeholder (`{file}`) is refused as well; arguments with white space and `${name}` are left alone. The key is read from the base
 branch like `tests`. The command runs in `directory`; `report`, `source_roots`, the file names of `{files}`
 and the paths inside the report are relative to that directory (a changed file outside it does not start the
 tool). `{files}` as an argument of its own becomes one argument per file; inside a longer argument
 (`--mutate={files}`) the files are joined with commas, and a file name with a comma is then refused. `max_mutants` limits how many mutants of the report
-enter the result: the tool tests them all, then the list is sorted by file and line and cut, so the mutants of
-the files sorted last lose their result first. The copy of the tree leaves out `.git`, `target`,
+enter the result: the tool tests them all, then the list is cut. Survivors are left out last, because they show gaps in
+the tests; among equal outcomes the order of file and line decides. The output and the protocol name how many
+mutants are missing. If a criterion loses its caught mutant that way, a higher value helps. The copy of the tree leaves out `.git`, `target`,
 `node_modules`, `dist` and `.venv`; a tool that needs packages (Stryker) needs them in the copy
 (Issue #136).
 Examples for `command`: `["cargo", "mutants", "--in-diff", "{diff}", "--output", "{output}", "--timeout", "{mutant_timeout}"]` for cargo-mutants (report `{output}/mutants.out/outcomes.json`), `["mvn", "test-compile", "org.pitest:pitest-maven:mutationCoverage", "-DtargetClasses=com.example.*", "-DoutputFormats=XML", "-DtimestampedReports=false"]` for PIT
-(the report `target/pit-reports/mutations.xml` names class and file; the path comes from `source_roots`) and
+(the report `target/pit-reports/mutations.xml` names class and file; the path comes from `source_roots`; if a changed file also exists with the same path below another root, the run stops, because PIT cannot tell the two apart; give each root an entry of its own then) and
 `["npx", "stryker", "run", "--reporters", "json", "--mutate={files}"]` for Stryker (report `reports/mutation/mutation.json`; `--mutate` takes one comma-separated list, hence the form with `=`).
+
+#### Attempts and environment failures
+
 `max_test_attempts` (default 5) blocks `test` after that many failed runs until
 `rework` takes the run back to planning
 (ADR 261117-115026, addendum 2026-12-01). The red run that `tests-done` of the
@@ -177,6 +281,8 @@ failed on the environment all the same, a person resets the counter with
 protocol (ADR 261208-230026). If the project configures `tests`,
 `skeleton-done` and `tests-done` take only one of these commands.
 
+#### Preparing the working tree: setup
+
 Dependencies a fresh working tree does not bring (`node_modules`, a Python virtual environment) are
 prepared by `setup`
 (`[{"directory": "frontend", "command": ["npm", "ci"], "paths": ["node_modules"]}]`). MergeWarden
@@ -188,6 +294,8 @@ is met and does not run again; without `paths` it runs on every call. A step tha
 `test_timeout_seconds` is an environment failure as above: no `tests.json`, no attempt, and the
 message names the command, the exit code and the output. `check` and `mutate` do not prepare yet.
 
+
+#### Dependencies: dependencies
 
 `dependencies` names the ecosystems whose dependencies `deps` may change after the plan approval; see
 [Changing dependencies](#changing-dependencies).
@@ -227,14 +335,31 @@ request (ADR 261213-142617).
 `mergewarden --role human merge` (MCP: `merge`) has the host merge the merge request of an accepted run (after
 `finish`). Only the role `human` may; an agent cannot do it through the broker either. The merge requires a green
 pipeline of the head and a diff that tests and review still cover; mergewarden sends the head as `sha`, and a head that
-changed is refused. It uses the token `MERGEWARDEN_MERGE_TOKEN`, apart from the token that reads and publishes; the
-environment of an agent never holds it. A repetition after the merge changes nothing. With `--wait-main`,
+changed is refused. Like `finish` it compares the judged diff with the code at the head of the merge request: whoever
+changes something after `open-mr` calls `open-mr` again, otherwise both refuse. `finish`
+also keeps the code commit; with another one at the head, for example after a rebase with the same diff, `merge`
+refuses. Then `reopen`, `open-mr` and `finish` follow again. For a run accepted earlier `merge` warns that it could
+compare nothing. It uses a token of its own per host, apart from the token that reads and publishes:
+`MERGEWARDEN_GITHUB_MERGE_TOKEN` goes only to github.com, `MERGEWARDEN_GITLAB_MERGE_TOKEN` only to the GitLab host from
+`MERGEWARDEN_GITLAB_API` (gitlab.com without it). The former `MERGEWARDEN_MERGE_TOKEN` is no longer read. The environment
+of an agent holds none of them. Whoever uses mergewarden-monitor updates it first, or it passes the new variables on to
+every instance. A repetition after the merge changes nothing.
+`merge` takes only the merge request of the run (same number) into the base branch. When another one of the branch is open
+or merged, it refuses and names it; close a foreign open one or change its target.
+
+Just before the merge, `merge` asks the host about the base branch and warns when the branch lacks newer commits of it or
+when its pipeline is red. The warning does not stop the merge; it comes with the result and says what to watch
+afterwards. When the host does not answer, for instance because the merge token lacks a right to read, that is said as
+well. A pipeline that still runs is no warning. Only the host can prevent a merge without the current state, see
+Many tickets at once. With `--wait-main`,
 `main-pipeline --wait` follows. Auto-merge is not included (ADR 261213-205213).
 
 ### Pipeline on the base branch after the merge
 
 `mergewarden main-pipeline` reads the pipeline of the commit the merge produced on the base branch and keeps its
-state as the line `main-pipeline.state` in the protocol (only when it changes). `--wait` waits as
+state as the line `main-pipeline.state` in the protocol (only when it changes). Only the merge request of the run (same
+number) into the base branch counts; others of the same branch are ignored. When a person opened it by hand, the newest
+merge into the base branch since the start of the run counts. `--wait` waits as
 `pipeline-ingest --wait` does (`pipeline_polling`; exit code 6 at the timeout, 7 after a stop), `--cancel-wait` ends a
 wait. After the merge the run directory lies in the base branch; the command then needs `--run <directory or
 ticket>`. A run counts as done only when this pipeline is green; otherwise `status` says "merged but not done". When
@@ -288,12 +413,46 @@ branch; the files must be there before they apply.
 - May the credential write (GitHub `push`, GitLab Developer and above)?
 - Is the base branch protected?
 - Do approvals lapse with new commits?
+- Does the host merge only a branch that contains the current state of the base branch? A no is a note, not a defect.
 - Do the three labels exist at the host?
+- With `sandbox.image` or `sandbox.images` set: can the computer start the [sandbox](sandbox.md), is every image loaded, and is the login for it
+  set? If the project names no image and does not switch the sandbox off, that is a note.
 
 A question the host does not answer (for instance without the administration right) is shown as "not
 checked" and is not a defect. On a defect `doctor` ends with exit code 1. The credential never appears in the
 output. Both commands are the work of a person (`--role human`); the MCP server offers them as `init` and
 `doctor` (ADR 261130-140218).
+
+### Set up the sandbox
+
+`mergewarden agent --harness …` starts the agent in the [sandbox](sandbox.md). For that, a person sets up their computer once. This works on Linux with KVM, if your
+user may read and write `/dev/kvm`, and on a Mac with an Apple processor. The build needs about 1.2 GB of free space, plus
+the space for the finished image. The command exists from version 0.3.0 on.
+
+If the project already has a `sandbox.image` from a registry, call `sandbox-setup --image` with that value and do not
+change the configuration; otherwise the sandbox no longer starts for the others. If the name there has no registry, ask
+the person who built the image to put it into one, and do not overwrite the line.
+
+If nothing is there yet, build the image. Do that too if you work on the project alone; then use the same `--script` as
+before and replace the line:
+
+```bash
+mergewarden sandbox-setup
+```
+
+It downloads and checks `msb`, builds the image and prints the line for `sandbox.image`. You enter the line in
+`.mergewarden/config.json` on the base branch yourself. `--script <file>` installs tools of the project during the build.
+`--image <name>@sha256:<checksum>` pulls a finished image from a registry instead.
+
+Then set `CLAUDE_CODE_OAUTH_TOKEN` to the token of `claude setup-token`, or set `ANTHROPIC_API_KEY`. The login of
+`claude auth login` does not count in the sandbox. `mergewarden --role human doctor` checks the computer, the image and the
+login.
+
+For OpenCode, call `sandbox-setup --harness opencode`, enter the line under `sandbox.images.opencode` and set the key of
+the provider ([Sandbox, OpenCode](sandbox.md#opencode)).
+
+An agent that MergeWarden started cannot run `sandbox-setup`. Details, private registries and the way for teams
+are under [Sandbox](sandbox.md#setup).
 
 ## A run
 
@@ -339,7 +498,7 @@ unchanged rules of the base branch, blocking findings and, with the hold, the co
 locally and at the host; the run directory stays as its record. When the merge deleted the branch
 already, `close` succeeds all the same and says where it was missing. When the branch is still checked
 out, `close` stops and names the command to switch to the base branch. An agent deletes the branch at the host
-only once the host reports its merge request as merged; before that the broker refuses, and a person closes the
+only once the host reports its merge request as merged and the branch still stands where it was merged; otherwise the broker refuses, and a person closes the
 run (ADR 261209-061215). `mergewarden abort` does not
 close an open pull request; the output names it, so that you can close it at the host. An aborted run
 does not block `mergewarden start`: `start` then opens a new run with the next run number and reads the
@@ -399,10 +558,14 @@ local base in addition, or a commit on it could hide a current run.
 **First `finish`, then merge.** `finish` commits and pushes the final state `Done` so that it reaches `main`
 with the merge. Whoever merges first can still call `finish` (ADR 261201-194503). MergeWarden then commits the final
 state locally only, does not push (the branch is merged and maybe deleted) and warns; in `main` the run then
-stays in the phase `MergeRequest`.
+stays in the phase `MergeRequest`. Everything recorded
+since the last push is missing there, exceptions included. To add it, a person brings the run directory of the
+named commit into the base branch with a merge request of its own.
 
 **`open-mr`.** In a recorded run `open-mr` creates no branch. It requires the run's branch to be checked out
-and commits only the paths of the diff, never the run record and never `git add --all`.
+and commits only the paths of the diff, never the run record and never `git add --all`. It commits the
+run record before that, in a commit of its own, once the checks let the merge request go. The push takes it
+along: what is recorded up to then, exceptions included, reaches the merge request.
 
 ### Taking a run up
 
@@ -451,6 +614,10 @@ only, no sentence; `--lang` does not change it (ADR 261214-113222). For regular 
   `reopened`, `noted` …), `phase` and `reason` where present.
 - `waiting_for` names `kind` (`plan`, `hold`, `code`, `answer`), `actor` (always `human`), `since` (start of the phase) and `stage` (stage of the implementation: `skeleton`, `interface-review`, `tests`, `build`; else `null`); `null` when the
   run expects nothing. `next_step` is the command that comes next (`approve-plan`, `finish` …), or `null`.
+- While the phase `merge-request` has no open merge request yet (for example because the host refused it), `next_step`
+  is `open-mr` and `waiting_for` is `null`. After `finish`, `next_step` is `merge` until a `merge` was accepted.
+  The report does not ask the host: a merge at the web page stays unknown to it, and `merge` then answers that it is
+  merged already. Without a recorded commit (finished after the merge, or without a host) `next_step` stays `null`.
 - `reason` is the text a person wrote or, for `rejected`, the stored error message of the program.
 - Without a run `status --json` writes `null`. `resume --json` does not ask the ticket but takes the run up like `resume` does (branch, protocol line, commit); notes about that go to stderr (a failed branch restore as a sentence in `--lang`; the MCP server has no second channel and stays silent); the MCP server offers both as
   the parameter `json` of `status` and `resume`; the document is the first text block, a program ignores further blocks (such as the recording of the run in `resume`).
@@ -717,6 +884,16 @@ mergewarden --role human confirm-merge-ready
 mergewarden --role human finish
 ```
 
+A person gives these commands in a terminal of their own or from the mergewarden-monitor. From inside an
+agent run they are blocked: a process that `mergewarden agent` started, and everything it starts, cannot take
+the role `human`, neither on the command line nor in the MCP server. The same holds for the commands that
+MergeWarden starts for the project (tests, check steps, `mutate`, dependency change), even when you trigger
+the call; the message names the reason. Whoever starts a program by hand from an agent shell stays blocked.
+On macOS there is a gap ([how it works](how-it-works.md),
+ADR 261222-213739).
+
+### Exceptions and review findings
+
 A false alarm can be lifted:
 
 ```bash
@@ -746,6 +923,8 @@ A review round spends no budget (`--max-reviews`) when the run's own change is t
 newest round, for example after a rebase: the same added and removed lines in the same files.
 The review still has to run for the new diff.
 
+### Plan approval and rejection
+
 Approvals are human: `approve-plan`, `revoke-plan`, `confirm-merge-ready`,
 `finish`, `reopen`, `answer` reject an agent. `approve-plan` checks criteria, ticket,
 analysis and plan and binds the fingerprint of `plan.md`; a change afterwards
@@ -770,11 +949,15 @@ defect is a task in the planning prompt. If the check passes by now, it reports 
 `reject-plan` or an approval afterwards ends the report; refused attempts of an agent do not count. `plan.md` is
 not protected by this: the agent can overwrite changes made by hand.
 
+### Confirmation before the merge request
+
 `confirm-merge-ready` is mandatory only with the setting `diff_review_before_mr: true`: then
 `open-mr` waits until a person has confirmed the diff, by command, at the MCP server or at the ticket
 with the label `merge-ready` or the comment `/confirm-merge-ready` (ADR 261125-235734). Without the setting
 (the default) `open-mr` checks by itself that plan approval, rule evaluation, review and acceptance
 match the current diff, and moves the phase on its own.
+
+### Expiry and base branch
 
 The approval also records which state of the base branch it applies to, and it
 holds for a limited time: after 24 hours `finish` refuses to complete the run, and a
@@ -782,16 +965,21 @@ change to the rule files of the base branch makes `confirm-merge-ready` refuse
 (ADR 261126-151914). What is compared is the digest of the approval rules,
 of `.mergewarden/config.json` and of `rules.json` and the files under `rules/` in the
 rules directory (`--rules-dir`, default `.mergewarden`), not the commit: a base branch that moves without a rule change
-voids nothing. An expired approval requires a new one. As long as no git is connected, the run compares
+voids nothing. An expired approval requires a new one. When the merge request is merged already, `finish`
+completes the run even with an expired approval. As long as no git is connected, the run compares
 nothing.
 
 MergeWarden resolves the base branch the same way for configuration, rules and this comparison: first
 `origin/<branch>`, as the host knows it, then the local branch, and only by the full name
 (`refs/remotes/origin/<branch>`, `refs/heads/<branch>`), so a tag of the same name replaces nothing
 (ADR 261129-182816). A stale local `main` thus hides
-no change any more. MergeWarden fetches nothing from the server: `origin/<branch>` is the state of the
-last `git fetch`. When the local branch stands elsewhere than `origin/<branch>`, `sync` warns and names
+no change any more. `origin/<branch>` is the state of the last `git fetch`. MergeWarden fetches the base branch only at
+`start`, before `review` and before it starts an agent, so that the reviewed diff holds no foreign changes; inside an
+agent run it fetches nothing. When the server cannot be reached, it warns and names the commit it compares with. This
+applies to runs in the git working tree with an `origin` over `https` or `ssh`. When the local branch stands elsewhere than `origin/<branch>`, `sync` warns and names
 both commits.
+
+### Renewing an approval
 
 When the rules changed but the plan did not, a person renews the approval without
 planning again: with `mergewarden --role human approve-plan` (MCP: `approve_plan`) or
@@ -976,6 +1164,8 @@ exactly the current head, comes after the request of MergeWarden, comes from an 
 not from the author (ADR 261125-171148). The approval is independent
 of the draft.
 
+### Approving at the host
+
 The second person approves at the host with their own account; MergeWarden has no command for it on
 purpose, and an agent can give none. Whether a valid approve holds, it learns only indirectly:
 `pipeline.retry job=approval` is refused without a valid approve (refusals do not count towards the
@@ -999,6 +1189,8 @@ limit of restarts but stand in the protocol).
 A new push voids the approve, and the request is posted once more for the new head. When an authorized
 person asks for changes, the check refuses until they lift it; every other shortfall (no request, no
 approve, an approve for an older head) means waiting.
+
+### Settings
 
 Three keys in `.mergewarden/config.json` set it. They are read from the base branch, an agent cannot
 loosen them in its branch, and the schema checks them:
@@ -1034,6 +1226,8 @@ The fourth key, `test_evidence`, does not belong to the code approval: `red_firs
 `off`, `warn` (default) or `block`, decide whether `finish` demands the evidence requirement (see
 [Checks](#checks)).
 
+### Pipeline commands
+
 The commands of the pipeline (all with `--pr`, at GitHub and at GitLab):
 
 ```bash
@@ -1048,7 +1242,7 @@ success only when no approval is necessary or a valid approve holds; waiting and
 failure status and a fixed sentence with the reason. `pipeline gate` stays the final verdict: it reads
 the approval as well, posts the request for the head once when the duty exists and no request holds (for
 example because only the gate sees the gap) and names the reason when it is required (no run, acceptance is not possible, existing behavior is accepted). Without `--pr` `pipeline gate` skips the approval check;
-the template must therefore always pass `--pr`. A red pipeline holds `finish`; there is no switch of its own. A merge request that is already merged does not hold `finish`; a branch with neither an open nor a merged merge request does (ADR 261201-194503). The intended order is still first `finish`, then merge. For a recorded run on GitLab the pipeline of the code commit counts, not that of the head; when the branch changes only the run record, `finish` refuses (ADR 261207-115121).
+the template must therefore always pass `--pr`. A red pipeline holds `finish`; there is no switch of its own. A merge request that is already merged does not hold `finish` when it is the one of the run (same number) and went into the base branch; another one does not count. When a person opened it by hand, the run knows no number; the merge then has to come after the start of the run. An open merge request has to be the one of the run and go into the base branch as well, otherwise `finish` refuses. A branch with neither an open nor a merged merge request holds `finish` as well (ADR 261201-194503). The intended order is still first `finish`, then merge. For a recorded run on GitLab the pipeline of the code commit counts, not that of the head; when the branch changes only the run record, `finish` refuses (ADR 261207-115121).
 
 The host starts no pipeline on an approve, so the job `approval` would stay red. `mergewarden pipeline
 retrigger` restarts only this job, and only when a valid approve holds for the head; otherwise it does
@@ -1204,11 +1398,16 @@ Setup:
    [mergewarden-releases](https://github.com/HenryJobst/mergewarden-releases/releases) and the checksum of the `linux-x86_64` archive from
    `SHA256SUMS`; check the signature of `SHA256SUMS` first (section Installation). Without both every job stops with a message.
 3. Set two masked CI variables: `MERGEWARDEN_GITLAB_TOKEN` (project access token, role Developer, scope `api`; `CI_JOB_TOKEN` is not
-   enough) and `CLAUDE_CODE_OAUTH_TOKEN`.
+   enough) and `CLAUDE_CODE_OAUTH_TOKEN`. Give both the environment scope `mergewarden` instead of `*`: then only the jobs that need
+   them get them. The job `tests` stops when it sees one of the two, `GITLAB_TOKEN`,
+   `MERGEWARDEN_GITHUB_MERGE_TOKEN`,
+   `MERGEWARDEN_GITLAB_MERGE_TOKEN`, `MERGEWARDEN_MERGE_TOKEN` or `ANTHROPIC_API_KEY`. Limit your other secret variables as well, so that `tests` does
+   not get them; the template does not check those.
 4. Set `MERGEWARDEN_TEST_IMAGE` to an image in which your tests run. `MERGEWARDEN_MODEL` and `MERGEWARDEN_EFFORT` choose the reviewer.
 
 Only the job `tests` runs code of the merge request: without `.git`, without variables other than `PATH`, `HOME` and `LANG`, with commands
-from the target branch. It runs all commands, whatever their `paths`. A red check step or test turns the job red, even if later code
+from the target branch. Only the environment of the commands is empty: the code can read the variables of the runner's shell through
+`/proc`, hence the scope in step 3. It runs all commands, whatever their `paths`. A red check step or test turns the job red, even if later code
 overwrites the result file. A check step that itself loads code of the merge request (build scripts, the configuration of a linter) can
 still make itself pass; a person's approve guards against that. Without `CLAUDE_CODE_OAUTH_TOKEN` or after a failed reviewer the gate stays
 closed. On a branch without acceptance criteria the default mode `critical` demands the approve of a person.
@@ -1408,12 +1607,38 @@ the broker ends and with it the process group of the agent. The role is required
 comments, a tester writes and runs tests, a developer pushes and publishes
 (ADR 261122-104410).
 
+The ticket can be left out: the run is then the one `status` shows at the same place, that is the one of `--run`, the
+one of the branch or the only one in the directory. `agent` names it on stderr before the start. With no run or several,
+nothing starts.
+
+With `--start`, `agent` creates the run first, with the same checks and hints as the command `start`:
+
+```bash
+mergewarden agent --start github:owner/repo#42 --role developer -- <command…>
+mergewarden agent --role reviewer -- <command…>
+```
+
+`--start` needs the ticket. When that ticket has an open run already, the switch has no effect and the agent goes on in
+that run, so the same call can be repeated. After an aborted run `--start` creates a new one, as `start` does. `agent`
+checks role, limits, harness and access to the host first: when one of these checks fails, neither branch nor run record
+is created. When the run lies in a branch that is not checked out, `--start` refuses as `start` does and names
+`mergewarden resume <ticket>`.
+
 An agent role reaches the host only through this broker: `open-mr`, `close` and
 `pipeline-status` end without a running broker with a sentence that names
 `mergewarden agent`, and threads, branch protection, time and status comment go
 through it as well. A person works with `--role human`; without `--role` the
 role is `developer`
 (ADR 261122-162820).
+
+When an agent works with `MERGEWARDEN_STATE=broker`, the broker runs its commands on the host, and git starts no
+programs of the configuration of the project there: no hooks, no `fsmonitor` and no filters. This holds for a broker
+started by hand without a sandbox too. In the sandbox the clone runs the `pre-commit` before `open-mr`
+([Hooks and filters](sandbox.md#hooks-and-filters-of-the-project)); without a sandbox it does not run on this way.
+Without the variable hooks run as with every `git commit`.
+
+So projects with Git filters such as Git LFS should not use this way: the commit would be made without the filter. The
+sandbox refuses such projects at the start, a broker started by hand does not.
 
 ### Running without a terminal
 
@@ -1430,8 +1655,8 @@ the outcome from the phase of the run, not from what the agent prints.
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The run stands at the merge request (or is finished) |
-| 1 | Failed: the command ended with an error, even when the run reached the merge request, or the run cannot be read |
+| 0 | The merge request is published (or the run is finished) |
+| 1 | Failed: the command ended with an error, even when the run reached the merge request, the run cannot be read, or it stands in the phase `merge-request` without a published merge request (for instance after a refused `open-mr`) |
 | 3 | Paused at a gate: a human has to approve the plan, decide an escalation or confirm the diff at the hold |
 | 4 | The limit (time or budget) is used up before the run reached a gate or the merge request |
 
@@ -1448,9 +1673,10 @@ Instead of a command of your own, MergeWarden starts Claude Code itself:
 `mergewarden agent <ticket> --role developer --non-interactive --time-limit 120 --harness claude-code --budget 5`
 
 `--harness` replaces the command behind `--` (both together are an error), requires
-`--non-interactive` and `--budget` (dollars, greater than 0) and knows only
-`claude-code`; the command refuses `opencode`, `pi-dev` and `aider-desk`. Before the
-start it checks that `claude` is in the `PATH` and that a login exists
+`--non-interactive` and `--budget` (dollars, greater than 0) and knows
+`claude-code` and [`opencode`](#opencode-as-the-agent); the command refuses `pi-dev` and `aider-desk`. Both run in the
+[sandbox](sandbox.md), which you [set up](#set-up-the-sandbox) once. If the project switches it off for Claude Code,
+the command checks before the start that `claude` is in the `PATH` and that a login exists
 (`CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` or `~/.claude/.credentials.json`; on
 macOS it lives in the keychain and is not checked); if something is missing, one line
 names it, without a value, and nothing is created. The call is `claude -p` with
@@ -1486,10 +1712,12 @@ names the actions. A block together with a spent budget gives 1.
   shell there (checked: `echo > file` runs, `curl` and `git` do not). The agent can
   run all `mergewarden` commands of its role.
 - `bypassPermissions` is not used and cannot be chosen.
-- There is no sandbox and no security profile: the agent runs with the `HOME` of the
-  caller, with its files and keychain. The filtered environment only keeps host tokens
-  away. Whoever does not want that starts the command in a container or under a user of
-  its own (open until 12.4).
+- The agent runs with the marker `MERGEWARDEN_AGENT_RUN=1` and cannot take the role `human` (see
+  "Approvals"). `agent` adopts processes that detach from the agent and ends them at the end of the run
+  (Linux: subreaper; Windows: named job). On macOS there is no way to do that.
+- The agent runs in a virtual machine; setup and limits are under [Sandbox](sandbox.md). If the project switches it
+  off with `sandbox.off`, the agent runs with the `HOME` of the caller, with its files and keychain. The filtered
+  environment then only keeps host tokens away.
 - The budget is a limit with overhang: Claude Code stops only after a turn and then
   costs more than stated.
 - Trial run with a small model and a tight budget (`mergewarden agent` for analysis and plan,
@@ -1498,6 +1726,18 @@ names the actions. A block together with a spent budget gives 1.
   with a `criteria.json` without strength stopped, because the prompt leaves existing files
   unchanged; a human replaces it
   (ADR 261123-092214, ADR 261124-213406).
+
+### OpenCode as the agent
+
+With `--harness opencode`, MergeWarden starts OpenCode, and only in the sandbox:
+
+`mergewarden agent <ticket> --role developer --non-interactive --time-limit 120 --harness opencode --model openrouter/deepseek/deepseek-v4.1-flash-1214 --budget 2`
+
+You choose the provider and the model: OpenRouter, Anthropic or DeepSeek with your own API key or, through
+`--harness-config`, another provider, a gateway such as LiteLLM or a model in the local network. First set up the image
+with `mergewarden sandbox-setup --harness opencode`. Exit codes and gates are the same as with Claude Code. With
+OpenRouter, providers that train on your input stay locked until the project sets `openrouter.allow_training` to `true`
+on the base branch. Setup, configuration file, cost and limits are under [Sandbox, OpenCode](sandbox.md#opencode).
 
 ### Model and effort per role
 
@@ -1527,11 +1767,12 @@ read from the base branch:
 - `model` is an alias or a fixed ID; only the name is checked: not empty, no leading `-`, no
   whitespace and no control character. The provider can remap an alias. `effort` is `low`, `medium`, `high`, `xhigh` or `max`.
 - `by_harness` gives a model name of its own per harness (`claude-code`, `opencode`, `pi-dev`,
-  `aider-desk`); without an entry `model` applies.
+  `aider-desk`) and, if you want, an effort of its own (`effort`); without an entry `model` applies.
 
 Precedence: `--model` and `--effort` (each on its own) over the role's category, which comes before
-the built-in table. Only the Claude Code adapter turns the choice into `--model` and
-`--effort`; a harness that cannot choose refuses instead of dropping the choice. A change under
+the built-in table. The built-in table does not apply to OpenCode: the model comes from `--model` or the table of the
+project and is named `<provider>/<model>`, and OpenCode gets an effort only from `--effort` or
+`by_harness.opencode.effort`. A change under
 `.mergewarden/` needs the code approval (`CONFIG-CHANGE`) (ADR 261201-084415). The
 agent gets the chosen model as `MERGEWARDEN_MODEL`, and a published text names it.
 
@@ -1630,13 +1871,13 @@ The exit code is 0 when `advance` did a step or nothing is left to do, 3 when th
 code is no longer 0:
 
 ```bash
-mergewarden agent 42 --role developer --non-interactive --harness claude-code --budget 5
-mergewarden agent 42 --role reviewer --non-interactive --harness claude-code --budget 5
+mergewarden agent --start 42 --role developer --non-interactive --time-limit 60 --harness claude-code --budget 5
+mergewarden agent --role reviewer --non-interactive --time-limit 60 --harness claude-code --budget 5
 mergewarden --role developer advance
 ```
 
 `advance` does not run `mutate`: the evidence defaults to `warn` and blocks nothing; with `block` the
-reviewer writes the mutant and calls `mutate` itself.
+developer (or a human) writes the mutant and calls `mutate`. The reviewer may not call `mutate`.
 
 ## Changing dependencies
 
@@ -1679,6 +1920,8 @@ For `intern`, `tools/intern/.npmrc` in the base branch holds `registry=https://n
 `//npm.example.com/:_authToken=${NPM_TOKEN}`; npm fills in the variable's value itself. The preset makes it
 shorter: `{"name": "intern", "preset": "npm", "directory": "tools/intern", "registries": ["npm.example.com"],
 "env": ["NPM_TOKEN"]}`. Every field an entry states itself replaces the preset's value.
+
+#### Fields
 
 The fields:
 
@@ -1732,6 +1975,8 @@ The fields:
   of them, in the directory and in every directory above it up to the project root, has to be exactly as in
   the base commit: a new, missing or changed file, or a symbolic link on the way, stops the command.
 
+#### Presets
+
 | Preset | Manifest and lock file | `add` and `update` | `registries` | `config_files` |
 | --- | --- | --- | --- | --- |
 | `npm` | `package.json`, `package-lock.json` | `npm install --ignore-scripts --allow-git=none --save-exact {package}@{version}` | `registry.npmjs.org` | `.npmrc` |
@@ -1745,6 +1990,8 @@ The fields:
 the file is under `config_files`. With pnpm `--ignore-scripts` suppresses only the scripts of the packages; pnpm still runs the hook file `.pnpmfile.cjs`, and `--ignore-pnpmfile` stops it (shown with pnpm 12.4.2, also when `.npmrc` or `pnpm-workspace.yaml` names another path). A project that needs a `.pnpmfile.cjs` for `readPackage` gets a resolution without that hook from the preset. With yarn 1 `yarn-path` in a `.yarnrc` runs a program even with `--ignore-scripts`, and `registry` in `.yarnrc` or `.npmrc` redirects the registry; `--no-default-rc` makes yarn read neither file (shown with yarn 1.22.22, `scripts/check-yarnrc.sh`). A project that relies on settings of these files gets a different result from the preset. `go.sum` holds no URL (only `module version h1:hash`), so the host check is skipped and the output says so. The preset fixes the source instead: `GOPROXY=https://proxy.golang.org` without `direct`, `GOSUMDB`, `GOTOOLCHAIN=local` (no downloaded toolchain), `GOWORK=off` (no `go.work`), `GOENV=off`, `GOVCS=*:off` and `GOFLAGS=-mod=mod -modcacherw` (shown with go 1.27.3, `scripts/check-go.sh`). `remove` is `go get {package}@none`. Private modules do not work with it; an own entry with its own `set_env` (its own proxy, `GOPRIVATE`) replaces the values (ADR 261215-102129). uv, pip, maven and gradle have no preset because the checks do not hold there; the ADR gives the reasons. An entry of
 your own is possible. Check first whether the manager runs files of the project (interpreter, build backend,
 build scripts): then the broker runs code the agent wrote.
+
+#### Managers without a preset
 
 Why an entry of your own is not worth it for these managers:
 
@@ -1897,7 +2144,7 @@ mergewarden test -- cargo test
 mergewarden mutate -- cargo test
 mergewarden mutate --framework
 mergewarden evidence
-mergewarden review
+mergewarden --role reviewer review
 mergewarden check
 mergewarden rules --language rust
 ```
@@ -1910,7 +2157,7 @@ creates files that `.gitignore` does not know, `test` names them as a hint
 (`new_files` in `tests.json`). This protects against accidents and is no sandbox. `mutate` applies `mutation.json` in a copy of the tree: if the tests fail
 there, the guarantee is proven, otherwise the mutant survived. `evidence` reads
 from the protocol whether a test was red before it was green. A diff state with a failure and a pass is
-unreliable and does not prove the order; `evidence` and the review package name it. `review` binds a
+unreliable and does not prove the order; `evidence` and the review package name it. Only the roles `reviewer` and `human` record a review round; `review` refuses every other one, the default `developer` included. `review` binds a
 round to the diff and names every binding finding with rule, location and description, for a configured check
 also the command that reproduces it; `rules` shows the rule catalogue. Blocking findings stop
 `finish` only at completion (milestone 5). When `open-mr` or `finish` refuses for blocking findings,
@@ -1934,7 +2181,8 @@ message and `mergewarden mutate --help` name the format.
 
 `mutate --framework` takes the mutation tool from `mutation_frameworks` (base branch) instead of `mutation.json` and lets it
 mutate the changed code itself; a command after it is an error. The output names per criterion how many mutants the tests
-caught and how many survived, plus the timeouts (they count as caught) and the unassigned mutants; the protocol keeps one
+caught and how many survived, and the timeouts (they count as caught) per criterion and in total, plus the unassigned mutants and those missing because of
+`max_mutants`; the protocol keeps one
 entry per mutant.
 
 ### Rule catalogue: base branch or working tree
@@ -1950,6 +2198,11 @@ Two cases read the working tree, and both appear in the protocol of the run as a
   outside it).
 - You pass `--rules-from-worktree` to try a new rule before it is merged. The pipeline does not know the
   switch; neither does the MCP server.
+
+When a branch changes the catalogue so that it is unreadable or invalid, `review` reports this as
+`MW-RULES-001`, and `finish` blocks until the file is right. If the catalogue is already broken on the base
+branch, every run fails at reading the rules. Then repair it in a run on the command line and pass
+`--rules-from-worktree` with every command.
 
 (ADR 261212-080013)
 
@@ -2016,6 +2269,23 @@ blocking findings by rule and file:
 After a rework the developer gets the groups in the prompt, right after the reason of the person and in the
 output language of the project. They are to treat each group as one cause. The findings themselves stay
 single: the protocol keeps every finding, and the standstill detection keeps comparing every finding on its own.
+
+### Answering the findings of the round before
+
+A blocking finding of the reviewer ends only with an answer
+(ADR 261224-182340). The reviewer reports it in `findings.json` once more, with the same rule
+and location:
+
+| `verdict` | Meaning | Effect |
+|---|---|---|
+| `closed` | fixed, with the reason in `ground` | ends |
+| `refuted` | was unfounded, with the reason in `ground` | ends |
+| `confirmed` | still stands | keeps blocking |
+| `open` | not settled yet | keeps blocking |
+
+If the reviewer leaves the finding out, it keeps blocking as well. `review` then names the findings without an answer, and
+`status` lists them in the groups. What MergeWarden checks itself and the acceptance need no answer, because every round
+determines both anew. A person can also lift a finding with `except`.
 
 ### Evidence requirement
 
@@ -2168,6 +2438,8 @@ If the ticket names a scope (`## Umfang`), it has to include the test paths of t
 example `tests/**`; otherwise `review` and `finish` report every test file as a blocking finding
 `SCOPE-01` (ADR 261117-154717).
 
+##### Closing the stage
+
 `mergewarden tests-done -- cargo test` (MCP: `tests_done`) ends the stage. Only `tester` and `human` may
 do that, and only with the tester on in the stage `tests`; a refusal for role, stage or switch reads
 nothing and runs nothing. The command compares the working tree with `tester-base.json`: if a file
@@ -2228,6 +2500,8 @@ or `interface-review` is the first passing run without a red one before it, so "
 missing for the rest of the run, also after the red run of `tests-done`
 (ADR 261201-174335).
 
+##### Rejecting the tests
+
 In the stage `build` the developer can reject the tests: `mergewarden reject-tests "reason"` (or
 `--reason`; MCP: `reject_tests` with `reason`). Only `developer` and `human` hold the right
 `RejectTests`, and only with the tester on in the stage `build`; phase, right, switch and stage are
@@ -2249,6 +2523,8 @@ start prompt says so. At most two rejections go back to the stage `tests`: the t
 with the cause `tests-rejected`, leaves the stage `build` as it is and does not count itself
 (`test_rejections` stays at two). `reopen` lowers `test_rejections` by one, so a reopened run may reject
 exactly once more.
+
+##### Protection in the stage build
 
 In the stage `build` the tests of the tester stay protected (`MW-TESTER-001`). The developer may add
 tests in new files but may not change a file from `tester-tests.json`. `review`, `finish` and the check
@@ -2299,6 +2575,8 @@ the result with `git diff HEAD`, stage the changes with `git add -u`, then commi
 `aliases.json`. If the command stops halfway, `git reset --hard && git clean -fd` restores the old
 state.
 
+### What the command checks first
+
 Before it changes anything, the command stops, in the dry run too, when
 
 - the configuration file in the working tree cannot be read or is faulty, even if you pass `--format`
@@ -2316,6 +2594,8 @@ Before it changes anything, the command stops, in the dry run too, when
 - with `date-slug` the new file name is already taken,
 - an ADR that is not under `--exclude` is no readable text file, such as a symbolic link.
 
+### What is rewritten
+
 The command changes only UTF-8 text files that Git tracks. Files in another encoding and binary
 files stay as they are, and it lists nothing in them. The run records under `.mergewarden/runs/` and
 under the directory named with `--state-file` stay unchanged too. In all other files it rewrites:
@@ -2324,6 +2604,8 @@ under the directory named with `--state-file` stay unchanged too. In all other f
 - the number after "ADR", for example "ADR 9001" or "ADR-9001",
 - lists after it, for example "ADR 9001, 9002 and 9003",
 - link texts that consist of the number only and point to that ADR.
+
+### What stays
 
 It does not rewrite ranges such as "ADRs 9001 to 9003", or numbers that stand alone without "ADR" in
 front. The hyphenated spelling, "ADR-9001", also stays when
@@ -2344,6 +2626,8 @@ as a year, it holds real references: phrases such as "instead of 9001", "ADR" wi
 there is no ADR, and ranges without "ADR" in front, such as "9001 to 9003", which show up as single
 numbers. Numbers with letters attached, such as "ADR9001" or "9001er", are neither rewritten nor
 listed. Search for them yourself.
+
+### After the conversion
 
 The old number can still be found: every ADR gets the line `- **Alias:** ADR 9001`, and
 `aliases.json` in the ADR directory holds the new identifier for each old number. If the section

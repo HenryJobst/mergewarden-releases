@@ -2,7 +2,7 @@
 
 > [Deutsch](landscape-assessment.de.md) · **English**
 
-> Status: version 0.2.0, 2026-12-20
+> Status: version 0.3.0, 2026-12-28
 
 > This assessment is the project's own judgment, not an independent review.
 
@@ -38,6 +38,7 @@ stay with people. The checks run without a model.
 | T14 | Cost and consumption are controllable and must be measured | AWS, Dohmke (low to medium) | Mandatory budget per agent run, cost and consumption per phase | covered |
 | T18 | An agent's own report is unreliable | FrontierHarness (vendor benchmark, medium to high): 68 to 82 % of failures ended with a "done" message | The result comes from the run (tests, diff, pipeline), not from the agent's report | partly: same point as the test command |
 | T20 | A model as reviewer judges too mildly; only a substantiated finding should block | METR (high to medium); Netflix (medium) | Every finding carries its origin; only a confirmed mandatory finding with a location in the diff blocks | covered |
+| T22 | Observe new rules first, then enforce | Claude Ship (vendor claim); OpenAI (medium); Uber (medium to high) | A single rule or approval duty can first only observe: its findings appear in the log, but do not block and ask for no approval | covered |
 | T26 | Requirements get lost when they exist only in the prompt | "Formalize or Lose It" (hackathon, not peer-reviewed, medium) | Criteria are an artifact; acceptance demands a verdict with evidence per criterion, bound to the diff | covered |
 
 ## Where MergeWarden does not yet meet the findings
@@ -47,16 +48,15 @@ planned features. They are listed by number here; how much
 a gap weighs for productive use is given as a rank in the table below.
 
 - **Isolation (T3).** The sources name the boundary outside the agent as a
-  precondition for trust. Today the agent runs without a sandbox. Planned is a
-  sandbox with VM isolation for every agent tool: a microVM locally, OpenSandbox in a
-  Kubernetes cluster.
+  precondition for trust. By default, Claude Code runs in a local virtual machine
+  ([sandbox](sandbox.md)). An independent review is pending, and so are more agent tools,
+  Windows and the Kubernetes cluster with OpenSandbox.
 - **Test command (T5).** The configured test command is to take precedence over the
   caller's.
   Also, a failure is to count as "red" only if the later pass runs on changed
   code.
 - **Supply chain of the agent tooling (T9).** MergeWarden does not check the agent's
   skills, plugins and MCP servers.
-- **Observe mode (T22).** New rules should first observe before they block.
 - **More critical paths (T25).** These include symlinks, submodule pointers and
   `CODEOWNERS`.
 
@@ -69,20 +69,19 @@ The table summarizes the gaps and omissions with their status:
 Legend for the column "Rank" (weight of the gap for productive use):
 
 - **1**: weighs most,
-- **2 to 6**: the higher the number, the lower the weight,
+- **2 to 5**: the higher the number, the lower the weight,
 - **same number**: same weight,
 - **–**: left out on purpose, therefore not ranked.
 
 | No. | Finding | What is missing, or left out on purpose | Rank | Status |
 | --- | --- | --- | --- | --- |
-| T3 | Isolation outside the agent | The agent runs without a sandbox; planned is a VM sandbox, a microVM locally and OpenSandbox in the cluster | 1 | open |
+| T3 | Isolation outside the agent | Claude Code runs in a local virtual machine on request or when the project demands it; an independent review, more agent tools, Windows and the cluster are missing | 1 | partly |
 | T5 | Proxy metrics are optimized literally | The test command passed by the caller is not checked against the configured one; "red before green" no longer counts a state with a failure and a pass; any change between a flaky red and green stays open | 2 | partly |
-| T9 | Supply chain of the agent tooling | The repository itself is protected; MergeWarden does not check the agent's skills, plugins and MCP servers | 6 | partly |
+| T9 | Supply chain of the agent tooling | The repository itself is protected; MergeWarden does not check the agent's skills, plugins and MCP servers | 5 | partly |
 | T15 | Attack tests by agents in every phase | Not part of the guardian | – | deliberately not |
 | T16 | Agent transcripts as an object of review | The claim is to check the course of work without calling a model | – | deliberately not |
-| T22 | Observe new rules first | An observe mode is not implemented | 4 | open |
 | T23 | Check after deployment | MergeWarden ends at the merge | – | deliberately not |
-| T25 | Files that are never approved automatically | `.gitattributes` and `.gitmodules` are covered; symlinks, submodule pointers and `CODEOWNERS` are not | 5 | partly |
+| T25 | Files that are never approved automatically | `.gitattributes` and `.gitmodules` are covered; symlinks, submodule pointers and `CODEOWNERS` are not | 4 | partly |
 | T27 | Protocol outside the agent's reach | The protocol is committed in the run's branch, pushed and compared with the host; in the working tree it stays writable | 3 | partly |
 
 ## How reliable the assessment is

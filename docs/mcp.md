@@ -2,12 +2,26 @@
 
 > [Deutsch](mcp.de.md) · **English**
 
-> Status: version 0.2.0, 2026-12-20
+> Status: version 0.3.0, 2026-12-28
 
 `mergewarden-mcp` exposes the same run as the CLI through the
 [Model Context Protocol](https://modelcontextprotocol.io/). An agent calls tools
 instead of starting subprocesses and interpreting text output. The application
 layer is the same; there is no second truth about transitions.
+
+On this page:
+
+<!-- toc -->
+- [Installation](#installation)
+- [Start](#start)
+- [Connecting an agent](#connecting-an-agent)
+- [Tools](#tools)
+- [Results](#results)
+  - [Recording of the run](#recording-of-the-run)
+- [Role and errors](#role-and-errors)
+- [Language and measurement](#language-and-measurement)
+- [Limits](#limits)
+<!-- /toc -->
 
 ## Installation
 
@@ -36,6 +50,7 @@ mergewarden-mcp --state-file .mergewarden/runs --max-reworks 5 --timings
 | --- | --- | --- | --- |
 | `--state-file <DIR>` | `MERGEWARDEN_STATE_FILE` | `.mergewarden/runs` | Root of the run directories |
 | `--run <RUN>` | `MERGEWARDEN_RUN` | – | Run to use when there are several: directory name or ticket reference |
+| `--expected-git-dir <DIR>` | `MERGEWARDEN_EXPECTED_GIT_DIR` | – | Expected common git directory; the server does not start when it differs |
 | `--rules-dir <DIR>` | `MERGEWARDEN_RULES_DIR` | `.mergewarden` | Directory with `rules.json`, `rules/*.md` and `rules/*.json` |
 | `--rule-language <LANG>` | `MERGEWARDEN_RULE_LANGUAGE` | none | Language sets the severity of findings is bound against |
 | `--role <analyst\|developer\|reviewer\|tester\|human>` | `MERGEWARDEN_ROLE` | `developer` | Role the server executes commands as; decides the rights |
@@ -63,12 +78,21 @@ entry looks like this:
 
 For approvals a human starts the same server with `--role human`. An agent that
 could approve itself would defeat the rule; that is why the role is not a tool
-option but a start option.
+option but a start option. Inside an agent run the server does not start with
+`--role human`: if `MERGEWARDEN_AGENT_RUN` is set or a `mergewarden agent` is in the
+parent chain, it ends with exit code 1 and a sentence on the error output before it
+reads anything (ADR 261222-213739).
 
 With an agent role the server reaches the host only through the broker that
 serves the run (`mergewarden agent`): `open_mr` and `close` fail without it with
 a fixed sentence instead of working with the token from the environment
 (ADR 261122-162820).
+
+With `MERGEWARDEN_STATE=broker` the server sends every tool call of an agent that reads or changes the run to the
+broker as a command (ADR 261224-002848). The answer is then the text of the CLI, without
+structured fields; it is an error when the command does not end with exit code 0. The server refuses the tools of a
+person on this way. In the [sandbox](sandbox.md) this way always applies; on the host nothing
+changes without the variable.
 
 The former `--actor` flag is replaced and is not carried on as an alias: a call
 with `--actor` breaks at the argument parser instead of silently running as
@@ -109,7 +133,7 @@ later tool that starts an agent would get the parameter `prompt_append` for the 
 | `reject_plan` | `reason` or `from` (Markdown file), exactly one | Rejects the plan in `Planning` with a remark, only with `--role human`: appends it to the remarks of the current planning, the agent reads all of them at its next planning call; phase, rework budget and approval stay, `approve_plan` empties the remarks. CLI: `mergewarden reject-plan` |
 | `run_tests` | `command` (program and arguments; empty runs the configured test commands `tests` for the changed files), `gate` (runs the test gate `gate` of the configuration instead of the tests; refused together with `command`, and without a `gate` in the configuration) | Runs the command without a shell, times it and writes `tests.json`; without `command` the configured parts run as one evidence (`parts` in the answer, a red part makes the evidence red), a `command` is refused when tests are configured, after `max_test_attempts` failed runs the tool blocks, and `test_timeout_seconds` ends a command that runs too long (`timed_out`); the command runs in a cleaned environment (allow list, secrets as `<REDACTED>`), new files without a `.gitignore` entry are named in `new_files`; a red test is no error, exceeding the time budget is a finding |
 | `except` | `rule`, `location`, `reason` | Only with `--role human`: human exception to exactly one blocking finding; stands in the protocol and lifts the finding for the whole run. A location without a blocking finding is refused (except for `MW-RECORD-*` and `MW-TESTER-*`); the call runs the configured checks for that |
-| `mutate` | `command` (program and arguments) or `framework` (`true`, without `command`; refused together) | Applies `mutation.json` in a copy of the project tree and runs the command there; a surviving mutant is a finding about the tests, no error. With `framework` the tool from `mutation_frameworks` mutates the changed code itself; the answer counts caught and surviving mutants per criterion (timeouts count as caught) and counts the unassigned ones; the protocol names them with path and line. CLI: `mergewarden mutate --framework` |
+| `mutate` | `command` (program and arguments) or `framework` (`true`, without `command`; refused together) | Applies `mutation.json` in a copy of the project tree and runs the command there; a surviving mutant is a finding about the tests, no error. With `framework` the tool from `mutation_frameworks` mutates the changed code itself; the answer counts caught and surviving mutants per criterion (timeouts count as caught and are named per criterion; `mutants[].timeout` marks them) and counts the unassigned ones; the protocol names them with path and line. `cut` counts the mutants missing because of `max_mutants`. CLI: `mergewarden mutate --framework` |
 | `deps` | `action` (`add`, `remove` or `update`), `ecosystem`, `package`, `version` (optional), `reason` (required) | Developer and human only, in the implementation only: changes one dependency as a `(dependency)` step of the approved plan names it. `package` may carry the version (`vite@7.1.0`), and `version` then stays empty; without a version the plan's applies. Under an agent role the broker runs the package manager (operation `deps.change`), and without a broker the tool refuses; a person's server runs it itself, with the configuration of the base branch. The structured content (`kind` `dependency`) carries `line`, `lockfile_before`, `lockfile_after`, `exit_code` and `hosts_checked`; the text adds the package manager's output, the protocol does not. CLI: `mergewarden deps` (ADR 261212-160628, [guide](guide.md#changing-dependencies)) |
 | `skeleton_done` | `command` (program and arguments) | Developer and human only, only with the tester on in the stage `skeleton` (or in `interface-review`, to hand a changed skeleton over again; the stage stays or moves to `tests`, without counting a repetition): checks `interfaces.json` (every criterion with the evidence `test` needs an entry, every criterion named has to exist), requires `criteria.json`, runs the command without a shell (the run has to pass; it only proves that the skeleton builds and is no test evidence), writes role and diff fingerprint of the skeleton into the accepted protocol line and moves the stage on: to `interface-review` when `interface_review` asks for it, otherwise to `tests`. A refusal stands in the protocol |
 | `interface_review` | – | Reviewer and human only, only with the tester on in the stage `interface-review`: reads `interface-review.json` (a verdict `testable` or `not-testable` per criterion with the evidence `test`, one `hollow` or `has-logic` on the skeleton), requires its `diff` to equal the skeleton handed over and the current diff, and moves the stage on: to `tests` with a clean verdict, otherwise back to `skeleton`; the third failed review escalates. A refusal stands in the protocol with the role |
@@ -122,7 +146,7 @@ later tool that starts an agent would get the parameter `prompt_append` for the 
 | `evidence` | – | Reads the test evidence from the protocol: red before green proven or not. The structured content additionally carries `red_first_missing` (boolean) and `unproven_criteria` (criteria without a caught mutant on the current diff) and `survived_criteria` (of those, the ones a mutant survived), measured against the switch `test_evidence`; plus `unreliable_states` (number of diff states with a failure and a pass that prove no red before green); the text names the shortfall |
 | `check_plan` | – | Checks criteria, analysis and plan like the approval, without approving or changing anything; names the first defect (every role) |
 | `brief` | – | Reads the pre-check from `ticket.md` and `analysis.json`: explicit criteria, path patterns, quotes and open questions; without a model and without a state change |
-| `review` | – | Opens a review round for `diff.patch`; the same diff again reuses the newest verdict and costs no budget |
+| `review` | – | Only for `reviewer` and `human` (#302). First fetches the base branch from the server (not inside an agent run), then opens a review round for `diff.patch`; the same diff again reuses the newest verdict and costs no budget. When the server cannot be reached, a warning stands before the text and `stale_base` with `branch` and `commit` in the payload (#271). `unanswered` names the blocking findings of the round before without an answer as `rule@location` (#249) |
 | `rule_catalogue` | `language` (optional, e.g. `rust`, `web`) | Shows the effective rule catalogue with severity, target and origin (mechanical or judgment), an observed rule marked "observing": built-in rules, security rules, the project set and the sets of the language |
 | `usage` | `action`, `model`, `harness`, `input`, `output`, optional `effort`, `cache_write`, `cache_read`, `cost_usd`, `duration_ms` | Records what one agent call spent; without the five required fields the tool prints the sum over the runs and the agent actions without a report |
 | `confirm_merge_ready` | – | Merge readiness, only with `--role human`; a duty only with `diff_review_before_mr`. The label `merge-ready` and the comment `/confirm-merge-ready` at the ticket give the same confirmation, bound to the diff fingerprint the person saw |
@@ -132,7 +156,7 @@ later tool that starts an agent would get the parameter `prompt_append` for the 
 | `review_package` | – | Writes the review package `review/index.html` in the run directory (diff per file, the chain from ticket and plan to the criteria, findings, test evidence, hints) and names path, branch and base, so the same change opens with `git difftool` or a tool like Codiff |
 | `rework` | `reason` or `from` | Developer and human only: back to `Planning`, escalates above the budget. `from` takes the text of a Markdown file as the reason (up to 8000 characters, `reason` up to 500; exactly one of them); the server reads only regular files below the project or the run directory, checks them for secrets and gives the same sentence for every refusal (the same function as the CLI for an agent role) |
 | `finish` | – | Completion after an accepted merge request, only with `--role human`; requires `diff.patch`, denies files outside the ticket scope and blocking findings in the diff; checks the evidence requirement after the last test run (switch `test_evidence`, ADR 261201-004505): with `block` it rejects, with `warn` the text of the result gets one line `note: …` per shortfall. The structured content of `finish` does not carry the notes. First `finish`, then merge: after the merge `finish` commits the final state locally only (`recording.push` `skipped_after_merge`). On every host `finish` compares the run record with the head of the merge request (else of the branch) and refuses on a finding `MW-RECORD-001` to `-003`; it refuses as well when the host cannot be read, and `except` does not help then (ADR 261209-061215) |
-| `merge` | – | Starts the merge of the merge request of an accepted run (phase `done`) at the host, only with `--role human`; requires a green pipeline of the head, a diff that tests and review still cover, and the token `MERGEWARDEN_MERGE_TOKEN`. The head goes along as `sha`, the host refuses a head that changed. A repetition after the merge changes nothing (ADR 261213-205213) |
+| `merge` | – | Starts the merge of the merge request of an accepted run (phase `done`) at the host, only with `--role human`; requires a green pipeline of the head, a diff that tests and review still cover, and the token `MERGEWARDEN_MERGE_TOKEN`. The head goes along as `sha`, the host refuses a head that changed. `structuredContent.warnings` names, without stopping the merge, missing commits of the base branch (`behind`), its red pipeline (`base_red`) or a host that does not tell (`base_unread`). A repetition after the merge changes nothing (ADR 261213-205213) `finish` keeps the code commit; with another one at the head `merge` refuses (#228). |
 | `abort` | `reason` | Aborts the run, only with `--role human`. A pull request stays open at the host; the answer names it, and `pull_request` is in the payload |
 | `reopen` | `reason` or `from` (optional; required from "done") | Only with `--role human`: reopens an escalated run, or a finished one whose merge request is not merged, and sets it to `Planning`. `from` takes the reason from a Markdown file as for `rework`. From "done" the server asks the host; merged, unreachable or without a token the run stays done. Reopening from "done" counts as a rework (at most up to the budget). With a merge request the server reads threads and comments for planning (`host-feedback.json`), only from authors with write access to the project; the output names authors whose rights could not be checked. If threads or comments cannot be read, a finished run stays done and an escalated one opens with a warning |
 | `answer` | `answer` | Only with `--role human`: answers an escalated run; the answer lands in the run, planning continues |
@@ -215,6 +239,13 @@ answer to the agent.
   After a merge during a long session a restart helps.
 - There is no HTTP transport, no port and no authentication; the server is a
   local tool.
+- The server offers every action as a tool of its own and no generic `execute` with a list of commands
+  behind it. The tool list (47 tools, measured on 2026-12-25 with an installed build) is about 22 KB of JSON, roughly
+  5,500 tokens per session; the longest definitions are `usage`, `deps` and `pipeline_ingest` at about 1.5 KB
+  each. A client that loads tool schemas on demand takes this cost off the session. A single entry point
+  (`commands` and `describe` as in loopcraft) was considered and rejected: a harness can only allow or deny
+  single tools by their names (`approve_plan` against `status`), the parameters would no longer be typed per
+  tool, and the saving is small.
 - `deps` waits up to 600 seconds for the package manager. The broker answers no other request meanwhile,
   and a client with a shorter deadline gets no answer while the change goes on
   (ADR 261212-160628).

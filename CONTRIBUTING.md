@@ -2,9 +2,11 @@
 
 > [Deutsch](CONTRIBUTING.de.md) · **English**
 
+> Status: version 0.3.0, 2026-12-28
+
 The source code of MergeWarden is not public, so there are no pull requests.
 Feedback, wishes and bug reports are welcome all the same, and this
-repository is where they go: as an [issue](../../issues).
+repository is where they go: as an [issue](https://github.com/HenryJobst/mergewarden-releases/issues).
 
 ## What to send
 
@@ -18,9 +20,9 @@ repository is where they go: as an [issue](../../issues).
 
 ## Before you open an issue
 
-1. Search the [open and closed issues](../../issues?q=is%3Aissue). Add to an existing
+1. Search the [open and closed issues](https://github.com/HenryJobst/mergewarden-releases/issues?q=is%3Aissue). Add to an existing
    issue instead of opening a second one.
-2. Check that you run the latest [release](../../releases); `mergewarden --version`
+2. Check that you run the latest [release](https://github.com/HenryJobst/mergewarden-releases/releases); `mergewarden --version`
    prints the version.
 3. For a bug, read [AGENTS.md](AGENTS.md) and the [user handbook](docs/guide.md) once; the
    most common stumbling blocks are there.

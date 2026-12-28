@@ -1,7 +1,7 @@
 <!-- badges:start -->
 [![AI Kosten](https://img.shields.io/badge/AI_Kosten-rund_4677_USD-blue)](docs/development-effort.de.md)
-[![Tests](https://img.shields.io/badge/Tests-5726-blue)](docs/development-effort.de.md)
-[![Rust LoC](https://img.shields.io/badge/Rust_LoC-210k-blue)](docs/development-effort.de.md)
+[![Tests](https://img.shields.io/badge/Tests-6614-blue)](docs/development-effort.de.md)
+[![Rust LoC](https://img.shields.io/badge/Rust_LoC-250k-blue)](docs/development-effort.de.md)
 [![Zeilenabdeckung](https://img.shields.io/badge/Zeilenabdeckung-92_%25-green)](docs/development-effort.de.md)
 <!-- badges:end -->
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
@@ -70,6 +70,7 @@ Wie ein Agent MergeWarden installiert und nutzt, steht in [AGENTS.de.md](AGENTS.
 ## Dokumentation
 
 - [Nutzerhandbuch](docs/guide.de.md)
+- [Sandbox für den Agenten](docs/sandbox.de.md)
 - [MCP-Server](docs/mcp.de.md)
 - [Glossar](docs/glossary.de.md)
 - [Sprache](docs/language.de.md)

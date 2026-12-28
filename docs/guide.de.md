@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](guide.md)
 
-> Stand: Version 0.2.0, 2026-12-20
+> Stand: Version 0.3.0, 2026-12-28
 
 MergeWarden führt einen Durchlauf: ein Ticket, ein Plan, Freigaben, Tests,
 Review und ein Protokoll. Der Agent arbeitet, MergeWarden prüft und hält fest,
@@ -13,7 +13,83 @@ mehrere Tickets zugleich bearbeitet, steht in
 Viele Tickets gleichzeitig; eine Empfehlung für ADR-Kennungen gibt
 ADR-Benennung.
 
+Auf dieser Seite:
+
+<!-- toc -->
+- [Einrichtung](#einrichtung)
+  - [Installieren](#installieren)
+  - [Aufruf und Durchlauf wählen](#aufruf-und-durchlauf-wählen)
+  - [Konfiguration](#konfiguration)
+  - [Pipeline-Ergebnis aufnehmen](#pipeline-ergebnis-aufnehmen)
+  - [Auf die Pipeline warten](#auf-die-pipeline-warten)
+  - [Merge anstoßen](#merge-anstoßen)
+  - [Pipeline auf dem Basis-Branch nach dem Merge](#pipeline-auf-dem-basis-branch-nach-dem-merge)
+  - [Kosten melden](#kosten-melden)
+  - [Projekt einrichten und prüfen](#projekt-einrichten-und-prüfen)
+  - [Sandbox einrichten](#sandbox-einrichten)
+- [Ein Durchlauf](#ein-durchlauf)
+- [Der Durchlauf im Branch](#der-durchlauf-im-branch)
+  - [Wiederaufnehmen](#wiederaufnehmen)
+  - [Ein Ticket noch einmal](#ein-ticket-noch-einmal)
+  - [Statusbericht für Programme](#statusbericht-für-programme)
+  - [Einen fertigen Durchlauf wieder öffnen](#einen-fertigen-durchlauf-wieder-öffnen)
+  - [Pipelines bei GitLab und GitHub](#pipelines-bei-gitlab-und-github)
+  - [Abgleich mit dem Host](#abgleich-mit-dem-host)
+  - [Hinweise](#hinweise)
+- [Artefakte](#artefakte)
+- [Vorab prüfen](#vorab-prüfen)
+- [Freigaben](#freigaben)
+  - [Ausnahmen und Prüfbefunde](#ausnahmen-und-prüfbefunde)
+  - [Planfreigabe und Zurückweisung](#planfreigabe-und-zurückweisung)
+  - [Bestätigung vor dem Merge Request](#bestätigung-vor-dem-merge-request)
+  - [Frist und Basis-Branch](#frist-und-basis-branch)
+  - [Freigabe erneuern](#freigabe-erneuern)
+- [Freigaben am Ticket](#freigaben-am-ticket)
+  - [Haltepunkt vor dem Merge Request](#haltepunkt-vor-dem-merge-request)
+- [Prüfunterlage](#prüfunterlage)
+- [Regelentwurf aus einer Rückweisung](#regelentwurf-aus-einer-rückweisung)
+- [Code-Freigabe](#code-freigabe)
+  - [Freigabe am Host](#freigabe-am-host)
+  - [Einstellungen](#einstellungen)
+  - [Befehle der Pipeline](#befehle-der-pipeline)
+  - [Freigabepflicht aus Regeln](#freigabepflicht-aus-regeln)
+  - [Urteil des Prüfers](#urteil-des-prüfers)
+  - [Pipeline-Vorlage](#pipeline-vorlage)
+- [Kennzeichnung und Geheimnisse](#kennzeichnung-und-geheimnisse)
+- [Token für den Push](#token-für-den-push)
+- [GitLab](#gitlab)
+- [Broker](#broker)
+  - [Ohne Terminal laufen](#ohne-terminal-laufen)
+  - [Claude Code als Agent](#claude-code-als-agent)
+  - [OpenCode als Agent](#opencode-als-agent)
+  - [Modell und Aufwand je Rolle](#modell-und-aufwand-je-rolle)
+  - [Prompts je Rolle](#prompts-je-rolle)
+  - [Rollen der Reihe nach](#rollen-der-reihe-nach)
+- [Abhängigkeiten ändern](#abhängigkeiten-ändern)
+  - [Ökosysteme einrichten](#ökosysteme-einrichten)
+  - [Plan und Befehl](#plan-und-befehl)
+  - [Monorepos](#monorepos)
+  - [Was MergeWarden prüft](#was-mergewarden-prüft)
+  - [Fehlermeldungen](#fehlermeldungen)
+  - [Grenzen der Abhängigkeitsänderung](#grenzen-der-abhängigkeitsänderung)
+- [Prüfungen](#prüfungen)
+  - [Regelkatalog: Basis-Branch oder Arbeitsbaum](#regelkatalog-basis-branch-oder-arbeitsbaum)
+  - [Neue Regeln beobachten](#neue-regeln-beobachten)
+  - [Befunde nach Ursache](#befunde-nach-ursache)
+  - [Befunde der vorigen Runde beantworten](#befunde-der-vorigen-runde-beantworten)
+  - [Nachweispflicht](#nachweispflicht)
+  - [Tester](#tester)
+- [ADRs auf neue Kennungen umstellen](#adrs-auf-neue-kennungen-umstellen)
+  - [Was der Befehl vorher prüft](#was-der-befehl-vorher-prüft)
+  - [Was umgeschrieben wird](#was-umgeschrieben-wird)
+  - [Was stehen bleibt](#was-stehen-bleibt)
+  - [Nach der Umstellung](#nach-der-umstellung)
+- [Grenzen](#grenzen)
+<!-- /toc -->
+
 ## Einrichtung
+
+### Installieren
 
 Laden Sie das Archiv des neuesten Releases für Ihr System von der Seite
 „Releases“ des Repositorys `mergewarden-releases` herunter. Es heißt
@@ -41,6 +117,8 @@ Person verwahrt, und deckt über `SHA256SUMS` beide Programme jedes Archivs ab. 
 `Signature and comment signature verified`, sonst gilt das Release als nicht geprüft. Der öffentliche
 Schlüssel steht oben im Befehl, in den `AGENTS`-Dateien und in den Notizen jedes Releases.
 
+### Aufruf und Durchlauf wählen
+
 `mergewarden` ist die Kommandozeile, `mergewarden-mcp` der MCP-Server. Die Probe
 läuft in einem Projektverzeichnis; ohne Durchlauf meldet `status`, dass keiner
 läuft.
@@ -49,11 +127,19 @@ Ein Durchlauf liegt unter `.mergewarden/runs/<ticket>/`. `--state-file` bzw.
 `MERGEWARDEN_STATE_FILE` verlegt die Wurzel; weitere Variablen braucht es nicht, solange die Vorgaben passen. `--lang de` und `--lang en` schalten die
 Sprache der Texte um, `--role human` ist für Freigaben Pflicht.
 
+Wer mergewarden aus einem anderen Programm startet und vorher geprüft hat, wohin der Worktree gehört,
+gibt `--expected-git-dir` (`MERGEWARDEN_EXPECTED_GIT_DIR`) mit: Weicht das gemeinsame Git-Verzeichnis
+von Projekt oder Laufwurzel ab oder ist `GIT_DIR` oder `GIT_COMMON_DIR` gesetzt, bricht der Befehl ab.
+Geprüft wird beim Start des Prozesses; was danach umgeschrieben wird, bleibt unbemerkt. Der Agent von
+`mergewarden agent` erbt die Variable, nicht die Option.
+
 Liegen mehrere Durchläufe im Verzeichnis und nennt der Branch keinen davon, wählt
 `--run <Durchlauf>` (oder `MERGEWARDEN_RUN`) einen: den Namen des Laufverzeichnisses
 (`gitlab-mergewarden-monitor-3`) oder die Ticket-Referenz (`gitlab:gruppe/projekt#3`,
 `7`). Die Wahl gilt für alle Befehle, auch für einen Durchlauf, den der Basis-Branch
 schon enthält. Gibt es das Verzeichnis nicht, nennt die Meldung die vorhandenen.
+
+### Konfiguration
 
 Ein Projekt stellt seine Konfiguration in `.mergewarden/config.json` ein:
 
@@ -97,6 +183,8 @@ nicht lesen (fehlendes oder beschädigtes Objekt, ein git, das mitten im Lesen
 abbricht, ein Repository, das git ablehnt), ist das ein Fehler, keine Vorgabe
 (ADR 261129-180806).
 
+#### Abschnitt adr
+
 `adr` beschreibt, wo die ADRs des Projekts liegen und wie ein neuer benannt wird: `directory`
 (Pflicht, relativ zum Projekt, nicht leer, ohne `..`), `format` (Pflicht) und `last_numbered`
 (optional, die höchste vergebene laufende Nummer, nur bei `timestamp` und `date-slug` gelesen).
@@ -108,12 +196,16 @@ aus der Datei im Arbeitsbaum, nicht aus dem Basis-Branch.
 Ältere Fassungen lehnen eine Datei mit `adr` ab
 (ADR 261210-124703).
 
+#### Abschnitt file_length
+
 `file_length` legt die Grenze für die Länge einer Datei fest (Regel `MW-CODE-QUALITY-002`): `max_lines`
 (Vorgabe 1.500, mindestens 1), `exclude` (Glob-Muster der Pfade, die nicht gemessen werden, relativ und ohne `..`)
 und `exceptions` (Dateien, die über der Grenze bleiben dürfen, je mit der Länge, über die sie nicht wachsen dürfen).
 Die Muster kennen `*`, `**` und `?`, mehr nicht. Das Review prüft nur Dateien, die der Diff anfasst, und zählt jede Zeile. Eine Datei, die sich nicht lesen lässt (zu groß oder fehlende Rechte), ist ein Befund, ebenso ein Pfad, den der Diff nicht als Pfad nennt. Ein Befund blockiert `finish`. Im eigenen
 Repository erzwingt `cargo xtask file-length` dasselbe für alle getrackten Textdateien, und die Grenze eines Eintrags sinkt mit
 seiner Datei (ADR 261212-215247).
+
+#### Eigene Prüfungen: checks
 
 `checks` beschreibt eigene Prüfungen: `name` (a–z, 0–9, `-`, `_`), `paths` mit
 Pfadmustern (`*` je Verzeichnis, `**` über Verzeichnisse), `command` als Liste
@@ -123,6 +215,8 @@ Prüfung läuft nur, wenn ein Muster auf eine geänderte Datei passt; ein
 Fehlschlag wird zum Befund `MW-CHECK-01` und nennt den Befehl, der ihn wiederholt.
 Jeder `name` kommt nur einmal vor und enthält einen Buchstaben. Der Ort des Befunds ist `<erste Datei>:<name>` mit dem Pfad ab der Projektwurzel; ein `except` für eine
 Prüfung lässt die Befunde der anderen stehen.
+
+#### Tests und Gate: tests, gate
 
 `tests` nennt die Testbefehle der Teilprojekte: `name`, `paths`, `command` (Programm und
 Argumente, ohne Shell), `directory` relativ zur Projektwurzel und `always` (läuft bei jeder
@@ -140,11 +234,16 @@ belegt ein grüner Lauf zum aktuellen Diff dieses Kriterium (siehe [Prüfungen](
 ab; `--gate` zusammen mit einem Befehl ist ein Fehler. Gelesen wird `gate` wie `tests` aus dem Basis-Branch.
 `test_timeout_seconds` (60 bis 7200, Vorgabe 900) begrenzt die Laufzeit: Ein Befehl, der zu
 lange läuft, wird samt Prozessgruppe beendet; das Ergebnis gilt als nicht bestanden und verbraucht einen Versuch.
+Für die Schritte aus `checks`
+und `gate` gilt dasselbe Limit je Schritt; ein abgebrochener Schritt ist nicht bestanden.
 `test_environment` (`{"allow": ["JAVA_HOME"], "secrets": ["INTERNAL_KEY"]}`) erweitert die
 Umgebungsregeln von Testbefehl und Prüfungen: `allow` nennt weitere Variablen, die ein Befehl erbt, `secrets`
 weitere Namen, deren Wert nie ankommt und im Bericht als `<REDACTED>` steht. Die Vorgaben gelten weiter: Ein Name
 mit Wörtern wie `TOKEN` oder `PASSWORD` bleibt selbst dann draußen, wenn er in `allow` steht; Groß- und Kleinschreibung zählt nicht.
 Gelesen wird der Schlüssel wie `tests` aus dem Basis-Branch.
+
+#### Mutationswerkzeuge: mutation_frameworks
+
 `mutation_frameworks` (Liste) nennt die Mutationswerkzeuge des Projekts. Ein Eintrag hat `framework`
 (`cargo-mutants`, `stryker` oder `pit`), `command` (Programm und Argumente, keine Shell; Platzhalter `{diff}`,
 `{files}`, `{output}` und `{mutant_timeout}`, die Frist je Mutant in ganzen Sekunden, aufgerundet, mindestens 1;
@@ -152,18 +251,26 @@ für `cargo-mutants` etwa `--timeout {mutant_timeout}`) und `paths` (Glob-Muster
 `directory` (Vorgabe `.`), `mutant_timeout_seconds` (20), `total_timeout_seconds` (3600), `max_mutants` (500),
 `report` (der Berichtspfad im Baum, je Werkzeug vorbelegt) und `source_roots` (Vorgabe `["src/main/java"]`,
 für PIT). `directory`, `report` und `source_roots` bleiben im Projekt. Bei einem unbekannten Werkzeug, leerem
-`command`, leeren `paths`, `max_mutants` 0 oder einer Frist von 0 schlägt das Laden fehl. Gelesen wird der Schlüssel wie
+`command`, leeren `paths`, `max_mutants` 0 oder einer Frist von 0 schlägt das Laden fehl. Das gilt auch für ein
+Muster in `paths`, das nie passen kann (geschweifte Klammern wie `*.{ts,tsx}`, ein führendes `/`, `./` oder `!`,
+ein `..`): Je Endung steht ein eigener Eintrag. Ein Tippfehler im Platzhalter (`{file}`) wird ebenfalls abgelehnt;
+Argumente mit Leerzeichen und `${name}` bleiben unberührt. Gelesen wird der Schlüssel wie
 `tests` aus dem Basis-Branch. Der Befehl läuft in `directory`; `report`, `source_roots`, die Dateinamen von
 `{files}` und die Pfade im Bericht gelten relativ zu diesem Verzeichnis (eine geänderte Datei außerhalb davon
 löst keinen Start des Werkzeugs aus). `{files}` als eigenes Argument wird zu einem Argument je Datei; steht es in einem
 längeren Argument (`--mutate={files}`), werden die Dateien mit Komma verbunden; ein Dateiname mit Komma wird dann abgelehnt. `max_mutants` begrenzt, wie viele
-Mutanten des Berichts ins Ergebnis kommen: Das Werkzeug testet alle, danach wird die Liste nach Datei und Zeile
-sortiert und gekürzt. Die Mutanten der Dateien am Ende der Sortierung verlieren ihr Ergebnis also zuerst. Die Kopie des
+Mutanten des Berichts ins Ergebnis kommen: Das Werkzeug testet alle, danach wird die Liste gekürzt. Überlebende
+fallen zuletzt heraus, denn sie zeigen Lücken der Tests; bei gleichem Ausgang entscheidet die Reihenfolge nach Datei und
+Zeile. Ausgabe und Protokoll nennen, wie viele Mutanten fehlen. Fehlt einem Kriterium dadurch der gefangene Mutant,
+hilft ein höherer Wert. Die Kopie des
 Baums lässt `.git`, `target`, `node_modules`, `dist` und `.venv` weg; ein Werkzeug, das Pakete braucht (Stryker),
 braucht sie in der Kopie (Issue #136).
 Beispiele für `command`: `["cargo", "mutants", "--in-diff", "{diff}", "--output", "{output}", "--timeout", "{mutant_timeout}"]` für cargo-mutants (Bericht `{output}/mutants.out/outcomes.json`), `["mvn", "test-compile", "org.pitest:pitest-maven:mutationCoverage", "-DtargetClasses=com.example.*", "-DoutputFormats=XML", "-DtimestampedReports=false"]` für PIT
-(der Bericht `target/pit-reports/mutations.xml` nennt Klasse und Datei; der Pfad entsteht aus `source_roots`) und
+(der Bericht `target/pit-reports/mutations.xml` nennt Klasse und Datei; der Pfad entsteht aus `source_roots`; gibt es eine geänderte Datei mit gleichem Pfad auch unter einer anderen Wurzel, bricht der Lauf ab, weil PIT die beiden nicht unterscheidet; dann bekommt jede Wurzel einen eigenen Eintrag) und
 `["npx", "stryker", "run", "--reporters", "json", "--mutate={files}"]` für Stryker (Bericht `reports/mutation/mutation.json`; `--mutate` nimmt eine Liste mit Komma, daher die Form mit `=`).
+
+#### Versuche und Umgebungsfehler
+
 `max_test_attempts` (Vorgabe 5) sperrt `test` nach so vielen fehlgeschlagenen Testläufen, bis
 `rework` den Durchlauf zurück in die Planung führt
 (ADR 261117-115026, Nachtrag 2026-12-01). Der rote Lauf, den `tests-done` der
@@ -177,6 +284,8 @@ Mensch eingreift. Ist dennoch ein Lauf an der Umgebung gescheitert, setzt eine P
 Protokoll (ADR 261208-230026). Hat das Projekt `tests` konfiguriert,
 nehmen `skeleton-done` und `tests-done` nur noch einen dieser Befehle an.
 
+#### Arbeitsbaum vorbereiten: setup
+
 Abhängigkeiten, die ein frischer Arbeitsbaum nicht mitbringt (`node_modules`, eine virtuelle
 Python-Umgebung), bereitet `setup` vor
 (`[{"directory": "frontend", "command": ["npm", "ci"], "paths": ["node_modules"]}]`). MergeWarden
@@ -188,6 +297,8 @@ alle vorhanden, gilt der Schritt als erfüllt und läuft nicht erneut; ohne `pat
 jedem Aufruf. Scheitert ein Schritt oder überschreitet er `test_timeout_seconds`, ist das ein
 Umgebungsfehler wie oben: keine `tests.json`, kein Versuch, die Meldung nennt Befehl, Rückgabecode
 und die Ausgabe. `check` und `mutate` führen diese Vorbereitung noch nicht aus.
+
+#### Abhängigkeiten: dependencies
 
 `dependencies` nennt die Ökosysteme, deren Abhängigkeiten `deps` nach der Planfreigabe ändern darf; siehe
 [Abhängigkeiten ändern](#abhängigkeiten-ändern).
@@ -230,15 +341,32 @@ Anfrage abbricht (ADR 261213-142617).
 `mergewarden --role human merge` (MCP: `merge`) lässt den Host den Merge Request eines abgenommenen Durchlaufs (nach
 `finish`) mergen. Das darf nur die Rolle `human`; ein Agent kann es auch über den Broker nicht. Der Merge verlangt eine
 grüne Pipeline des Kopfes und einen Diff, den Tests und Review noch abdecken. MergeWarden schickt den Kopf als `sha` mit;
-hat er sich geändert, wird der Merge abgelehnt. Er nutzt das Token `MERGEWARDEN_MERGE_TOKEN`, getrennt vom Token zum Lesen und
-Veröffentlichen; die Umgebung eines Agenten enthält es nie. Eine Wiederholung nach dem Merge ändert nichts. Mit
+hat er sich geändert, wird der Merge abgelehnt. Wie `finish` vergleicht er den geprüften Diff mit dem Code am Kopf des
+Merge Requests: Wer nach `open-mr` noch etwas ändert, ruft `open-mr` erneut auf, sonst lehnen beide ab. `finish`
+hält außerdem den Code-Commit fest; steht beim Merge ein anderer am Kopf, etwa nach einem Rebase bei gleichem Diff,
+lehnt `merge` ab. Dann folgen `reopen`, `open-mr` und `finish` neu. Bei einem früher abgenommenen Durchlauf warnt
+`merge`, dass es nichts vergleichen konnte. Er nutzt ein eigenes Token je Host, getrennt vom Token zum Lesen und
+Veröffentlichen: `MERGEWARDEN_GITHUB_MERGE_TOKEN` geht nur an github.com, `MERGEWARDEN_GITLAB_MERGE_TOKEN` nur an den
+GitLab-Host aus `MERGEWARDEN_GITLAB_API` (ohne Angabe gitlab.com). Das frühere `MERGEWARDEN_MERGE_TOKEN` wird nicht mehr
+gelesen. Die Umgebung eines Agenten enthält keines davon. Wer mergewarden-monitor nutzt, aktualisiert ihn vorher, sonst
+reicht er die neuen Variablen an jede Instanz weiter. Eine Wiederholung nach dem Merge ändert nichts.
+`merge` nimmt nur den Merge Request des Durchlaufs (gleiche Nummer) in den Basis-Branch. Ist ein anderer des Branches
+offen oder gemergt, lehnt es ab und nennt ihn; schließe einen fremden offenen oder ändere sein Ziel.
+
+Unmittelbar vor dem Merge fragt `merge` den Host nach dem Basis-Branch und warnt, wenn dem Branch neuere Commits davon
+fehlen oder dessen Pipeline rot ist. Die Warnung hält den Merge nicht auf; sie erscheint mit dem Ergebnis und sagt, worauf
+danach zu achten ist. Antwortet der Host nicht, etwa weil dem Merge-Token ein Leserecht fehlt, steht auch das da. Eine
+noch laufende Pipeline ist keine Warnung. Verhindern kann einen Merge ohne aktuellen Stand nur der Host, siehe
+Viele Tickets gleichzeitig. Mit
 `--wait-main` folgt `main-pipeline --wait`. Auto-Merge ist nicht enthalten
 (ADR 261213-205213).
 
 ### Pipeline auf dem Basis-Branch nach dem Merge
 
 `mergewarden main-pipeline` liest die Pipeline des Commits, den der Merge auf dem Basis-Branch erzeugt hat, und hält ihren
-Zustand als Zeile `main-pipeline.state` im Protokoll fest (nur bei einer Änderung). `--wait` wartet wie
+Zustand als Zeile `main-pipeline.state` im Protokoll fest (nur bei einer Änderung). Es zählt nur der Merge Request des
+Durchlaufs (gleiche Nummer) in den Basis-Branch; andere desselben Branches bleiben unbeachtet. Hat eine Person ihn von
+Hand geöffnet, zählt der neueste Merge in den Basis-Branch seit dem Start des Durchlaufs. `--wait` wartet wie
 `pipeline-ingest --wait` (`pipeline_polling`; Exit-Code 6 bei Zeitlimit, 7 bei Abbruch), `--cancel-wait` beendet ein
 Warten. Das Laufverzeichnis liegt nach dem Merge im Basis-Branch; dann braucht der Befehl `--run <Verzeichnis oder
 Ticket>`. Ein Durchlauf gilt erst als erledigt, wenn diese Pipeline grün ist; `status` nennt sonst „gemergt, aber nicht
@@ -294,12 +422,47 @@ Basis-Branch; die Dateien müssen dort stehen, bevor sie gelten.
 - Darf der Zugang schreiben (GitHub `push`, GitLab ab Developer)?
 - Ist der Basis-Branch geschützt?
 - Verfallen Freigaben bei neuen Commits?
+- Mergt der Host nur einen Branch, der den aktuellen Stand des Basis-Branches enthält? Ein Nein ist ein Hinweis, kein
+  Mangel.
 - Gibt es die drei Labels am Host?
+- Mit eingetragenem `sandbox.image` oder `sandbox.images`: Kann der Rechner die [Sandbox](sandbox.de.md) starten, ist jedes
+  Image geladen, und ist die Anmeldung dafür gesetzt? Nennt das Projekt kein Image und schaltet es die Sandbox nicht ab,
+  ist das ein Hinweis.
 
 Eine Frage, die der Host nicht beantwortet (etwa ohne Administrationsrecht), erscheint als „nicht geprüft“ und
 ist kein Mangel. Bei einem Mangel endet `doctor` mit Exit-Code 1. Der Zugang erscheint nie in der Ausgabe.
 Beide Befehle sind Sache einer Person (`--role human`); der MCP-Server bietet sie als `init` und `doctor`
 an (ADR 261130-140218).
+
+### Sandbox einrichten
+
+`mergewarden agent --harness …` startet den Agenten in der [Sandbox](sandbox.de.md). Dafür richtet eine Person ihren Rechner einmal ein. Das geht unter Linux mit
+KVM, wenn Ihr Benutzer `/dev/kvm` lesen und schreiben darf, und auf einem Mac mit Apple-Prozessor. Der Bau braucht rund
+1,2 GB freien Platz und dazu den für das fertige Image. Den Befehl gibt es ab Version 0.3.0.
+
+Hat das Projekt schon ein `sandbox.image` aus einer Registry, rufen Sie `sandbox-setup --image` mit diesem Wert auf und
+ändern die Konfiguration nicht; sonst startet die Sandbox bei den anderen nicht mehr. Steht dort ein Name ohne Registry,
+bitten Sie die Person, die das Image gebaut hat, es in eine Registry zu legen, und überschreiben die Zeile nicht.
+
+Steht dort noch nichts, bauen Sie das Image. Das gilt auch, wenn Sie allein am Projekt arbeiten; nehmen Sie dann dasselbe
+`--script` wie zuvor und ersetzen Sie die Zeile:
+
+```bash
+mergewarden sandbox-setup
+```
+
+Er lädt und prüft `msb`, baut das Image und gibt die Zeile für `sandbox.image` aus. Die Zeile tragen Sie selbst in
+`.mergewarden/config.json` auf dem Basis-Branch ein. `--script <Datei>` installiert beim Bau Werkzeuge des Projekts.
+`--image <Name>@sha256:<Prüfsumme>` holt stattdessen ein fertiges Image aus einer Registry.
+
+Setzen Sie danach `CLAUDE_CODE_OAUTH_TOKEN` mit dem Token aus `claude setup-token` oder `ANTHROPIC_API_KEY`. Der Login aus
+`claude auth login` gilt in der Sandbox nicht. `mergewarden --role human doctor` prüft Rechner, Image und Anmeldung.
+
+Für OpenCode rufen Sie `sandbox-setup --harness opencode` auf, tragen die Zeile unter `sandbox.images.opencode` ein und
+setzen den Schlüssel des Anbieters ([Sandbox, OpenCode](sandbox.de.md#opencode)).
+
+Ein Agent, den MergeWarden gestartet hat, kann `sandbox-setup` nicht ausführen. Einzelheiten, private Registrys und der
+Weg für Teams stehen unter [Sandbox](sandbox.de.md#einrichten).
 
 ## Ein Durchlauf
 
@@ -347,7 +510,7 @@ unter [Der Durchlauf im Branch](#der-durchlauf-im-branch). `mergewarden close` l
 lokal und beim Host; das Laufverzeichnis bleibt als Beleg erhalten. Hat der Merge den Branch schon gelöscht,
 gelingt `close` trotzdem und sagt, wo der Branch fehlte. Ist der Branch noch ausgecheckt, bricht `close` ab und
 nennt den Befehl für den Wechsel auf den Basis-Branch. Ein Agent löscht den Branch beim Host erst, wenn der Host
-seinen Merge Request als gemergt meldet; davor verweigert der Broker das Löschen, und eine Person schließt den Durchlauf
+seinen Merge Request als gemergt meldet und der Branch noch dort steht, wo er gemergt wurde; sonst verweigert der Broker das Löschen, und eine Person schließt den Durchlauf
 (ADR 261209-061215). `mergewarden abort` schließt einen offenen Merge
 Request nicht; die Ausgabe nennt ihn, damit Sie ihn am Host schließen können. Ein abgebrochener Durchlauf
 blockiert `mergewarden start` nicht: `start` eröffnet danach einen neuen Durchlauf mit der nächsten
@@ -409,10 +572,14 @@ liest MergeWarden nicht zusätzlich, sonst könnte ein Commit darauf einen laufe
 **Erst `finish`, dann mergen.** `finish` committet und pusht den Endstand `Done`, damit er mit dem Merge in
 `main` landet. Wer zuerst mergt, kann `finish` trotzdem aufrufen (ADR 261201-194503). Dann committet MergeWarden den
 Endstand nur lokal, pusht nicht (der Branch ist gemergt und vielleicht gelöscht) und warnt; in `main` steht der
-Durchlauf dann in der Phase `MergeRequest`.
+Durchlauf dann in der Phase `MergeRequest`. Dort fehlt alles, was seit dem letzten Push protokolliert wurde, auch
+erteilte Ausnahmen. Zum Nachreichen bringt eine Person das Laufverzeichnis aus dem genannten Commit in einem
+eigenen Merge Request in den Basis-Branch.
 
 **`open-mr`.** In einem gesicherten Durchlauf legt `open-mr` keinen Branch an. Es verlangt, dass der Branch des
-Durchlaufs ausgecheckt ist, und committet nur die Pfade aus dem Diff, nie die Laufakte und nie `git add --all`.
+Durchlaufs ausgecheckt ist, und committet nur die Pfade aus dem Diff, nie die Laufakte und nie `git add --all`. Die Laufakte committet es
+davor in einem eigenen Commit, sobald die Prüfungen den Merge Request durchlassen. Der Push nimmt ihn mit:
+Was bis dahin protokolliert ist, auch Ausnahmen, erreicht den Merge Request.
 
 ### Wiederaufnehmen
 
@@ -462,6 +629,10 @@ Satz; `--lang` ändert es nicht (ADR 261214-113222). Für regelmäßiges Abfrage
   `reopened`, `noted` …), `phase` und `reason`, soweit vorhanden.
 - `waiting_for` nennt `kind` (`plan`, `hold`, `code`, `answer`), `actor` (immer `human`), `since` (Beginn der Phase) und `stage` (Stufe der Umsetzung: `skeleton`, `interface-review`, `tests`, `build`; sonst `null`); `null`, wenn der
   Durchlauf auf nichts wartet. `next_step` ist der Befehl, der als Nächstes kommt (`approve-plan`, `finish` …), oder `null`.
+- Solange in der Phase `merge-request` noch kein Merge Request offen ist (etwa weil der Host ihn abgelehnt hat), ist
+  `next_step` `open-mr` und `waiting_for` `null`. Nach `finish` ist `next_step` `merge`, bis `merge` angenommen wurde.
+  Den Host fragt der Bericht dabei nicht: Ein Merge auf der Weboberfläche bleibt ihm unbekannt, `merge` meldet dann, dass
+  schon gemergt ist. Ohne festgehaltenen Commit (Abschluss nach dem Merge oder ohne Host) bleibt `next_step` `null`.
 - `reason` ist der Text, den eine Person schrieb, oder bei `rejected` die gespeicherte Fehlermeldung des Programms.
 - Ohne Durchlauf schreibt `status --json` `null`. `resume --json` fragt das Ticket nicht ab, nimmt den Durchlauf aber wie `resume` wieder auf (Branch, Protokollzeile, Commit). Hinweise dazu gehen nach stderr, ein gescheitertes Wiederherstellen des Branches als Satz in der Sprache von `--lang`; der MCP-Server hat keinen zweiten Kanal und schweigt. Er bietet beides
   als Parameter `json` von `status` und `resume`. Das Dokument steht im ersten Textblock; weitere Blöcke (etwa die Aufzeichnung des Durchlaufs bei `resume`) übergeht ein Programm.
@@ -730,6 +901,16 @@ mergewarden --role human confirm-merge-ready
 mergewarden --role human finish
 ```
 
+Diese Befehle führt eine Person in einem eigenen Terminal oder aus dem mergewarden-monitor aus. Aus dem Inneren
+eines Agentenlaufs sind sie gesperrt: Ein Prozess, den `mergewarden agent` gestartet hat, und alles, was er
+startet, kann die Rolle `human` nicht annehmen, weder in der Kommandozeile noch im MCP-Server. Dasselbe gilt
+für die Befehle, die MergeWarden für das Projekt startet (Tests, Prüfschritte, `mutate`, Abhängigkeitsänderung),
+auch wenn Sie den Aufruf auslösen; die Meldung nennt den Grund. Wer ein Programm von Hand aus einer
+Agenten-Shell startet, bleibt gesperrt. Unter macOS gibt es eine Lücke ([Funktionsweise](how-it-works.de.md),
+ADR 261222-213739).
+
+### Ausnahmen und Prüfbefunde
+
 Ein Fehlalarm lässt sich aufheben:
 
 ```bash
@@ -761,6 +942,8 @@ gegenüber der neuesten Runde nicht geändert hat, also dieselben
 Zeilen in denselben Dateien hinzugefügt und entfernt wurden, etwa nach einem Rebase. Das Review muss für den neuen Diff
 trotzdem laufen.
 
+### Planfreigabe und Zurückweisung
+
 Freigaben sind Menschen vorbehalten: `approve-plan`, `revoke-plan`,
 `confirm-merge-ready`, `finish`, `reopen` und `answer` lehnen einen Agenten ab. `approve-plan`
 prüft Kriterien, Ticket, Analyse und Plan und bindet den Fingerabdruck von
@@ -787,11 +970,15 @@ nur die ausstehende Freigabe. Ein `reject-plan` oder eine Freigabe danach beende
 Versuche eines Agenten zählen nicht. `plan.md` ist dabei nicht geschützt: Der Agent kann Änderungen, die
 jemand von Hand vorgenommen hat, überschreiben.
 
+### Bestätigung vor dem Merge Request
+
 `confirm-merge-ready` ist nur mit der Einstellung `diff_review_before_mr: true` Pflicht: Dann
 wartet `open-mr`, bis eine Person den Diff bestätigt hat, per Befehl, am MCP-Server oder am Ticket
 mit dem Label `merge-ready` beziehungsweise dem Kommentar `/confirm-merge-ready` (ADR 261125-235734). Ohne
 die Einstellung (Standard) prüft `open-mr` selbst, dass Planfreigabe, Regelauswertung, Review und
 Abnahme zum aktuellen Diff passen, und wechselt die Phase von allein.
+
+### Frist und Basis-Branch
 
 Die Freigabe hält außerdem fest, für welchen Stand des Basis-Branches sie gilt,
 und sie ist befristet: Nach 24 Stunden verweigert `finish` den Abschluss, und nach einer
@@ -799,16 +986,22 @@ und sie ist befristet: Nach 24 Stunden verweigert `finish` den Abschluss, und na
 (ADR 261126-151914). Verglichen wird der Digest der Freigaberegeln,
 von `.mergewarden/config.json` sowie von `rules.json` und den Dateien unter `rules/` im
 Regelverzeichnis (`--rules-dir`, Vorgabe `.mergewarden`), nicht der Commit: Ein Basis-Branch, der sich ohne Regeländerung
-bewegt, entwertet nichts. Ist eine Freigabe abgelaufen, muss neu freigegeben werden. Solange kein Git
+bewegt, entwertet nichts. Ist eine Freigabe abgelaufen, muss neu freigegeben werden. Ist der Merge Request schon gemergt,
+schließt `finish` den Durchlauf auch mit abgelaufener Freigabe ab. Solange kein Git
 verbunden ist, vergleicht der Durchlauf nichts.
 
 MergeWarden löst den Basis-Branch für Konfiguration, Regeln und diesen Vergleich immer gleich auf:
 zuerst `origin/<Branch>`, wie ihn der Host kennt, dann den lokalen Branch, und nur über den vollen
 Namen (`refs/remotes/origin/<Branch>`, `refs/heads/<Branch>`), sodass ein Tag gleichen Namens nichts
 ersetzt (ADR 261129-182816). Ein veralteter lokaler
-`main` versteckt damit keine Änderung mehr. MergeWarden holt nichts vom Server: `origin/<Branch>` ist
-der Stand des letzten `git fetch`. Steht der lokale Branch woanders als `origin/<Branch>`, warnt
+`main` versteckt damit keine Änderung mehr. `origin/<Branch>` ist der Stand des letzten `git fetch`. MergeWarden
+holt den Basis-Branch nur bei `start`, vor `review` und vor dem Start eines Agenten, damit der geprüfte Diff keine
+fremden Änderungen enthält; innerhalb eines Agentenlaufs holt es nichts. Ist der Server nicht erreichbar, warnt es und
+nennt den Commit, gegen den es vergleicht. Das gilt für Durchläufe im Git-Arbeitsbaum mit einem `origin` über `https`
+oder `ssh`. Steht der lokale Branch woanders als `origin/<Branch>`, warnt
 `sync` und nennt beide Commits.
+
+### Freigabe erneuern
 
 Haben sich die Regeln geändert, der Plan aber nicht, kann eine Person die Freigabe erneuern, ohne
 dass neu geplant werden muss: mit `mergewarden --role human approve-plan` (MCP: `approve_plan`) oder
@@ -927,8 +1120,9 @@ sich in einem Agenten-Branch nicht lockern:
 65000, weil GitHub längere Kommentare mit 422 ablehnt) ist die Obergrenze eines Kommentars; die
 Polling-Werte gelten für Code-Freigabe und Ticket gleichermaßen.
 
-Einschränkungen: Erprobt ist der Ablauf bisher in einem Probelauf gegen GitLab und in einem Lauf gegen GitHub.
-Darüber hinaus ist die GitHub-Anbindung nur gegen Testserver auf dem eigenen Rechner geprüft. Zugangsdaten einer
+Einschränkungen: Der Ablauf ist bisher in einem Probelauf gegen GitLab und in einem Lauf gegen GitHub erprobt
+(das öffentliche Beispiel-Repository `HenryJobst/mergewarden-example`, Release 0.2.0). Sonst ist die GitHub-Anbindung
+nur gegen Testserver auf dem eigenen Rechner geprüft. Zugangsdaten einer
 GitHub-App scheitern an `/user` mit 403: MergeWarden kennt dann den eigenen Benutzer nicht und liest
 keine Freigabe am Ticket (im Zweifel bleibt das Gate zu, statt zu raten); dafür braucht es Zugangsdaten
 einer Person oder eines Maschinenkontos. Das Protokoll im
@@ -1007,6 +1201,8 @@ genau den aktuellen Stand gilt, nach der Anfrage von MergeWarden kommt und von e
 stammt, die nicht selbst Autorin oder Autor ist
 (ADR 261125-171148). Die Freigabe ist vom Entwurfsstatus unabhängig.
 
+### Freigabe am Host
+
 Die zweite Person gibt am Host mit dem eigenen Konto frei; MergeWarden hat dafür keinen
 Befehl, und ein Agent kann kein Approve geben. Ob ein gültiges Approve vorliegt, erfährt ein Agent nur indirekt:
 `pipeline.retry job=approval` wird ohne gültiges Approve verweigert (Verweigerungen zählen nicht zur
@@ -1030,6 +1226,8 @@ Grenze der Neustarts, stehen aber im Protokoll).
 Ein neuer Push entwertet das Approve, und die Anfrage wird für den neuen Stand einmal neu gestellt.
 Verlangt eine berechtigte Person Änderungen, lehnt die Prüfung ab, bis diese Person das zurücknimmt. Bei
 jedem anderen Mangel (keine Anfrage, kein Approve, ein Approve für einen älteren Stand) wird gewartet.
+
+### Einstellungen
 
 Drei Schlüssel in `.mergewarden/config.json` stellen das ein. Sie werden aus dem Basis-Branch gelesen,
 ein Agent kann sie in seinem Branch nicht lockern, und das Schema prüft sie:
@@ -1066,6 +1264,8 @@ Der vierte Schlüssel, `test_evidence`, gehört nicht zur Code-Freigabe: `red_fi
 `off`, `warn` (Vorgabe) oder `block`, bestimmen, ob `finish` die Nachweispflicht durchsetzt (siehe
 [Prüfungen](#prüfungen)).
 
+### Befehle der Pipeline
+
 Die Befehle der Pipeline (alle mit `--pr`, bei GitHub und bei GitLab):
 
 ```bash
@@ -1083,8 +1283,11 @@ den Stand einmal, wenn die Pflicht besteht und keine Anfrage vorliegt (etwa weil
 sieht). Besteht die Pflicht, nennt es den Grund (kein Durchlauf, die Abnahme entfällt, Bestand akzeptiert).
 Ohne `--pr` überspringt `pipeline gate` die Freigabeprüfung; die Vorlage muss `--pr` deshalb immer angeben.
 Eine rote Pipeline hält `finish` auf; einen eigenen Schalter dafür gibt es nicht. Ein bereits gemergter
-Merge Request hält `finish` nicht auf, ein Branch ohne offenen und ohne gemergten Merge Request dagegen
-schon (ADR 261201-194503). Vorgesehen ist trotzdem, erst `finish` auszuführen und dann zu mergen. Bei einem
+Merge Request hält `finish` nicht auf, wenn es der des Durchlaufs ist (gleiche Nummer) und er in den
+Basis-Branch ging; ein anderer zählt nicht. Hat eine Person ihn von Hand geöffnet, kennt der Durchlauf keine
+Nummer; dann muss der Merge nach dem Start des Durchlaufs liegen. Auch ein offener Merge Request muss der des
+Durchlaufs sein und in den Basis-Branch zielen, sonst lehnt `finish` ab. Ein Branch ohne offenen und ohne gemergten
+Merge Request hält `finish` ebenfalls auf (ADR 261201-194503). Vorgesehen ist trotzdem, erst `finish` auszuführen und dann zu mergen. Bei einem
 gesicherten Durchlauf auf GitLab zählt die Pipeline des Code-Commits, nicht die des Kopfs; ändert der
 Branch nur die Laufakte, lehnt `finish` ab (ADR 261207-115121).
 
@@ -1247,12 +1450,17 @@ Einrichtung:
    [mergewarden-releases](https://github.com/HenryJobst/mergewarden-releases/releases) und die Prüfsumme des Archivs `linux-x86_64` aus
    `SHA256SUMS`; die Signatur von `SHA256SUMS` prüfen Sie vorher (Abschnitt Einrichtung). Ohne beides bricht jeder Job mit einer Meldung ab.
 3. Zwei maskierte CI-Variablen setzen: `MERGEWARDEN_GITLAB_TOKEN` (Project Access Token, Rolle Developer, Scope `api`; `CI_JOB_TOKEN`
-   genügt nicht) und `CLAUDE_CODE_OAUTH_TOKEN`.
+   genügt nicht) und `CLAUDE_CODE_OAUTH_TOKEN`. Beide bekommen den Umgebungs-Scope `mergewarden` statt `*`: Dann erhalten nur die
+   Jobs die Variablen, die sie brauchen. Der Job `tests` bricht ab, wenn er eines der beiden, `GITLAB_TOKEN`,
+   `MERGEWARDEN_GITHUB_MERGE_TOKEN`,
+   `MERGEWARDEN_GITLAB_MERGE_TOKEN`, `MERGEWARDEN_MERGE_TOKEN` oder `ANTHROPIC_API_KEY` sieht. Beschränken Sie auch Ihre übrigen geheimen Variablen
+   so, dass `tests` sie nicht erhält; diese prüft die Vorlage nicht.
 4. `MERGEWARDEN_TEST_IMAGE` auf ein Image setzen, in dem Ihre Tests laufen. `MERGEWARDEN_MODEL` und `MERGEWARDEN_EFFORT` bestimmen den
    Prüfer.
 
 Nur der Job `tests` führt Code des Merge Requests aus: ohne `.git`, ohne Variablen außer `PATH`, `HOME` und `LANG`, mit Befehlen vom
-Ziel-Branch. Er führt alle Befehle aus, unabhängig von `paths`. Ein roter Prüfschritt oder Test macht den Job rot, auch wenn späterer
+Ziel-Branch. Leer ist dabei nur die Umgebung der Befehle: Die Variablen der Shell des Runners kann der Code über `/proc` lesen, deshalb
+der Scope in Schritt 3. Er führt alle Befehle aus, unabhängig von `paths`. Ein roter Prüfschritt oder Test macht den Job rot, auch wenn späterer
 Code die Ergebnisdatei überschreibt. Ein Prüfschritt, der selbst Code des Merge Requests lädt (Build-Skripte, Konfiguration eines
 Linters), kann dennoch dazu gebracht werden, zu bestehen; dagegen hilft das Approve einer Person. Ohne
 `CLAUDE_CODE_OAUTH_TOKEN` oder nach einem gescheiterten Prüfer bleibt das Gate zu.
@@ -1459,12 +1667,38 @@ der Broker und die Prozessgruppe des Agenten. Die Rolle ist Pflicht
 schreibt Threads und Kommentare, ein Tester schreibt Tests und führt sie aus, ein Entwickler pusht und veröffentlicht
 (ADR 261122-104410).
 
+Das Ticket lässt sich weglassen: Dann gilt der Durchlauf, den `status` an derselben Stelle zeigt, also der aus
+`--run`, der des Branches oder der einzige im Verzeichnis. `agent` nennt ihn vor dem Start auf stderr. Gibt es keinen
+oder mehrere, startet nichts.
+
+Mit `--start` legt `agent` den Durchlauf vorher an, mit denselben Prüfungen und Hinweisen wie der Befehl `start`:
+
+```bash
+mergewarden agent --start github:owner/repo#42 --role developer -- <befehl…>
+mergewarden agent --role reviewer -- <befehl…>
+```
+
+`--start` braucht das Ticket. Gibt es zu diesem Ticket schon einen offenen Durchlauf, hat der Schalter keine Wirkung, und
+der Agent arbeitet in diesem weiter; derselbe Aufruf lässt sich also wiederholen. Nach einem abgebrochenen Durchlauf legt
+`--start` einen neuen an, wie `start`. Rolle, Limits, Harness und Zugang zum Host prüft `agent` zuerst: Scheitert eine
+dieser Prüfungen, entstehen weder Branch noch Laufakte. Liegt der Durchlauf in einem Branch, der nicht ausgecheckt ist,
+lehnt `--start` ab wie `start` und nennt `mergewarden resume <Ticket>`.
+
 Eine Agentenrolle erreicht den Host nur über diesen Broker: `open-mr`, `close`
 und `pipeline-status` brechen ohne laufenden Broker mit einem Satz ab, der
 `mergewarden agent` nennt, und Threads, Branch-Schutz, Zeit und
 Statuskommentar gehen ebenfalls über ihn. Wer als Person arbeitet, gibt
 `--role human` an; ohne `--role` gilt `developer`
 (ADR 261122-162820).
+
+Arbeitet ein Agent mit `MERGEWARDEN_STATE=broker`, führt der Broker dessen Befehle auf dem Host aus, und git startet
+dabei keine Programme aus der Konfiguration des Projekts: weder Hooks noch `fsmonitor` noch Filter. Das gilt auch für
+einen von Hand gestarteten Broker ohne Sandbox. In der Sandbox führt der Klon den `pre-commit` vor `open-mr` aus
+([Hooks und Filter](sandbox.de.md#hooks-und-filter-des-projekts)); ohne Sandbox läuft er auf diesem Weg nicht. Ohne die
+Variable laufen Hooks wie bei jedem `git commit`.
+
+Projekte mit Git-Filtern wie Git LFS sollten diesen Weg deshalb nicht nutzen: Der Commit entstünde ohne den Filter. Die
+Sandbox lehnt solche Projekte beim Start ab, ein Broker von Hand nicht.
 
 ### Ohne Terminal laufen
 
@@ -1482,8 +1716,8 @@ Agent ausgibt.
 
 | Code | Bedeutung |
 | --- | --- |
-| 0 | Der Durchlauf steht am Merge Request (oder ist abgeschlossen) |
-| 1 | Fehlgeschlagen: Der Befehl endete mit einem Fehler, auch wenn der Durchlauf den Merge Request erreicht hat, oder der Durchlauf ist nicht lesbar |
+| 0 | Der Merge Request ist veröffentlicht (oder der Durchlauf ist abgeschlossen) |
+| 1 | Fehlgeschlagen: Der Befehl endete mit einem Fehler, auch wenn der Durchlauf den Merge Request erreicht hat, der Durchlauf ist nicht lesbar, oder er steht in der Phase `merge-request` ohne veröffentlichten Merge Request (etwa nach abgelehntem `open-mr`) |
 | 3 | An einem Gate pausiert: Ein Mensch muss den Plan freigeben, eine Eskalation entscheiden oder am Haltepunkt den Diff bestätigen |
 | 4 | Das Limit (Zeit oder Budget) ist erschöpft, ohne dass der Durchlauf ein Gate oder den Merge Request erreicht hat |
 
@@ -1500,9 +1734,10 @@ Statt eines eigenen Befehls startet MergeWarden Claude Code selbst:
 `mergewarden agent <ticket> --role developer --non-interactive --time-limit 120 --harness claude-code --budget 5`
 
 `--harness` ersetzt den Befehl hinter `--` (beides zusammen ist ein Fehler),
-verlangt `--non-interactive` und `--budget` (Dollar, größer als 0) und kennt nur
-`claude-code`; `opencode`, `pi-dev` und `aider-desk` lehnt der Befehl ab. Vor dem
-Start prüft er, dass `claude` im `PATH` steht und dass eine Anmeldung da ist
+verlangt `--non-interactive` und `--budget` (Dollar, größer als 0) und kennt
+`claude-code` und [`opencode`](#opencode-als-agent); `pi-dev` und `aider-desk` lehnt der Befehl ab. Beide laufen in der
+[Sandbox](sandbox.de.md), die Sie einmal [einrichten](#sandbox-einrichten). Schaltet das Projekt sie für Claude Code ab,
+prüft der Befehl vor dem Start, dass `claude` im `PATH` steht und dass eine Anmeldung da ist
 (`CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` oder `~/.claude/.credentials.json`; unter
 macOS liegt sie in der Keychain und wird nicht geprüft); fehlt etwas, benennt eine Zeile
 das Fehlende, ohne einen Wert, und nichts wird angelegt. Der Aufruf ist `claude -p` mit
@@ -1544,10 +1779,12 @@ ergeben 1.
   auszuführen (geprüft: `echo > datei` läuft, `curl` und `git` nicht). Der Agent kann
   alle `mergewarden`-Befehle seiner Rolle ausführen.
 - `bypassPermissions` wird nicht verwendet und lässt sich nicht wählen.
-- Es gibt keine Sandbox und kein Sicherheitsprofil: Der Agent läuft mit dem `HOME` des
-  Aufrufers, mit dessen Dateien und Keychain. Die gefilterte Umgebung hält nur Tokens
-  des Hosts fern. Wer das nicht will, startet den Befehl in einem Container oder unter
-  einem eigenen Benutzer (offen bis 12.4).
+- Der Agent läuft mit der Markierung `MERGEWARDEN_AGENT_RUN=1` und kann die Rolle `human` nicht annehmen
+  (siehe „Freigaben“). `agent` nimmt Prozesse auf, die sich vom Agenten lösen, und beendet sie am Ende des
+  Laufs (Linux: Subreaper; Windows: benannter Job). Unter macOS gibt es dafür keinen Weg.
+- Der Agent läuft in einer virtuellen Maschine; Einrichtung und Grenzen stehen unter [Sandbox](sandbox.de.md). Schaltet
+  das Projekt sie mit `sandbox.off` ab, läuft er mit dem `HOME` des Aufrufers, mit dessen Dateien und Keychain. Die
+  gefilterte Umgebung hält dann nur Tokens des Hosts fern.
 - Das Budget kann überschritten werden: Claude Code bricht erst nach Abschluss eines Zugs ab
   und der Aufruf kostet dann mehr als angegeben.
 - Probelauf mit einem kleinen Modell und knappem Budget (`mergewarden agent` für Analyse und Plan,
@@ -1556,6 +1793,19 @@ ergeben 1.
   kostete Züge. Ein Durchlauf mit einer `criteria.json` ohne Verbindlichkeit blieb stehen, weil der
   Prompt vorhandene Dateien nicht ändert; ein Mensch muss die Datei ersetzen
   (ADR 261123-092214, ADR 261124-213406).
+
+### OpenCode als Agent
+
+Mit `--harness opencode` startet MergeWarden OpenCode, und zwar nur in der Sandbox:
+
+`mergewarden agent <ticket> --role developer --non-interactive --time-limit 120 --harness opencode --model openrouter/deepseek/deepseek-v4.1-flash-1214 --budget 2`
+
+Sie wählen Anbieter und Modell: OpenRouter, Anthropic oder DeepSeek mit dem eigenen API-Schlüssel oder, über
+`--harness-config`, einen anderen Anbieter, ein Gateway wie LiteLLM oder ein Modell im lokalen Netz. Vorher richten Sie das
+Image mit `mergewarden sandbox-setup --harness opencode` ein. Exit-Codes und Gates sind dieselben wie bei Claude Code. Bei
+OpenRouter bleiben Anbieter gesperrt, die mit Ihren Eingaben trainieren, bis das Projekt auf dem Basis-Branch
+`openrouter.allow_training` auf `true` setzt. Einrichtung, Konfigurationsdatei, Kosten und Grenzen stehen unter
+[Sandbox, OpenCode](sandbox.de.md#opencode).
 
 ### Modell und Aufwand je Rolle
 
@@ -1586,11 +1836,12 @@ Aufwand dahinterstehen, legt eine Tabelle fest. Eingebaut sind drei Kategorien: 
   `-` beginnt und weder Leerraum noch Steuerzeichen enthält. Ein Alias kann vom Anbieter neu zugeordnet werden. `effort`
   ist `low`, `medium`, `high`, `xhigh` oder `max`.
 - `by_harness` gibt je Harness (`claude-code`, `opencode`, `pi-dev`, `aider-desk`) einen eigenen
-  Modellnamen; ohne Eintrag gilt `model`.
+  Modellnamen und, wenn gewünscht, einen eigenen Aufwand (`effort`); ohne Eintrag gilt `model`.
 
 Vorrang: `--model` und `--effort` (jeder für sich) gehen der Kategorie der Rolle vor, und diese geht der
-eingebauten Tabelle vor. Nur der Claude-Code-Adapter macht aus der Wahl `--model` und `--effort`; ein Harness, der
-nicht wählen kann, lehnt ab, statt die Wahl fallen zu lassen. Eine Änderung unter `.mergewarden/`
+eingebauten Tabelle vor. Für OpenCode gilt die eingebaute Tabelle nicht: Das Modell kommt aus `--model` oder aus der
+Tabelle des Projekts und heißt `<Anbieter>/<Modell>`, und einen Aufwand bekommt OpenCode nur aus `--effort` oder
+`by_harness.opencode.effort`. Eine Änderung unter `.mergewarden/`
 braucht die Code-Freigabe (`CONFIG-CHANGE`) (ADR 261201-084415). Der Agent
 bekommt das gewählte Modell als `MERGEWARDEN_MODEL`, und ein veröffentlichter Text nennt es.
 
@@ -1693,13 +1944,14 @@ wenn der Durchlauf auf einen Schritt wartet, den `advance` nicht selbst ausführ
 ruft die Rollen also in dieser Schleife auf, bis der Code nicht mehr 0 ist:
 
 ```bash
-mergewarden agent 42 --role developer --non-interactive --harness claude-code --budget 5
-mergewarden agent 42 --role reviewer --non-interactive --harness claude-code --budget 5
+mergewarden agent --start 42 --role developer --non-interactive --time-limit 60 --harness claude-code --budget 5
+mergewarden agent --role reviewer --non-interactive --time-limit 60 --harness claude-code --budget 5
 mergewarden --role developer advance
 ```
 
 `advance` führt `mutate` nicht aus: Der Nachweis steht standardmäßig auf `warn` und blockiert nichts; mit
-`block` schreibt der Reviewer die Mutante und ruft `mutate` selbst auf.
+`block` schreibt der Entwickler (oder ein Mensch) die Mutante und ruft `mutate` selbst auf. Der Reviewer darf
+`mutate` nicht aufrufen.
 
 ## Abhängigkeiten ändern
 
@@ -1743,6 +1995,8 @@ Für `intern` steht in `tools/intern/.npmrc` im Basis-Branch `registry=https://n
 `//npm.example.com/:_authToken=${NPM_TOKEN}`; npm setzt den Wert der Variablen selbst ein. Kürzer geht es mit
 dem Preset: `{"name": "intern", "preset": "npm", "directory": "tools/intern", "registries": ["npm.example.com"],
 "env": ["NPM_TOKEN"]}`. Jedes Feld, das ein Eintrag selbst nennt, ersetzt den Wert des Presets.
+
+#### Felder
 
 Die Felder:
 
@@ -1798,6 +2052,8 @@ Die Felder:
   davon im Verzeichnis und in jedem Verzeichnis darüber bis zur Projektwurzel genau dem Stand im Basis-Commit
   entsprechen: Eine neue, fehlende oder geänderte Datei oder ein symbolischer Link auf dem Weg hält den Befehl an.
 
+#### Voreinstellungen
+
 | Preset | Manifest und Lockfile | `add` und `update` | `registries` | `config_files` |
 | --- | --- | --- | --- | --- |
 | `npm` | `package.json`, `package-lock.json` | `npm install --ignore-scripts --allow-git=none --save-exact {package}@{version}` | `registry.npmjs.org` | `.npmrc` |
@@ -1811,6 +2067,8 @@ Die Felder:
 die Datei unter `config_files`. `--ignore-scripts` unterbindet bei pnpm nur die Skripte der Pakete; die Hook-Datei `.pnpmfile.cjs` führt pnpm trotzdem aus, und `--ignore-pnpmfile` unterbindet das (mit pnpm 12.4.2 belegt, auch wenn `.npmrc` oder `pnpm-workspace.yaml` einen anderen Pfad nennen). Ein Projekt, das eine `.pnpmfile.cjs` für `readPackage` braucht, bekommt mit dem Preset eine Auflösung ohne diesen Hook. Bei yarn 1 führt `yarn-path` in einer `.yarnrc` ein Programm aus, auch mit `--ignore-scripts`, und `registry` in `.yarnrc` oder `.npmrc` lenkt die Registry um; `--no-default-rc` lässt yarn beide Dateien nicht lesen (mit yarn 1.22.22 belegt, `scripts/check-yarnrc.sh`). Ein Projekt, das sich auf Einstellungen dieser Dateien verlässt, bekommt mit dem Preset ein anderes Ergebnis. `go.sum` enthält keine URL (nur `Modul Version h1:Hash`), deshalb entfällt die Host-Prüfung, und die Ausgabe sagt das. Stattdessen legt das Preset die Quelle fest: `GOPROXY=https://proxy.golang.org` ohne `direct`, `GOSUMDB`, `GOTOOLCHAIN=local` (keine nachgeladene Toolchain), `GOWORK=off` (keine `go.work`), `GOENV=off`, `GOVCS=*:off` und `GOFLAGS=-mod=mod -modcacherw` (mit go 1.27.3 belegt, `scripts/check-go.sh`). `remove` ist `go get {package}@none`. Private Module funktionieren damit nicht; ein eigener Eintrag mit eigenem `set_env` (ein eigener Proxy, `GOPRIVATE`) ersetzt die Werte (ADR 261215-102129). Für uv, pip, maven und gradle gibt es kein Preset, weil die Prüfungen dort nicht halten; die Gründe stehen im ADR. Ein
 eigener Eintrag ist möglich. Prüfen Sie vorher, ob der Manager Dateien des Projekts ausführt (Interpreter,
 Build-Backend, Build-Skripte): Dann führt der Broker Code aus, den der Agent geschrieben hat.
+
+#### Manager ohne Voreinstellung
 
 Warum sich für diese Manager auch ein eigener Eintrag nicht lohnt:
 
@@ -1967,7 +2225,7 @@ mergewarden test -- cargo test
 mergewarden mutate -- cargo test
 mergewarden mutate --framework
 mergewarden evidence
-mergewarden review
+mergewarden --role reviewer review
 mergewarden check
 mergewarden rules --language rust
 ```
@@ -1981,7 +2239,7 @@ Legt der Durchlauf Dateien an, die `.gitignore` nicht kennt, nennt `test` sie al
 Schlagen die Tests dort fehl, ist die Garantie belegt, sonst hat die Mutante
 überlebt. `evidence` liest aus dem Protokoll, ob ein Test erst rot und dann grün
 war. Ein Diff-Stand mit Fehlschlag und Erfolg gilt als unzuverlässig und belegt die Reihenfolge nicht; `evidence`
-und die Prüfunterlage nennen ihn. `review` bindet eine Runde an den Diff und nennt jeden bindenden Befund mit Regel, Ort und Beschreibung,
+und die Prüfunterlage nennen ihn. Eine Prüfrunde halten nur die Rollen `reviewer` und `human` fest; jede andere lehnt `review` ab, auch die Vorgabe `developer`. `review` bindet eine Runde an den Diff und nennt jeden bindenden Befund mit Regel, Ort und Beschreibung,
 bei einer konfigurierten Prüfung auch den Befehl zum Nachstellen; `rules` zeigt den Regelkatalog.
 Blockierende Befunde stoppen `finish` erst beim Abschluss (Meilenstein 5). Lehnen `open-mr` oder `finish`
 wegen blockierender Befunde ab, nennt die Meldung dieselben Befunde wie `review`. Ein Befund MW-CHECK-01 nennt
@@ -2004,8 +2262,8 @@ unlesbar; die Meldung und `mergewarden mutate --help` nennen das Format.
 
 `mutate --framework` nimmt statt `mutation.json` das Mutationswerkzeug aus `mutation_frameworks` (Basis-Branch) und lässt es den
 geänderten Code selbst mutieren; ein Befehl dahinter ist ein Fehler. Die Ausgabe nennt je Kriterium, wie viele Mutanten die Tests
-gefangen haben und wie viele überlebt haben, dazu die Zeitüberschreitungen (sie zählen als gefangen) und die nicht
-zugeordneten Mutanten; das Protokoll hält je Mutante einen Eintrag.
+gefangen haben und wie viele überlebt haben, und die Zeitüberschreitungen (sie zählen als gefangen) je Kriterium und gesamt, dazu die nicht
+zugeordneten Mutanten und die wegen `max_mutants` fehlenden; das Protokoll hält je Mutante einen Eintrag.
 
 ### Regelkatalog: Basis-Branch oder Arbeitsbaum
 
@@ -2021,6 +2279,11 @@ Zwei Fälle lesen den Arbeitsbaum, und beide stehen im Protokoll des Durchlaufs 
   Regelverzeichnis liegt außerhalb).
 - Sie übergeben `--rules-from-worktree`, um eine neue Regel vor dem Merge auszuprobieren. Die Pipeline
   kennt den Schalter nicht; der MCP-Server auch nicht.
+
+Ändert ein Branch den Katalog so, dass er nicht mehr lesbar oder ungültig ist, meldet `review` das als
+`MW-RULES-001`, und `finish` blockiert, bis die Datei stimmt. Ist der Katalog auf dem Basis-Branch schon
+kaputt, scheitert jeder Durchlauf am Lesen der Regeln. Reparieren Sie ihn dann in einem Durchlauf auf der
+Kommandozeile und geben Sie bei jedem Befehl `--rules-from-worktree` an.
 
 (ADR 261212-080013)
 
@@ -2089,6 +2352,23 @@ Blockierende Befunde nach Regel und Datei:
 Nach einer Nacharbeit bekommt der Entwickler die Gruppen im Prompt, direkt nach dem Grund der Person und in
 der Ausgabesprache des Projekts. Er soll jede Gruppe als eine Ursache behandeln. Die Befunde selbst bleiben
 einzeln: Das Protokoll führt jeden Befund, und die Stillstandserkennung vergleicht weiter jeden Befund einzeln.
+
+### Befunde der vorigen Runde beantworten
+
+Ein blockierender Befund des Reviewers endet erst mit einer Antwort
+(ADR 261224-182340). Der Reviewer meldet ihn in `findings.json` mit derselben Regel und
+Fundstelle noch einmal:
+
+| `verdict` | Bedeutung | Wirkung |
+|---|---|---|
+| `closed` | behoben, mit Begründung in `ground` | endet |
+| `refuted` | war unbegründet, mit Begründung in `ground` | endet |
+| `confirmed` | besteht noch | blockiert weiter |
+| `open` | noch nicht geklärt | blockiert weiter |
+
+Lässt der Reviewer den Befund weg, blockiert er ebenfalls weiter. `review` nennt dann die Befunde ohne Antwort, und
+`status` führt sie in den Gruppen. Was MergeWarden selbst prüft und die Abnahme brauchen keine Antwort, weil jede Runde
+beides neu ermittelt. Ein Mensch kann einen Befund auch mit `except` aufheben.
 
 ### Nachweispflicht
 
@@ -2242,6 +2522,8 @@ wie ein Test aussähe; eine Bau- oder CI-Datei, die sie nicht nennt, zählt in e
 Ticket einen Umfang (`## Umfang`), muss er die Testpfade des Testers einschließen, etwa `tests/**`; sonst melden
 `review` und `finish` jede Testdatei als blockierenden Befund `SCOPE-01` (ADR 261117-154717).
 
+##### Stufe abschließen
+
 `mergewarden tests-done -- cargo test` (MCP: `tests_done`) schließt die Stufe ab. Nur `tester` und
 `human` dürfen das, und nur mit eingeschaltetem Tester in der Stufe `tests`; bei einer Ablehnung wegen Rolle,
 Stufe oder Schalter wird nichts gelesen und nichts ausgeführt. Der Befehl vergleicht den Arbeitsbaum mit
@@ -2304,6 +2586,8 @@ Befehle jeden anderen Befehl ab. Ein `run-tests`, das in `skeleton` oder `interf
 bestandene Testlauf ohne roten davor; „rot vor grün“ fehlt dann für den Rest des Durchlaufs, auch nach dem roten
 Testlauf von `tests-done` (ADR 261201-174335).
 
+##### Tests zurückweisen
+
 In der Stufe `build` kann der Entwickler die Tests zurückweisen: `mergewarden reject-tests "Grund"` (oder
 `--reason`; MCP: `reject_tests` mit `reason`). Nur `developer` und `human` haben das Recht
 `RejectTests`, und nur mit eingeschaltetem Tester in der Stufe `build`; Phase, Recht, Schalter und Stufe
@@ -2326,6 +2610,8 @@ steht die Implementierung im Baum: `tests-done` lehnt einen vollständig bestand
 gehen zurück in die Stufe `tests`: Die dritte eskaliert den Durchlauf mit dem Grund `tests-rejected`, lässt
 die Stufe `build` stehen und wird selbst nicht mitgezählt (`test_rejections` bleibt bei zwei). `reopen` senkt
 `test_rejections` um eins, ein wieder geöffneter Durchlauf erlaubt also genau eine weitere Rückweisung.
+
+##### Schutz in der Stufe build
 
 In der Stufe `build` bleiben die Tests des Testers geschützt (`MW-TESTER-001`). Der Entwickler darf Tests
 in neuen Dateien anlegen, aber keine Datei aus `tester-tests.json` ändern. `review`, `finish` und die
@@ -2381,6 +2667,8 @@ committen Sie sie dann mit `git commit`. Ohne `git add -u` enthielte der Commit 
 Inhalt und `aliases.json`. Bricht der Befehl mittendrin ab, stellt
 `git reset --hard && git clean -fd` den alten Stand wieder her.
 
+### Was der Befehl vorher prüft
+
 Noch bevor er etwas ändert, bricht der Befehl ab (auch im Probelauf), wenn
 
 - die Konfigurationsdatei im Arbeitsbaum nicht lesbar oder fehlerhaft ist, auch wenn Sie `--format`
@@ -2399,6 +2687,8 @@ Noch bevor er etwas ändert, bricht der Befehl ab (auch im Probelauf), wenn
 - ein ADR, der nicht unter `--exclude` steht, keine lesbare Textdatei ist, etwa ein symbolischer
   Link.
 
+### Was umgeschrieben wird
+
 Der Befehl ändert nur Textdateien in UTF-8, die Git verfolgt. Dateien in anderer Kodierung und
 Binärdateien bleiben, wie sie sind, und er listet darin nichts auf. Unverändert bleiben auch die
 Laufakten unter `.mergewarden/runs/` und unter dem mit `--state-file` genannten Verzeichnis. In den
@@ -2408,6 +2698,8 @@ Laufakten unter `.mergewarden/runs/` und unter dem mit `--state-file` genannten 
 - die Nummer nach „ADR“, zum Beispiel „ADR 9001“ oder „ADR-9001“,
 - Aufzählungen dahinter, zum Beispiel „ADR 9001, 9002 und 9003“,
 - Linktexte, die nur aus der Nummer bestehen und auf diesen ADR zeigen.
+
+### Was stehen bleibt
 
 Nicht umgeschrieben werden Bereiche wie „ADRs 9001 bis 9003“ und einzeln stehende Nummern ohne
 „ADR“ davor. Die Schreibweise mit Bindestrich, „ADR-9001“, bleibt außerdem stehen, wenn
@@ -2428,6 +2720,8 @@ Jahreszahl, stehen darin echte Verweise: Formulierungen wie „statt 9001“, �
 der es keinen ADR gibt, und Bereiche ohne „ADR“ davor wie „9001 bis 9003“, die als einzelne Nummern
 erscheinen. Nummern, an denen Buchstaben hängen, wie „ADR9001“ oder „9001er“, schreibt der Befehl
 weder um noch listet er sie auf. Suchen Sie selbst nach ihnen.
+
+### Nach der Umstellung
 
 Die alte Nummer bleibt auffindbar: Jeder ADR bekommt die Zeile `- **Alias:** ADR 9001`, und
 `aliases.json` im ADR-Verzeichnis ordnet jeder alten Nummer die neue Kennung zu. Nennt der Abschnitt

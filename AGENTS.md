@@ -2,7 +2,7 @@
 
 > [Deutsch](AGENTS.de.md) · **English**
 
-> Status: version 0.2.0, 2026-12-20
+> Status: version 0.3.0, 2026-12-28
 
 ## Purpose
 

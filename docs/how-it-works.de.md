@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](how-it-works.md)
 
-> Stand: Version 0.2.0, 2026-12-20
+> Stand: Version 0.3.0, 2026-12-28
 
 ## Was MergeWarden ist
 
@@ -11,9 +11,9 @@ und Protokoll. Der Agent arbeitet, MergeWarden prüft und hält fest, was gescha
 Die Prüfungen sind deterministisch: Sie beruhen auf Regeln, Diffs, Testläufen und
 dem Stand am Host, nicht auf dem Urteil eines Modells.
 
-MergeWarden ist kein Ersatz für Review durch Menschen und keine Sandbox. Es
+MergeWarden ist kein Ersatz für Review durch Menschen. Es
 erzwingt den Ablauf und die Freigaben, es schützt nicht davor, dass ein Agent mit
-den Rechten, die er hat, Schaden anrichtet (siehe „Grenzen“).
+den Rechten, die er hat, Schaden anrichtet; was er erreicht, begrenzt erst die [Sandbox](sandbox.de.md) (siehe „Grenzen“).
 
 ## Rollen und Freigaben
 
@@ -28,8 +28,23 @@ Jede Rolle hat nur die Rechte ihrer Aufgabe:
 Folgende Entscheidungen gehören ausschließlich der Rolle `human`: Plan freigeben
 und zurückziehen, Merge-Reife bestätigen, abschließen, wieder öffnen,
 abbrechen, eine offene Frage beantworten und eine Ausnahme erteilen. Die Prüfung
-sitzt in der Fachlogik, nicht in der Kommandozeile oder im MCP-Server; eine
-Rolle kann sich diese Rechte nicht selbst geben.
+sitzt in der Fachlogik, nicht in der Kommandozeile oder im MCP-Server.
+
+Die Rolle nennt der Aufrufer beim Start. Damit ein Agent sie nicht einfach
+wählt, lehnen Kommandozeile und MCP-Server die Rolle `human` ab, wenn der Prozess
+zu einem Agentenlauf gehört. Zwei Merkmale zeigen das an. Das erste ist die
+Markierung `MERGEWARDEN_AGENT_RUN` in der Umgebung: `mergewarden agent` setzt
+sie, und jeder Projektbefehl, den MergeWarden startet (Tests, Prüfschritte,
+`mutate`), trägt sie auch dann, wenn eine Person den Aufruf auslöst. Dasselbe gilt
+für Hooks und Filter, die MergeWarden über git startet. Das zweite
+ist die Kette der Elternprozesse: Hängt ein `mergewarden agent` darin, gilt der
+Prozess als Teil des Agentenlaufs, auch wenn der Agent die Variable entfernt hat.
+Unter Linux und Windows fängt das auch einen Prozess, der sich per Doppel-Fork vom
+Agenten löst (Linux: `agent` nimmt Verwaiste auf und beendet sie am Ende des
+Laufs; Windows: ein benannter Job). Lässt sich die Herkunft nicht feststellen,
+bleibt `human` erlaubt, damit ein Start von Hand im Terminal oder aus dem
+mergewarden-monitor immer geht. Eine Person gibt deshalb in einem eigenen
+Terminal frei, nicht aus dem Inneren eines Agentenlaufs (ADR 261222-213739).
 
 ## Der Ablauf eines Durchlaufs
 
@@ -84,10 +99,22 @@ Basis-Branches und Labels.
 
 Diese Punkte sind bekannt:
 
-- **Keine Sandbox.** Der Agent läuft mit dem `HOME` des Aufrufers, mit dessen
-  Dateien und Schlüsselbund. Die gefilterte Umgebung hält nur Tokens des Hosts
-  fern. Wer mehr braucht, startet den Befehl in einem Container oder unter einem
-  eigenen Benutzer. Geplant ist eine Sandbox mit VM-Isolation (siehe „Geplant“).
+- **Die Sperre für `human` im Agentenlauf ist ein Schutz vor Versehen, keine Sicherheitsgrenze.**
+  Ein Agent, der mit den Rechten des Aufrufers läuft und gezielt angreift, kann sie umgehen: mit `ptrace` oder
+  `/proc` gegen den Startprozess, durch das Beenden von `mergewarden agent`, über einen Dienst, der
+  nicht sein Kind ist (`systemd-run --user`, `at`, `cron`, ein laufender `tmux`-Server, `schtasks`, WMI)
+  und unter Windows über das Kopieren des Job-Handles. **Unter macOS ist die Lücke offen:** Dort gibt es
+  weder Aufnahme von Verwaisten noch einen Job. Eine freie Shell, ein Doppel-Fork und das Entfernen der
+  Variable zusammen führen zu `human`. Im Kubernetes-Betrieb läuft der Launcher außerhalb der Sandbox;
+  dort schützen die Markierung und die Grenze der Sandbox, die Prüfung der Elternkette nicht.
+- **Ohne Sandbox gibt es keine Isolation.** Schaltet das Projekt sie für Claude Code ab (`sandbox.off`) oder starten Sie
+  einen freien Befehl hinter `--`, läuft der Agent mit dem `HOME` des Aufrufers, mit dessen
+  Dateien und Schlüsselbund. Die gefilterte Umgebung hält nur Tokens des Hosts fern.
+- **Die [Sandbox](sandbox.de.md) hat Grenzen.** `mergewarden agent --harness …` startet Claude Code oder OpenCode in einer
+  lokalen virtuellen Maschine, unter Linux und auf Macs mit Apple-Prozessor. OpenCode läuft nur dort, mit einem
+  [Anbieter](glossary.de.md) Ihrer Wahl. Ein erlaubter Host bleibt ein Weg nach außen,
+  Testergebnisse bleiben Aussagen des Gasts, und wer nach dem Lauf Code des Agenten auf dem Host startet, ist nicht
+  geschützt.
 - **Der Berechtigungsmodus ersetzt keinen Schutz vor Prompt-Injection.** Er
   verweigert, was nicht erlaubt ist; er schützt nicht davor, dass ein Text im
   Ticket oder im Code den Agenten zu etwas überredet, das erlaubt ist. Der Modus
@@ -103,19 +130,25 @@ Diese Punkte sind bekannt:
   `AGENTS.md`, `CODEOWNERS`). `Bash` bleibt erlaubt, und für ein Werkzeug, das `init` nicht
   kennt, trägt eine Person die Pfadregel von Hand ein.
 - **Das Budget ist eine Grenze mit Überhang:** Claude Code bricht erst nach einem
-  Zug ab und kostet dann mehr als angegeben.
+  Zug ab und kostet dann mehr als angegeben. OpenCode beendet MergeWarden einige Schritte nach dem Erreichen, und ohne
+  bekannten Preis begrenzt `--budget` einen Lauf mit OpenCode nicht. Hart begrenzt nur ein Limit beim Anbieter.
 - **Ein Checkout führt genau einen aktiven Durchlauf.**
 - **Lokale Ergebnisse kann ein Agent beeinflussen.** Der lokale Lauf ist keine verlässliche
   Prüfinstanz: Was Tests, Prüfschritte und Protokoll melden, liegt im Arbeitsbaum des Agenten.
   Der Pipeline-Modus, der die Prüfung auf den CI-Runner verlegt, folgt in 0.3.0.
+- **Der Testjob der GitLab-Vorlage schützt nur die Tokens, die er kennt.** Code aus dem
+  Merge Request kann die Variablen der Shell des Runners lesen. Die Vorlage bricht ab, wenn
+  der Job eines der Tokens von MergeWarden sieht; jede andere geheime CI-Variable muss das
+  Projekt selbst auf andere Jobs beschränken. `CI_JOB_TOKEN` gibt GitLab jedem Job; es bleibt
+  lesbar und gilt, solange der Job läuft.
 - **Die GitLab-Vorlage hat eine bekannte Lücke.** Der Job `tests` führt erst die Prüfschritte
   und danach die Testbefehle im selben Dateisystem aus. Testcode aus dem Merge Request kann
   deshalb `check-steps.json` überschreiben und einen roten Prüfschritt als grün ausgeben. Bei
   kritischen Änderungen hilft die Freigabe einer zweiten Person, bei allen anderen gibt es kein
   Gegenmittel.
-- **Erprobt ist der Ablauf bisher in einem Probelauf gegen GitLab und in einem
-  Lauf gegen GitHub.** Darüber hinaus ist die GitHub-Anbindung nur gegen
-  Testserver geprüft.
+- **Erprobt ist der Ablauf bisher in einem Probelauf gegen GitLab und in einem Lauf gegen GitHub.**
+  Der GitHub-Lauf war das öffentliche Beispiel-Repository (`HenryJobst/mergewarden-example`, Release 0.2.0);
+  darüber hinaus ist die GitHub-Anbindung nur gegen Testserver geprüft.
 - **Befunde außerhalb der geänderten Dateien blockieren nie;** Ausnahme ist ein
   geänderter Test des Testers.
 - **Es prüft nur bis zum Merge.** Was danach im Betrieb geschieht, ist nicht Teil
@@ -128,10 +161,9 @@ gibt keinen Termin; ein Release beschreibt immer nur, was es kann.
 
 | Grenze heute | Geplante Antwort |
 | --- | --- |
-| Keine Sandbox, der Agent läuft mit dem `HOME` des Aufrufers | Eine Sandbox mit VM-Isolation für den Agentenlauf jedes Agenten-Werkzeugs, lokal als microVM, im Kubernetes-Cluster über OpenSandbox, damit Dateien und Schlüsselbund des Aufrufers außerhalb der Reichweite des Agenten bleiben |
+| Die Sandbox gibt es nur für Claude Code und OpenCode und nicht unter Windows | Weitere Agenten-Werkzeuge in der Sandbox, Windows und im Kubernetes-Cluster OpenSandbox |
 | Weitere Dateien, die nie automatisch freigegeben werden sollten (Symlinks, Submodul-Zeiger, `CODEOWNERS`), sind noch nicht erfasst | Diese Dateien kommen als eingebaute kritische Pfade hinzu |
-| Neue Regeln wirken sofort | Ein Beobachtungsmodus: eine neue Regel meldet zunächst nur und wird erst nach einer Beobachtungszeit durchgesetzt |
-| Erprobt in einem Probelauf gegen GitLab und einem Lauf gegen GitHub, die Pipeline-Vorlage nicht gegen einen echten Runner | Weitere Probeläufe gegen GitHub und ein Probelauf gegen einen echten Runner |
+| Erprobt gegen GitLab und in einem Lauf gegen GitHub (Beispiel-Repository), sonst GitHub nur gegen Testserver; die Pipeline-Vorlage nicht gegen einen echten Runner | Weitere Probeläufe gegen GitHub und ein Probelauf gegen einen echten Runner |
 | Ein Katalog zur Prüfung der Sicherheitsgrenzen fehlt | Eine Sicherheitsprüfung der eigenen Grenzen mit einem Szenariokatalog, der als Testsuite läuft |
 
 Weitere geplante Funktionen:

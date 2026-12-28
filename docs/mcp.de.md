@@ -2,13 +2,27 @@
 
 > **Deutsch** · [English](mcp.md)
 
-> Stand: Version 0.2.0, 2026-12-20
+> Stand: Version 0.3.0, 2026-12-28
 
 `mergewarden-mcp` stellt denselben Durchlauf wie die CLI über das
 [Model Context Protocol](https://modelcontextprotocol.io/) bereit. Ein Agent
 ruft Werkzeuge auf, statt Unterprozesse zu starten und Textausgaben zu deuten.
 Die Anwendungsschicht ist dieselbe; es gibt keine zweite Wahrheit über
 Übergänge.
+
+Auf dieser Seite:
+
+<!-- toc -->
+- [Installation](#installation)
+- [Start](#start)
+- [Anbindung im Agenten](#anbindung-im-agenten)
+- [Werkzeuge](#werkzeuge)
+- [Ergebnisse](#ergebnisse)
+  - [Sicherung des Durchlaufs](#sicherung-des-durchlaufs)
+- [Rolle und Fehler](#rolle-und-fehler)
+- [Sprache und Messung](#sprache-und-messung)
+- [Grenzen](#grenzen)
+<!-- /toc -->
 
 ## Installation
 
@@ -37,6 +51,7 @@ mergewarden-mcp --state-file .mergewarden/runs --max-reworks 5 --timings
 | --- | --- | --- | --- |
 | `--state-file <DIR>` | `MERGEWARDEN_STATE_FILE` | `.mergewarden/runs` | Wurzel der Laufverzeichnisse |
 | `--run <RUN>` | `MERGEWARDEN_RUN` | – | Lauf bei mehreren: Verzeichnisname oder Ticket-Referenz |
+| `--expected-git-dir <DIR>` | `MERGEWARDEN_EXPECTED_GIT_DIR` | – | Erwartetes gemeinsames Git-Verzeichnis; bei Abweichung startet der Server nicht |
 | `--rules-dir <DIR>` | `MERGEWARDEN_RULES_DIR` | `.mergewarden` | Verzeichnis mit `rules.json`, `rules/*.md` und `rules/*.json` |
 | `--rule-language <LANG>` | `MERGEWARDEN_RULE_LANGUAGE` | keins | Sprachsätze, gegen die die Schwere von Befunden gebunden wird |
 | `--role <analyst\|developer\|reviewer\|tester\|human>` | `MERGEWARDEN_ROLE` | `developer` | Rolle, mit der der Server Befehle ausführt; bestimmt die Rechte |
@@ -64,12 +79,22 @@ typischer Eintrag sieht so aus:
 
 Für Freigaben startet ein Mensch denselben Server mit `--role human`. Ein
 Agent, der sich selbst freigeben könnte, würde die Regel aushebeln; deshalb ist
-die Rolle keine Werkzeugoption, sondern eine Startoption.
+die Rolle keine Werkzeugoption, sondern eine Startoption. Unter einem Agentenlauf
+startet der Server mit `--role human` nicht: Ist `MERGEWARDEN_AGENT_RUN` gesetzt
+oder hängt ein `mergewarden agent` in der Elternkette, endet er mit Exit-Code 1 und
+einem Satz auf der Fehlerausgabe, bevor er etwas liest
+(ADR 261222-213739).
 
 Mit einer Agentenrolle erreicht der Server den Host nur über den Broker, der den
 Durchlauf bedient (`mergewarden agent`): `open_mr` und `close` scheitern ohne ihn mit
 einem festen Satz, statt mit dem Token aus der Umgebung zu arbeiten
 (ADR 261122-162820).
+
+Mit `MERGEWARDEN_STATE=broker` schickt der Server jeden Werkzeugaufruf eines Agenten, der den Durchlauf liest oder
+ändert, als Befehl an den Broker (ADR 261224-002848). Die Antwort ist dann der Text der CLI, ohne
+strukturierte Felder; endet der Befehl nicht mit Exit-Code 0, ist sie ein Fehler. Werkzeuge einer Person lehnt der
+Server auf diesem Weg ab. In der [Sandbox](sandbox.de.md) gilt dieser
+Weg immer; auf dem Host ändert sich ohne die Variable nichts.
 
 Der frühere Schalter `--actor` ist ersetzt und wird nicht als Alias
 weitergeführt: Ein Aufruf mit `--actor` bricht am Argumentparser, statt still als
@@ -111,7 +136,7 @@ das einen Agenten startet, bekäme den Parameter `prompt_append` nur für die Ro
 | `reject_plan` | `reason` oder `from` (Markdown-Datei), genau eines | Weist den Plan in `Planning` mit einer Anmerkung zurück, nur mit `--role human`: hängt sie an die Anmerkungen der laufenden Planung an, der Agent liest alle beim nächsten Planungsaufruf; Phase, Nacharbeits-Budget und Freigabe bleiben, `approve_plan` leert die Anmerkungen. CLI: `mergewarden reject-plan` |
 | `run_tests` | `command` (Programm und Argumente; leer lässt die konfigurierten Testbefehle `tests` für die geänderten Dateien laufen), `gate` (führt das Test-Gate `gate` der Konfiguration aus statt der Tests; zusammen mit `command` abgelehnt, ohne `gate` in der Konfiguration ebenso) | Führt den Befehl ohne Shell aus, misst die Dauer und legt `tests.json` ab; ohne `command` laufen die konfigurierten Teile als ein Nachweis (`parts` in der Antwort, ein roter Teil macht den Nachweis rot), ein `command` bei konfigurierten Tests ist abgelehnt, nach `max_test_attempts` fehlgeschlagenen Testläufen sperrt das Werkzeug, und `test_timeout_seconds` beendet einen zu langen Befehl (`timed_out`); der Befehl läuft in einer bereinigten Umgebung (Positivliste, Geheimnisse als `<REDACTED>`), neue Dateien ohne `.gitignore`-Eintrag meldet `new_files`; ein roter Test ist kein Fehler, eine Überschreitung des Zeitbudgets ein Befund |
 | `except` | `rule`, `location`, `reason` | Menschliche Ausnahme, nur mit `--role human`: zu genau einem blockierenden Befund; steht im Protokoll und hebt den Befund für den ganzen Durchlauf auf. Ein Ort ohne blockierenden Befund wird abgelehnt (außer bei `MW-RECORD-*` und `MW-TESTER-*`); der Aufruf führt dafür die konfigurierten Prüfungen aus |
-| `mutate` | `command` (Programm und Argumente) oder `framework` (`true`, ohne `command`; zusammen abgelehnt) | Wendet `mutation.json` in einer Kopie des Projektbaums an und lässt den Befehl dort laufen; ein überlebender Mutant ist ein Befund über die Tests, kein Fehler. Mit `framework` mutiert das Werkzeug aus `mutation_frameworks` den geänderten Code selbst; die Antwort zählt je Kriterium gefangene und überlebende Mutanten (Zeitüberschreitungen zählen als gefangen) und zählt die nicht zugeordneten; das Protokoll nennt sie mit Pfad und Zeile. CLI: `mergewarden mutate --framework` |
+| `mutate` | `command` (Programm und Argumente) oder `framework` (`true`, ohne `command`; zusammen abgelehnt) | Wendet `mutation.json` in einer Kopie des Projektbaums an und lässt den Befehl dort laufen; ein überlebender Mutant ist ein Befund über die Tests, kein Fehler. Mit `framework` mutiert das Werkzeug aus `mutation_frameworks` den geänderten Code selbst; die Antwort zählt je Kriterium gefangene und überlebende Mutanten (Zeitüberschreitungen zählen als gefangen und stehen je Kriterium dabei; `mutants[].timeout` kennzeichnet sie) und zählt die nicht zugeordneten; das Protokoll nennt sie mit Pfad und Zeile. `cut` zählt die wegen `max_mutants` fehlenden Mutanten. CLI: `mergewarden mutate --framework` |
 | `deps` | `action` (`add`, `remove` oder `update`), `ecosystem`, `package`, `version` (optional), `reason` (Pflicht) | Nur Entwickler und Mensch, nur in der Umsetzung: ändert eine Abhängigkeit so, wie ein Schritt `(dependency)` des freigegebenen Plans sie nennt. `package` darf die Version tragen (`vite@7.1.0`), dann bleibt `version` leer; ohne Version gilt die des Plans. Unter einer Agentenrolle führt der Broker den Paketmanager aus (Operation `deps.change`), ohne Broker lehnt das Werkzeug ab; der Server einer Person führt ihn selbst aus, mit der Konfiguration des Basis-Branches. Der strukturierte Inhalt (`kind` `dependency`) trägt `line`, `lockfile_before`, `lockfile_after`, `exit_code` und `hosts_checked`; der Text nennt dazu die Ausgabe des Paketmanagers, das Protokoll nicht. CLI: `mergewarden deps` (ADR 261212-160628, [Handbuch](guide.de.md#abhängigkeiten-ändern)) |
 | `skeleton_done` | `command` (Programm und Argumente) | Nur Entwickler und Mensch, nur mit eingeschaltetem Tester in der Stufe `skeleton` (oder in `interface-review`, um geänderte Stubs neu zu übergeben; die Stufe bleibt oder wechselt nach `tests`, ohne eine Wiederholung zu zählen): prüft `interfaces.json` (jedes Kriterium mit dem Nachweis `test` braucht einen Eintrag, jedes genannte Kriterium muss es geben), verlangt `criteria.json`, führt den Befehl ohne Shell aus (der Durchlauf muss bestehen; er belegt nur den Bau der Stubs und zählt nicht als Testbeleg), schreibt Rolle und Diff-Fingerabdruck der Stubs in die angenommene Protokollzeile und schaltet die Stufe weiter: nach `interface-review`, wenn `interface_review` es verlangt, sonst nach `tests`. Eine Ablehnung steht im Protokoll |
 | `interface_review` | – | Nur Reviewer und Mensch, nur mit eingeschaltetem Tester in der Stufe `interface-review`: liest `interface-review.json` (ein Urteil `testable` oder `not-testable` je Kriterium mit dem Nachweis `test`, eines `hollow` oder `has-logic` zu den Stubs), verlangt, dass sein `diff` den übergebenen Stubs und dem aktuellen Diff gleicht, und schaltet die Stufe weiter: nach `tests` bei sauberem Urteil, sonst zurück nach `skeleton`; das dritte gescheiterte Review eskaliert. Eine Ablehnung steht mit Rolle im Protokoll |
@@ -124,7 +149,7 @@ das einen Agenten startet, bekäme den Parameter `prompt_append` nur für die Ro
 | `evidence` | – | Liest den Testbeleg aus dem Protokoll: rot vor grün belegt oder nicht. Der strukturierte Inhalt trägt zusätzlich `red_first_missing` (Wahrheitswert) und `unproven_criteria` (Kriterien ohne gefangene Mutante auf dem aktuellen Diff) und `survived_criteria` (davon die, für die eine Mutante überlebte), gemessen am Schalter `test_evidence`; dazu `unreliable_states` (Zahl der Diff-Stände mit Fehlschlag und Erfolg, die kein rot vor grün belegen); der Text nennt den Mangel |
 | `check_plan` | – | Prüft Kriterien, Analyse und Plan wie die Freigabe, ohne etwas freizugeben oder zu ändern; nennt den ersten Mangel (jede Rolle) |
 | `brief` | – | Liest die Vorprüfung aus `ticket.md` und `analysis.json`: ausdrückliche Kriterien, Pfadmuster, Zitate und offene Rückfragen; ohne Modell und ohne Zustandsänderung |
-| `review` | – | Legt eine Prüfrunde für `diff.patch` an; derselbe Diff erneut nutzt das neueste Urteil wieder und kostet kein Budget |
+| `review` | – | Nur für `reviewer` und `human` (#302). Holt zuerst den Basis-Branch vom Server (nicht innerhalb eines Agentenlaufs) und legt dann eine Prüfrunde für `diff.patch` an; derselbe Diff erneut nutzt das neueste Urteil wieder und kostet kein Budget. Ist der Server nicht erreichbar, steht eine Warnung vor dem Text und im Payload `stale_base` mit `branch` und `commit` (#271). `unanswered` nennt die blockierenden Befunde der vorigen Runde ohne Antwort als `regel@fundstelle` (#249) |
 | `rule_catalogue` | `language` (optional, z. B. `rust`, `web`) | Zeigt den wirksamen Regelkatalog mit Schwere, Ziel und Ursprung (mechanisch oder Urteil), eine beobachtete Regel mit dem Zusatz „beobachtend“: mitgelieferte Regeln, Sicherheitsregeln, Projektsatz und die Sätze der Sprache |
 | `usage` | `action`, `model`, `harness`, `input`, `output`, optional `effort`, `cache_write`, `cache_read`, `cost_usd`, `duration_ms` | Meldet den Verbrauch eines Agentenaufrufs; ohne die fünf Pflichtfelder zeigt das Werkzeug die Summe über die Durchläufe und die Agentenaktionen ohne Meldung |
 | `confirm_merge_ready` | – | Merge-Reife, nur mit `--role human`; nur mit `diff_review_before_mr` Pflicht. Dieselbe Bestätigung geben das Label `merge-ready` und der Kommentar `/confirm-merge-ready` am Ticket, gebunden an den gesehenen Diff-Fingerabdruck |
@@ -134,7 +159,7 @@ das einen Agenten startet, bekäme den Parameter `prompt_append` nur für die Ro
 | `review_package` | – | Schreibt die Prüfunterlage `review/index.html` im Laufverzeichnis (Diff je Datei, Zusammenhang von Ticket und Plan zu den Kriterien, Befunde, Testbeleg, Hinweise) und nennt Pfad, Branch und Basis, damit man dieselbe Änderung mit `git difftool` oder einem Werkzeug wie Codiff öffnen kann |
 | `rework` | `reason` oder `from` | Nur Entwickler und Mensch: zurück nach `Planning`, eskaliert über dem Budget. `from` nimmt den Text einer Markdown-Datei als Grund (bis 8000 Zeichen, `reason` bis 500; genau eines von beiden); der Server liest nur reguläre Dateien unterhalb von Projekt oder Laufverzeichnis, prüft sie auf Geheimnisse und nennt bei jeder Ablehnung denselben Satz (dieselbe Funktion wie die CLI für eine Agentenrolle) |
 | `finish` | – | Abschluss nach akzeptiertem Merge-Request, nur mit `--role human`; verlangt `diff.patch`, verweigert Dateien außerhalb des Ticket-Umfangs und blockierende Befunde im Diff; prüft die Nachweispflicht nach dem letzten Testlauf (Schalter `test_evidence`, ADR 261201-004505): mit `block` lehnt er ab, mit `warn` hängt der Text des Ergebnisses je Mangel eine Zeile „Hinweis: …“ an. Der strukturierte Inhalt von `finish` trägt die Hinweise nicht. Erst `finish`, dann mergen: Nach dem Merge committet `finish` den Endstand nur lokal (`recording.push` `skipped_after_merge`). Auf jedem Host vergleicht `finish` die Laufakte mit dem Kopf des Merge Requests (sonst des Branches) und lehnt bei einem Befund `MW-RECORD-001` bis `-003` ab; ist der Host nicht lesbar, lehnt es ebenfalls ab, und `except` hilft dann nicht (ADR 261209-061215) |
-| `merge` | – | Stößt den Merge des Merge Requests eines abgenommenen Laufs (Phase `done`) am Host an, nur mit `--role human`; verlangt eine grüne Pipeline des Kopfes, einen Diff, den Tests und Review noch abdecken, und das Token `MERGEWARDEN_MERGE_TOKEN`. Der Kopf geht als `sha` mit, ein geänderter Kopf lehnt der Host ab. Eine Wiederholung nach dem Merge ändert nichts (ADR 261213-205213) |
+| `merge` | – | Stößt den Merge des Merge Requests eines abgenommenen Laufs (Phase `done`) am Host an, nur mit `--role human`; verlangt eine grüne Pipeline des Kopfes, einen Diff, den Tests und Review noch abdecken, und das Token `MERGEWARDEN_MERGE_TOKEN`. Der Kopf geht als `sha` mit, ein geänderter Kopf lehnt der Host ab. `structuredContent.warnings` nennt, ohne den Merge aufzuhalten, fehlende Commits des Basis-Branches (`behind`), dessen rote Pipeline (`base_red`) oder einen Host, der es nicht sagt (`base_unread`). Eine Wiederholung nach dem Merge ändert nichts (ADR 261213-205213) `finish` hält den Code-Commit fest; steht ein anderer am Kopf, lehnt `merge` ab (#228). |
 | `abort` | `reason` | Bricht den Durchlauf ab, nur mit `--role human`. Ein Merge Request bleibt am Host offen; die Antwort nennt ihn, und `pull_request` steht im Payload |
 | `reopen` | `reason` oder `from` (optional; aus „Fertig“ Pflicht) | Nur mit `--role human`: öffnet einen eskalierten Durchlauf oder einen fertigen, dessen Merge Request nicht gemergt ist, und setzt ihn nach `Planning`. `from` nimmt den Grund aus einer Markdown-Datei wie bei `rework`. Aus „Fertig“ fragt der Server den Host; gemergt, nicht erreichbar oder ohne Token bleibt der Durchlauf fertig. Das Wiederöffnen aus „Fertig“ zählt als Nacharbeit (höchstens bis zum Budget). Mit Merge Request liest der Server Threads und Kommentare für die Planung (`host-feedback.json`), nur von Verfassern mit Schreibrecht am Projekt; Verfasser, deren Rechte nicht prüfbar waren, nennt die Ausgabe. Sind Threads oder Kommentare nicht lesbar, bleibt ein fertiger Durchlauf fertig, ein eskalierter öffnet mit Warnung |
 | `answer` | `answer` | Beantwortet einen eskalierten Durchlauf, nur mit `--role human`; die Antwort steht im Durchlauf, weiter in der Planung |
@@ -219,6 +244,13 @@ und erscheinen nicht in der Antwort an den Agenten.
   fest. Wird während einer langen Sitzung gemergt, hilft ein Neustart.
 - Es gibt keinen HTTP-Transport, keinen Port und keine Authentifizierung; der
   Server ist ein lokales Werkzeug.
+- Der Server bietet jede Aktion als eigenes Werkzeug an und kein allgemeines `execute` mit einer Liste von
+  Befehlen dahinter. Die Werkzeugliste (47 Werkzeuge, gemessen am 2026-12-25 mit einem installierten Build) umfasst rund 22 KB
+  JSON, etwa 5.500 Token je Sitzung; die längsten Definitionen sind `usage`, `deps` und `pipeline_ingest` mit
+  je etwa 1,5 KB. Ein Client, der Werkzeugschemas bei Bedarf lädt, nimmt die Last aus der Sitzung. Ein einziger
+  Einstieg (`commands` und `describe` wie bei loopcraft) wurde erwogen und verworfen: Ein Harness kann nur einzelne
+  Werkzeuge über ihren Namen erlauben oder verbieten (`approve_plan` gegen `status`), die Parameter wären nicht
+  mehr je Werkzeug typisiert, und die Ersparnis ist klein.
 - `deps` wartet bis zu 600 Sekunden auf den Paketmanager. Der Broker beantwortet so lange keine andere
   Anfrage, und ein Client mit kürzerer Frist bekommt keine Antwort, obwohl die Änderung weiterläuft
   (ADR 261212-160628).

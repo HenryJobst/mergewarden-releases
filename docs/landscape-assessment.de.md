@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](landscape-assessment.md)
 
-> Stand: Version 0.2.0, 2026-12-20
+> Stand: Version 0.3.0, 2026-12-28
 
 > Diese Einordnung ist eine Selbsteinschätzung des Projekts, keine unabhängige
 > Prüfung.
@@ -39,6 +39,7 @@ lassen, bleiben bei Menschen. Die Prüfungen laufen ohne Modell.
 | T14 | Kosten und Verbrauch sind steuerbar und müssen gemessen werden | AWS, Dohmke (gering bis mittel) | Pflichtbudget je Agentenlauf, Kosten und Verbrauch je Phase | abgedeckt |
 | T18 | Die Selbstauskunft des Agenten ist unzuverlässig | FrontierHarness (Hersteller-Benchmark, mittel bis hoch): 68 bis 82 % der Fehlschläge endeten mit einer „erledigt“-Meldung | Das Ergebnis kommt aus dem Durchlauf (Tests, Diff, Pipeline), nicht aus der Meldung des Agenten | teilweise: derselbe Punkt wie beim Testbefehl |
 | T20 | Ein Modell als Prüfer urteilt zu mild; blockieren soll nur ein belegter Befund | METR (hoch bis mittel); Netflix (mittel) | Jeder Befund trägt seinen Ursprung; blockierend ist nur ein bestätigter Pflichtbefund mit Fundstelle im Diff | abgedeckt |
+| T22 | Neue Regeln zuerst beobachten, dann durchsetzen | Claude Ship (Herstellerangabe); OpenAI (mittel); Uber (mittel bis hoch) | Eine einzelne Regel oder Freigabepflicht kann zunächst nur beobachten: Ihre Befunde stehen im Protokoll, blockieren aber nicht und verlangen keine Freigabe | abgedeckt |
 | T26 | Anforderungen gehen verloren, wenn sie nur im Prompt stehen | „Formalize or Lose It“ (Hackathon, nicht begutachtet, mittel) | Kriterien sind ein Artefakt; die Abnahme verlangt je Kriterium ein Urteil mit Beleg, gebunden an den Diff | abgedeckt |
 
 ## Wo MergeWarden die Erkenntnisse noch nicht erfüllt
@@ -49,16 +50,14 @@ eine Lücke für den produktiven Einsatz wiegt, steht als Rang in der Tabelle
 darunter.
 
 - **Isolation (T3).** Die Quellen nennen die Grenze außerhalb des Agenten als
-  Voraussetzung für Vertrauen. Heute läuft der Agent ohne Sandbox. Geplant ist
-  eine Sandbox mit VM-Isolation für jedes Agenten-Werkzeug: lokal als microVM,
-  im Kubernetes-Cluster über OpenSandbox.
+  Voraussetzung für Vertrauen. Claude Code läuft als Vorgabe in einer lokalen
+  virtuellen Maschine ([Sandbox](sandbox.de.md)). Eine unabhängige Prüfung steht aus,
+  ebenso weitere Agenten-Werkzeuge, Windows und der Kubernetes-Cluster über OpenSandbox.
 - **Testbefehl (T5).** Der konfigurierte Testbefehl soll Vorrang vor dem des
   Aufrufers haben. Außerdem soll ein Fehlschlag nur dann als „rot“ zählen, wenn
   der spätere Erfolg auf geändertem Code läuft.
 - **Lieferkette des Agenten-Werkzeugs (T9).** Skills, Plugins und MCP-Server des
   Agenten prüft MergeWarden nicht.
-- **Beobachtungsmodus (T22).** Neue Regeln sollen zuerst beobachten, bevor sie
-  blockieren.
 - **Weitere kritische Pfade (T25).** Dazu zählen Symlinks, Submodul-Zeiger und
   `CODEOWNERS`.
 
@@ -72,20 +71,19 @@ Die Tabelle fasst die Lücken und Auslassungen mit ihrem Stand zusammen:
 Legende zur Spalte „Rang“ (Gewicht der Lücke für den produktiven Einsatz):
 
 - **1**: wiegt am schwersten,
-- **2 bis 6**: je höher die Zahl, desto geringer das Gewicht,
+- **2 bis 5**: je höher die Zahl, desto geringer das Gewicht,
 - **gleiche Zahl**: gleiches Gewicht,
 - **–**: bewusst ausgelassen, daher ohne Rang.
 
 | Nr. | Erkenntnis | Was fehlt oder fehlt bewusst | Rang | Stand |
 | --- | --- | --- | --- | --- |
-| T3 | Isolation außerhalb des Agenten | Der Agent läuft ohne Sandbox; geplant ist eine VM-Sandbox, lokal als microVM, im Cluster über OpenSandbox | 1 | offen |
+| T3 | Isolation außerhalb des Agenten | Claude Code läuft auf Wunsch oder auf Verlangen des Projekts in einer lokalen virtuellen Maschine; es fehlen eine unabhängige Prüfung, weitere Agenten-Werkzeuge, Windows und der Cluster | 1 | teilweise |
 | T5 | Proxy-Metriken werden wörtlich optimiert | Der Testbefehl, den der Aufrufer mitgibt, wird nicht gegen den konfigurierten geprüft; „rot vor grün“ zählt einen Stand mit Fehlschlag und Erfolg nicht mehr; offen bleibt eine beliebige Änderung zwischen wackeligem Rot und Grün | 2 | teilweise |
-| T9 | Lieferkette des Agenten-Werkzeugs | Das eigene Repository ist geschützt; Skills, Plugins und MCP-Server des Agenten prüft MergeWarden nicht | 6 | teilweise |
+| T9 | Lieferkette des Agenten-Werkzeugs | Das eigene Repository ist geschützt; Skills, Plugins und MCP-Server des Agenten prüft MergeWarden nicht | 5 | teilweise |
 | T15 | Angriffstests durch Agenten in jeder Phase | Kein Teil von MergeWarden | – | bewusst nicht |
 | T16 | Agenten-Transkripte als Prüfobjekt | Der Anspruch ist, den Ablauf zu prüfen, ohne ein Modell zu rufen | – | bewusst nicht |
-| T22 | Neue Regeln zuerst beobachten | Ein Beobachtungsmodus ist nicht umgesetzt | 4 | offen |
 | T23 | Prüfung nach dem Deployment | MergeWarden endet am Merge | – | bewusst nicht |
-| T25 | Dateien, die nie automatisch freigegeben werden | `.gitattributes` und `.gitmodules` sind erfasst; Symlinks, Submodul-Zeiger und `CODEOWNERS` fehlen | 5 | teilweise |
+| T25 | Dateien, die nie automatisch freigegeben werden | `.gitattributes` und `.gitmodules` sind erfasst; Symlinks, Submodul-Zeiger und `CODEOWNERS` fehlen | 4 | teilweise |
 | T27 | Protokoll außerhalb der Reichweite des Agenten | Das Protokoll wird im Branch des Durchlaufs committet, gepusht und mit dem Host verglichen; im Arbeitsbaum bleibt es beschreibbar | 3 | teilweise |
 
 ## Wie belastbar die Einordnung ist
