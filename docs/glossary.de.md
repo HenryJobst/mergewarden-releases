@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](glossary.md)
 
-> Stand: Version 0.3.1, 2026-12-28
+> Stand: Version 0.3.2, 2026-12-30
 
 Der Code verwendet englische Bezeichner, damit Schnittstellen und Implementierung
 dieselben Namen tragen. Die Tabelle führt die deutschen Fachbegriffe; in Klammern

@@ -1,6 +1,6 @@
 <!-- badges:start -->
 [![AI Kosten](https://img.shields.io/badge/AI_Kosten-rund_4677_USD-blue)](docs/development-effort.de.md)
-[![Tests](https://img.shields.io/badge/Tests-6620-blue)](docs/development-effort.de.md)
+[![Tests](https://img.shields.io/badge/Tests-6626-blue)](docs/development-effort.de.md)
 [![Rust LoC](https://img.shields.io/badge/Rust_LoC-250k-blue)](docs/development-effort.de.md)
 [![Zeilenabdeckung](https://img.shields.io/badge/Zeilenabdeckung-92_%25-green)](docs/development-effort.de.md)
 <!-- badges:end -->

@@ -2,7 +2,7 @@
 
 > [Deutsch](glossary.de.md) · **English**
 
-> Status: version 0.3.1, 2026-12-28
+> Status: version 0.3.2, 2026-12-30
 
 Code uses English identifiers so that interfaces and implementation share the
 same names. The table lists the English terms; in parentheses stand the German

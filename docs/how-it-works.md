@@ -2,7 +2,7 @@
 
 > [Deutsch](how-it-works.de.md) · **English**
 
-> Status: version 0.3.1, 2026-12-28
+> Status: version 0.3.2, 2026-12-30
 
 ## What MergeWarden is
 

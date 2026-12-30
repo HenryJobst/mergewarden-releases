@@ -2,7 +2,7 @@
 
 > [Deutsch](sandbox.de.md) · **English**
 
-> Status: version 0.3.1, 2026-12-28
+> Status: version 0.3.2, 2026-12-30
 
 With `mergewarden agent --harness …`, Claude Code or OpenCode runs in a small virtual machine on your computer. That is
 the default; a project can [switch it off](#configure-the-project) for Claude Code. The agent
@@ -271,7 +271,7 @@ Claude Code:
 
 Claude Code then runs with the rights of your user account, and every start says so. The setting applies to everyone who
 works on the project; with `--sandbox` you still demand the sandbox for a single call. It takes effect only once it is on
-the base branch and, as far as your clone knows it, on the default branch of `origin` as well. OpenCode cannot be exempted,
+the base branch and on the default branch of `origin` as well, which your clone has to know for that. OpenCode cannot be exempted,
 because it does not ask for permission and would have full access to your computer without the sandbox. Enter `off` only
 when everyone involved has version 0.3.0 or newer: older versions refuse the key.
 
@@ -606,8 +606,9 @@ result; the pipeline is what counts.
   `reference-transaction` hook when it deletes the branch.
 - **The settings apply to `mergewarden agent`.** Whoever calls `mergewarden broker start` and starts an agent
   themselves gets around them. MergeWarden reads them from the base branch of the call and from the default branch
-  of `origin`. If the clone does not know that one (`git remote set-head origin --auto` records it), another base branch
-  can switch the sandbox off for Claude Code or get around `required`.
+  of `origin`. If the clone does not know that one, no agent runs without the sandbox;
+  `git remote set-head origin --auto` records it. `git clone` does so itself; after `git init` and `git remote add`, or
+  in some CI checkouts, it is missing.
 - **The protection depends on `msb` and the virtualisation of the system.** A gap there is a gap in the sandbox.
 - **The sandbox does not protect against programs under your own user account.** Such a program could swap `msb` or the
   image between check and start, but it could also change your checkout directly. The agent in the sandbox cannot reach

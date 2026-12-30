@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](CONTRIBUTING.md)
 
-> Stand: Version 0.3.1, 2026-12-28
+> Stand: Version 0.3.2, 2026-12-30
 
 Der Quellcode von MergeWarden ist nicht öffentlich, deshalb gibt es keine Pull Requests.
 Rückmeldungen, Wünsche und Fehlermeldungen sind trotzdem

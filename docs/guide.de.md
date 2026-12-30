@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](guide.md)
 
-> Stand: Version 0.3.1, 2026-12-28
+> Stand: Version 0.3.2, 2026-12-30
 
 MergeWarden führt einen Durchlauf: ein Ticket, ein Plan, Freigaben, Tests,
 Review und ein Protokoll. Der Agent arbeitet, MergeWarden prüft und hält fest,

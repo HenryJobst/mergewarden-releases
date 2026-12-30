@@ -2,7 +2,7 @@
 
 > **Deutsch** · [English](sandbox.md)
 
-> Stand: Version 0.3.1, 2026-12-28
+> Stand: Version 0.3.2, 2026-12-30
 
 Mit `mergewarden agent --harness …` läuft Claude Code oder OpenCode in einer kleinen virtuellen Maschine auf Ihrem
 Rechner. Das ist die Vorgabe; für Claude Code kann ein Projekt sie [abschalten](#projekt-einstellen). Der Agent sieht dort eine Kopie des Projekts, aber nicht Ihr Home-Verzeichnis, Ihren Schlüsselbund oder Ihre
@@ -272,7 +272,7 @@ Geht die Sandbox in einem Projekt nicht, etwa wegen Git LFS oder unter Windows, 
 
 Claude Code läuft dann mit den Rechten Ihres Benutzerkontos, und jeder Start sagt das. Die Einstellung gilt für alle, die
 am Projekt arbeiten; mit `--sandbox` verlangen Sie die Sandbox für einen einzelnen Aufruf trotzdem. Sie wirkt erst, wenn
-sie auf dem Basis-Branch steht und, soweit Ihr Klon ihn kennt, auch auf dem Standard-Branch von `origin`. OpenCode lässt
+sie auf dem Basis-Branch steht und auch auf dem Standard-Branch von `origin`, den Ihr Klon dafür kennen muss. OpenCode lässt
 sich nicht ausnehmen, weil es nicht um Erlaubnis fragt und ohne Sandbox vollen Zugriff auf Ihren Rechner hätte. Tragen
 Sie `off` erst ein, wenn alle Beteiligten Version 0.3.0 oder neuer haben: Ältere Versionen lehnen den Schlüssel ab.
 
@@ -616,8 +616,8 @@ Aussage des Gasts; verbindlich ist die Pipeline.
   den Hook `reference-transaction` starten.
 - **Die Einstellungen gelten für `mergewarden agent`.** Wer `mergewarden broker start` aufruft und einen Agenten selbst
   startet, umgeht sie. MergeWarden liest sie vom Basis-Branch des Aufrufs und vom Standard-Branch von
-  `origin`. Kennt der Klon diesen nicht (`git remote set-head origin --auto` trägt ihn ein), kann ein anderer
-  Basis-Branch die Sandbox für Claude Code abschalten oder `required` umgehen.
+  `origin`. Kennt der Klon diesen nicht, läuft kein Agent ohne Sandbox; `git remote set-head origin --auto` trägt ihn
+  ein. `git clone` tut das selbst, nach `git init` und `git remote add` oder in manchen CI-Checkouts fehlt er.
 - **Der Schutz hängt an `msb` und der Virtualisierung des Systems.** Eine Lücke dort ist eine Lücke der Sandbox.
 - **Vor Programmen unter Ihrem eigenen Benutzerkonto schützt die Sandbox nicht.** Ein solches Programm könnte `msb` oder
   das Image zwischen Prüfung und Start austauschen, aber auch Ihren Checkout direkt ändern. Der Agent in der Sandbox

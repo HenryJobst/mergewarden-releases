@@ -2,15 +2,15 @@
 
 > **Deutsch** · [English](development-effort.md)
 
-Stand: 2026-12-28. Die Zahlen entstehen bei jedem Release aus dem Hauptrepository.
+Stand: 2026-12-30. Die Zahlen entstehen bei jedem Release aus dem Hauptrepository.
 
 | Kennzahl | Wert |
 | --- | --- |
 | KI-Kosten | rund 4677 USD |
-| Tests | 6620 |
+| Tests | 6626 |
 | Zeilen Rust-Code | rund 250.000 |
 | Zeilenabdeckung | 91,8 % |
-| Downloads der Release-Archive | 75 |
+| Downloads der Release-Archive | 81 |
 
 Die Summe besteht aus aufgezeichneten und geschätzten Beträgen; die Berechnung steht im nicht öffentlichen Hauptrepository.
 

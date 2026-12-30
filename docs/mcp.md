@@ -2,7 +2,7 @@
 
 > [Deutsch](mcp.de.md) · **English**
 
-> Status: version 0.3.1, 2026-12-28
+> Status: version 0.3.2, 2026-12-30
 
 `mergewarden-mcp` exposes the same run as the CLI through the
 [Model Context Protocol](https://modelcontextprotocol.io/). An agent calls tools
